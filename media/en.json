@@ -1,0 +1,54 @@
+{
+  "title": "Why Dallas went dark for almost four minutes",
+  "description": "A total solar eclipse crossed Dallas, Texas, on April 8, 2024. See how two very different worlds can look the same size in the sky, and why the view changed just outside the path of totality. Original illustrations show the geometry schematically.",
+  "labels": [
+    "Sun",
+    "Moon",
+    "Earth",
+    "Dallas",
+    "Texas",
+    "8 APR 2024",
+    "DALLAS, TX",
+    "TOTAL SOLAR ECLIPSE",
+    "ILLUSTRATION · NOT TO SCALE",
+    "APPARENT SIZE",
+    "PARTIAL SOLAR ECLIPSE"
+  ],
+  "segments": [
+    {
+      "start": 0,
+      "end": 5,
+      "text": "Why did Dallas\ngo dark for almost\nfour minutes?"
+    },
+    {
+      "start": 5,
+      "end": 10,
+      "text": "The Sun is about\n400 times as wide\nas the Moon."
+    },
+    {
+      "start": 10,
+      "end": 15,
+      "text": "But the Moon is about\n400 times closer\nto Earth."
+    },
+    {
+      "start": 15,
+      "end": 20,
+      "text": "So in our sky, they look\nalmost the same size."
+    },
+    {
+      "start": 20,
+      "end": 26,
+      "text": "The Moon passed in front\nof the Sun. Its shadow\nswept across Texas."
+    },
+    {
+      "start": 26,
+      "end": 31,
+      "text": "Just outside that path,\na slice of the Sun\nstill shone."
+    },
+    {
+      "start": 31,
+      "end": 37,
+      "text": "In Dallas, the Moon hid\nthe Sun’s entire face for\njust under four minutes."
+    }
+  ]
+}

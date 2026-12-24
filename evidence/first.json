@@ -1,0 +1,33 @@
+{
+  "time": "2026-12-24T09:54:31.210503+00:00",
+  "mode": "controlled local + simulated only",
+  "english": "5dc058d2a75d2eb47f11bb059ed0088a824e954d74b333537095e5efb234ae53",
+  "streams": [
+    {
+      "codec_name": "h264",
+      "width": 720,
+      "height": 1280,
+      "duration": "37.000000"
+    }
+  ],
+  "actions": [
+    "hold",
+    "correct",
+    "trial"
+  ],
+  "stop": {
+    "id": 4,
+    "actor": "06e55b633481f7bb",
+    "kind": "stop",
+    "channel": null,
+    "operation": null,
+    "epoch": 5,
+    "receivedAt": "2026-12-24T09:54:31.019+00:00",
+    "committedAt": "2026-12-24T09:54:31.019+00:00",
+    "detail": ""
+  },
+  "reserved": 8,
+  "held": 1,
+  "retry": "crash before send, reconciled, retried in simulator",
+  "youtube": "blocked: no account, rights sign-off, live grant or provider evidence"
+}

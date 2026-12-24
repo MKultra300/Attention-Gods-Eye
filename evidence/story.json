@@ -1,0 +1,33 @@
+{
+  "story": "Dallas total solar eclipse \u2022 8 April 2024",
+  "location": [
+    32.7767,
+    -96.797,
+    130
+  ],
+  "computed_at": "2026-12-24T09:51:28.501531+00:00",
+  "peak_utc": "2024-04-08T18:42:37.171Z",
+  "astronomy_engine_seconds": 236.21,
+  "de421_dallas": {
+    "seconds": 237,
+    "partial": true,
+    "sun_moon_distance_ratio": 423.14,
+    "altitude_deg": 64.6
+  },
+  "de421_west_control": {
+    "seconds": 0,
+    "partial": true,
+    "sun_moon_distance_ratio": 423.15,
+    "altitude_deg": 64.8
+  },
+  "kernel_sha256": "a20a7139da04cbc462454634918e9a9ca69127044e2cc9d4f9c16e238d2deedc",
+  "diameter_ratio": 400.43,
+  "scope": "Historical geometric reconstruction. No weather or footage claim. Models share astronomical inputs. Not independent human review.",
+  "references": [
+    "https://pypi.org/project/astronomy-engine/2.1.19/",
+    "https://pypi.org/project/skyfield/1.55/",
+    "https://pypi.org/project/skyfield-data/7.0.0/",
+    "https://ssd.jpl.nasa.gov/planets/eph_export.html",
+    "https://iau-a3.gitlab.io/NSFA/NSFA_cbe.html"
+  ]
+}
