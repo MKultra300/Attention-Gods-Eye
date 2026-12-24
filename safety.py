@@ -140,6 +140,7 @@ class Safety:
                  SUM(CASE WHEN kind='shared' THEN amount ELSE 0 END) AS shared,
                  SUM(CASE WHEN kind='credit' THEN amount ELSE 0 END) AS credits,
                  SUM(CASE WHEN kind='overhead' THEN amount ELSE 0 END) AS overhead,
+                 COUNT(CASE WHEN kind='overhead' THEN 1 END) AS overheadReports,
                  SUM(CASE WHEN kind='revenue' THEN amount END) AS revenue
             FROM safe_operations o LEFT JOIN safe_ledger l USING(workspace,operation)
             WHERE o.workspace=? AND o.hold IS NULL GROUP BY o.operation""", (workspace,)).fetchall()
@@ -151,14 +152,17 @@ class Safety:
                        for row in rows if not row["settled"])
         known = sum(row["revenue"] or 0 for row in rows)
         unknown = sum(row["revenue"] is None for row in rows)
+        overhead_unknown = sum(not row["overheadReports"] for row in rows)
+        unsettled = sum(not row["settled"] for row in rows)
         return {
             "limit": cap, "reserved": reserved, "available": cap - actual - overhead - reserved,
             "estimate": total("estimate") if all(r["estimate"] is not None for r in rows) else None,
             "actual": actual, "shared": total("shared"), "credits": total("credits"),
-            "overhead": overhead, "knownRevenue": known, "unknownRevenue": unknown,
+            "unsettled": unsettled, "unknownOverhead": overhead_unknown, "overhead": overhead,
+            "knownRevenue": known, "unknownRevenue": unknown,
             "revenue": None if unknown or not rows else known,
             "contribution": None if unknown or not rows else known - actual,
-            "profit": None if unknown or not rows else known - actual - overhead,
+            "profit": None if unknown or unsettled or overhead_unknown or not rows else known - actual - overhead,
         }
 
     def _snapshot(self, db, workspace):
@@ -362,7 +366,7 @@ class Simulation(Safety):
             "uploaded": {"processing", "failed"},
             "processing": {"scheduled", "private", "public", "failed"},
             "scheduled": {"private", "public", "failed"},
-            "private": {"public"}, "public": set(),
+            "private": {"public"}, "public": set(), "failed": set(),
         }
         with self._tx(workspace) as db:
             self._owner(db, workspace, actor)
@@ -479,10 +483,12 @@ class Simulation(Safety):
                     raise ValueError("Account or channel mismatch")
             elif replacement is not None:
                 raise ValueError("Unexpected replacement")
-            db.execute("""INSERT INTO safe_remedies VALUES (?,?,?,?,?,'requested')
+            changed = db.execute("""INSERT INTO safe_remedies VALUES (?,?,?,?,?,'requested')
                 ON CONFLICT(workspace,edition) DO UPDATE SET action=excluded.action,
                     replacement=excluded.replacement,epoch=excluded.epoch,state='requested'
-                WHERE state='requested'""", (workspace, op["edition"], action, replacement, epoch))
+                WHERE state='requested'""", (workspace, op["edition"], action, replacement, epoch)).rowcount
+            if not changed:
+                raise ValueError("Remedy already submitted")
             self._log(db, workspace, actor, "requested", edition["channel"], operation, action)
 
     def submit_remedy(self, workspace, actor, operation, epoch):
@@ -498,13 +504,11 @@ class Simulation(Safety):
             action = request["action"]
             if action == "correct":
                 self._scope(db, workspace, actor, request["replacement"], epoch, approving=True)
-                change = "correction=?"
-            else:
-                change = "visibility=NULL, status=?"
-            value = request["replacement"] or {"withdraw": "withdrawn", "cancel": "cancelled"}[action]
-            updated = db.execute(f"""UPDATE safe_provider SET {change}, revision=revision+1
+            status = {"withdraw": "withdrawn", "cancel": "cancelled"}.get(action)
+            updated = db.execute("""UPDATE safe_provider SET correction=?, status=COALESCE(?,status),
+                visibility=CASE WHEN ? IS NULL THEN visibility END, revision=revision+1
                 WHERE workspace=? AND operation=? AND revision=? AND post=?""",
-                (value, workspace, operation, op["revision"], op["post"])).rowcount
+                (request["replacement"], status, status, workspace, operation, op["revision"], op["post"])).rowcount
             if updated != 1:
                 raise ValueError("Refresh provider evidence")
             db.execute("UPDATE safe_remedies SET state='submitted' WHERE workspace=? AND edition=?",

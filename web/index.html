@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ATTENTION · God’s Eye</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
+<body>
+<a class="skip" href="#main">Skip to workspace</a>
+<section id="signin" hidden>
+<form class="card" id="login">
+<div class="brand"></div>
+<h1>Open your workspace</h1><p class="muted">This device runs an isolated review studio. Publishing and spending are disabled.</p>
+<label>Workspace<select name="space"><option value="studio">Main studio</option><option value="lab">Trial studio</option></select></label>
+<label>Role<select name="role"><option>operator</option><option>owner</option><option>reviewer</option><option>viewer</option></select></label>
+<label>Local access key<input type="password" required name="key" autocomplete="current-password"></label><input type="file" id="pick" accept=".key" aria-label="Choose your local role key">
+<p class="muted">Choose your .key file from the private data folder. The key stays on this device.</p><button class="primary">Open studio →</button><p role="alert" id="loginerror"></p></form></section>
+<div id="shell" hidden>
+<aside><div class="brand"></div><nav id="nav" aria-label="Workspace"></nav><div id="asidefoot"></div></aside>
+<header><button class="mobile icon" id="menubtn" aria-label="Menu"></button><button class="search" id="search"></button><div class="spacer"></div><span id="mode"></span><button class="outline" id="pause"></button><button id="stop" class="danger"></button></header>
+<div class="banner" role="alert" id="alert" hidden></div>
+<main id="main" tabindex="-1"></main></div>
+<dialog id="modal"></dialog><div id="toast" role="status" hidden></div>
+</body></html>

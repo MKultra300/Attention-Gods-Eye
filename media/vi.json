@@ -1,0 +1,54 @@
+{
+  "title": "Vì sao Dallas tối sầm gần bốn phút?",
+  "description": "Ngày 8 tháng 4 năm 2024, nhật thực toàn phần diễn ra tại Dallas, bang Texas. Qua hình minh họa, hãy xem vì sao Mặt Trăng và Mặt Trời trông to gần bằng nhau và vì sao chỉ cần ra khỏi dải toàn phần là cảnh tượng đã khác.",
+  "labels": [
+    "Mặt Trời",
+    "Mặt Trăng",
+    "Trái Đất",
+    "Dallas",
+    "Texas",
+    "8 THÁNG 4, 2024",
+    "DALLAS, TEXAS",
+    "NHẬT THỰC TOÀN PHẦN",
+    "MINH HỌA KHÔNG THEO TỈ LỆ",
+    "KÍCH THƯỚC BIỂU KIẾN",
+    "NHẬT THỰC MỘT PHẦN"
+  ],
+  "segments": [
+    {
+      "start": 0,
+      "end": 5,
+      "text": "Vì sao Dallas\ntối sầm suốt\ngần bốn phút?"
+    },
+    {
+      "start": 5,
+      "end": 10,
+      "text": "Đường kính Mặt Trời\ngấp khoảng 400 lần\nđường kính Mặt Trăng."
+    },
+    {
+      "start": 10,
+      "end": 15,
+      "text": "Nhưng Mặt Trăng gần\nTrái Đất hơn Mặt Trời\nkhoảng 400 lần."
+    },
+    {
+      "start": 15,
+      "end": 20,
+      "text": "Vì thế, trên bầu trời,\ncả hai trông to gần\nbằng nhau."
+    },
+    {
+      "start": 20,
+      "end": 26,
+      "text": "Mặt Trăng đi qua phía\ntrước Mặt Trời. Bóng của nó\nquét ngang Texas."
+    },
+    {
+      "start": 26,
+      "end": 31,
+      "text": "Ngay bên ngoài dải đó,\nmột phần Mặt Trời\nvẫn tỏa sáng."
+    },
+    {
+      "start": 31,
+      "end": 37,
+      "text": "Ở Dallas, Mặt Trăng\nche kín Mặt Trời trong\ngần bốn phút."
+    }
+  ]
+}

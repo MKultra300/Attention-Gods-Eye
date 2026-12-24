@@ -1,0 +1,45 @@
+{
+  "captured": "2026-12-24T10:00:23.891514+00:00",
+  "sample_seconds": [
+    1,
+    6,
+    11,
+    16,
+    21,
+    27,
+    32
+  ],
+  "mode": "English rendered alone. Other languages rendered two at a time on shared CPU. Script and story work excluded.",
+  "results": {
+    "en": {
+      "encoded_seconds": 37,
+      "full_render_wall_seconds": 52.261,
+      "bytes": 5205875,
+      "sha256": "630f6690d3505d7cc594710539708af2b5bd6c42d4ebaaa27331fd44ad725001"
+    },
+    "ko": {
+      "encoded_seconds": 37,
+      "full_render_wall_seconds": 90.79,
+      "bytes": 5168660,
+      "sha256": "95b4e65302b9985e7ab9dc0ae44327ffe4ae450b2645c33f18cbe8d45ea753c1"
+    },
+    "vi": {
+      "encoded_seconds": 37,
+      "full_render_wall_seconds": 103.402,
+      "bytes": 5386952,
+      "sha256": "55fc23a91f122dc119b837bf63b3fe6288dc61f3441131edf463618672a30a9d"
+    },
+    "ja": {
+      "encoded_seconds": 37,
+      "full_render_wall_seconds": 96.068,
+      "bytes": 5198978,
+      "sha256": "91c4b7f9c07d496ef9196da5022c70d95431332c7665a0f44877100b58e7c286"
+    },
+    "hi": {
+      "encoded_seconds": 37,
+      "full_render_wall_seconds": 98.728,
+      "bytes": 5187218,
+      "sha256": "3997150b8ff26bfd64f457effdc51cf6fafc1305ac49ad7184cd7a40b04919dd"
+    }
+  }
+}

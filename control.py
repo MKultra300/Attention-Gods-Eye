@@ -139,6 +139,8 @@ class Desk:
                 return self.backup(w)
             if action=='revoke':
                 self.check_key(db,w,'owner',data['key'])
+                if data['role'] not in ROLES: raise ValueError('Unknown role')
+                self.safety.invalidate(w,role,epoch)
                 self.rotate(db,w,data['role'])
                 detail=data['role']
             elif action in ('trial','propose'):
@@ -188,7 +190,7 @@ class Desk:
                     if data['reason'] not in ('Accuracy','Timing','Language','Consent','Originality','Readability'): raise ValueError('Unknown reason')
                     detail+=' · '+data['reason']
             else: raise ValueError('Unsupported operation')
-            self.safety.invalidate(w,role,epoch)
+            if action!='revoke': self.safety.invalidate(w,role,epoch)
             db.execute('INSERT INTO history(space,stamp,actor,action,detail) VALUES(?,?,?,?,?)',(w,now(),role,action,detail))
             return {'ok':True}
     def backup(self,w):

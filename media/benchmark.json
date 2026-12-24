@@ -1,0 +1,669 @@
+{
+  "timestamp": "2026-12-24T09:56:16.720491+00:00",
+  "ffmpeg": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "quota": "400000 100000",
+  "duration": 37,
+  "scope": "Five silent editions of one story \u00d7 four preview profiles. Each source is decoded and resized once per pair. Each preset receives identical raw frames. Time to preview includes that same preparation and one encode. Verification is separate. Local shared cloud CPU, no delivery or approval.",
+  "limits": {
+    "ssim_min": 0.95,
+    "ssim_delta_max": 0.02,
+    "seconds_max": 30,
+    "cpu_seconds_max": 40,
+    "max_bytes": 8000000
+  },
+  "approval_wait_seconds": null,
+  "external_delivery_seconds": null,
+  "cost_per_approved_edition": null,
+  "currency": null,
+  "status": "LOCAL_CHECKS_PASSED",
+  "cases": [
+    {
+      "lang": "en",
+      "width": 270,
+      "height": 480,
+      "fps": 8,
+      "input_sha256": "630f6690d3505d7cc594710539708af2b5bd6c42d4ebaaa27331fd44ad725001",
+      "prepare_seconds": 11.0062,
+      "prepare_cpu_seconds": 11.9914,
+      "raw_sha256": "a84c5a3a04504142c929af6d903ef6bda75e378018565cbf1fba536f8b28a775",
+      "veryfast": {
+        "encode_seconds": 3.3778,
+        "cpu_seconds": 3.6124,
+        "bytes": 745645,
+        "frames": 296,
+        "ssim": 0.992542,
+        "sha256": "3c3bd5d94578f10ea9ef6400b540459ccb1e271cd61518e3e7449d47abeb13ec",
+        "preview_seconds": 14.384,
+        "total_cpu_seconds": 15.6038
+      },
+      "ultrafast": {
+        "encode_seconds": 1.5149,
+        "cpu_seconds": 1.577,
+        "bytes": 3146851,
+        "frames": 296,
+        "ssim": 0.995609,
+        "sha256": "a88d144c1aa42df24babeecf984b441dc52e5d434a3381577f6dc04560556aa5",
+        "preview_seconds": 12.5211,
+        "total_cpu_seconds": 13.5684
+      }
+    },
+    {
+      "lang": "en",
+      "width": 270,
+      "height": 480,
+      "fps": 12,
+      "input_sha256": "630f6690d3505d7cc594710539708af2b5bd6c42d4ebaaa27331fd44ad725001",
+      "prepare_seconds": 8.6412,
+      "prepare_cpu_seconds": 10.932,
+      "raw_sha256": "69ebe4229a1a25f4f25eb4a208a419334bc1b861fb98c3f95a8d6311d6f31d96",
+      "ultrafast": {
+        "encode_seconds": 2.2351,
+        "cpu_seconds": 2.0398,
+        "bytes": 3636190,
+        "frames": 444,
+        "ssim": 0.995416,
+        "sha256": "66c0ee522d07dab3ca388d1ff8ee2dc9fcbd22783814d2e08af4465b4565c16e",
+        "preview_seconds": 10.8763,
+        "total_cpu_seconds": 12.9718
+      },
+      "veryfast": {
+        "encode_seconds": 3.8077,
+        "cpu_seconds": 4.325,
+        "bytes": 940562,
+        "frames": 444,
+        "ssim": 0.99179,
+        "sha256": "849791a154d7d9bbf68ffa9773f2b60834b948e83cb6e26fedd0d112acf18e3f",
+        "preview_seconds": 12.4489,
+        "total_cpu_seconds": 15.257
+      }
+    },
+    {
+      "lang": "en",
+      "width": 360,
+      "height": 640,
+      "fps": 8,
+      "input_sha256": "630f6690d3505d7cc594710539708af2b5bd6c42d4ebaaa27331fd44ad725001",
+      "prepare_seconds": 6.8782,
+      "prepare_cpu_seconds": 9.8846,
+      "raw_sha256": "0228e9495405cbd9ac852fe96ecabcddd9a993ef7fc1cd49637bdd894441112b",
+      "veryfast": {
+        "encode_seconds": 3.0063,
+        "cpu_seconds": 4.2883,
+        "bytes": 1261247,
+        "frames": 296,
+        "ssim": 0.993234,
+        "sha256": "c708a5a1caf3ac18be3916790bc318609d1be082714e572ae44b3588ddf8957e",
+        "preview_seconds": 9.8845,
+        "total_cpu_seconds": 14.1729
+      },
+      "ultrafast": {
+        "encode_seconds": 1.8564,
+        "cpu_seconds": 2.2954,
+        "bytes": 5455481,
+        "frames": 296,
+        "ssim": 0.995591,
+        "sha256": "ca546d59450f9815e62583a90060cddb6f773686ef28b31e03d42a211a1dea22",
+        "preview_seconds": 8.7346,
+        "total_cpu_seconds": 12.18
+      }
+    },
+    {
+      "lang": "en",
+      "width": 360,
+      "height": 640,
+      "fps": 12,
+      "input_sha256": "630f6690d3505d7cc594710539708af2b5bd6c42d4ebaaa27331fd44ad725001",
+      "prepare_seconds": 7.7163,
+      "prepare_cpu_seconds": 9.9892,
+      "raw_sha256": "8c0874a6fda84329f7634d18fad76313e19bf04cd4da9443c5b5a70a2a71086f",
+      "ultrafast": {
+        "encode_seconds": 2.8533,
+        "cpu_seconds": 2.6934,
+        "bytes": 6206067,
+        "frames": 444,
+        "ssim": 0.9953,
+        "sha256": "64e9bf93ea76788924ad8683be3ad4ed10911a918cd54cc294d1086059002a75",
+        "preview_seconds": 10.5696,
+        "total_cpu_seconds": 12.6826
+      },
+      "veryfast": {
+        "encode_seconds": 4.9798,
+        "cpu_seconds": 6.1122,
+        "bytes": 1557298,
+        "frames": 444,
+        "ssim": 0.992647,
+        "sha256": "ae0298d08a0aabce484a873feea15337148715953650809597e97d9b6446c46b",
+        "preview_seconds": 12.6961,
+        "total_cpu_seconds": 16.1014
+      }
+    },
+    {
+      "lang": "ko",
+      "width": 270,
+      "height": 480,
+      "fps": 8,
+      "input_sha256": "95b4e65302b9985e7ab9dc0ae44327ffe4ae450b2645c33f18cbe8d45ea753c1",
+      "prepare_seconds": 7.3273,
+      "prepare_cpu_seconds": 7.8439,
+      "raw_sha256": "a707c43cb19e1eca88f6b307221ced161b5c9b2c9deb883a69bc7edf5fbddca8",
+      "veryfast": {
+        "encode_seconds": 2.1259,
+        "cpu_seconds": 2.6319,
+        "bytes": 756187,
+        "frames": 296,
+        "ssim": 0.992906,
+        "sha256": "683a7657d66cd5ff237dd3626a634fb164071af94cc8a6705db9a0e5499f9d8f",
+        "preview_seconds": 9.4532,
+        "total_cpu_seconds": 10.4758
+      },
+      "ultrafast": {
+        "encode_seconds": 1.3286,
+        "cpu_seconds": 1.2084,
+        "bytes": 3127595,
+        "frames": 296,
+        "ssim": 0.995662,
+        "sha256": "3234ca28683a359a181b44109e9289853edaebe07557b1568f56132e11a4990a",
+        "preview_seconds": 8.6559,
+        "total_cpu_seconds": 9.0523
+      }
+    },
+    {
+      "lang": "ko",
+      "width": 270,
+      "height": 480,
+      "fps": 12,
+      "input_sha256": "95b4e65302b9985e7ab9dc0ae44327ffe4ae450b2645c33f18cbe8d45ea753c1",
+      "prepare_seconds": 9.9526,
+      "prepare_cpu_seconds": 9.8911,
+      "raw_sha256": "a76c84653e79adbd56807a577adc52803d2172696417a337c73b171289fc5b58",
+      "ultrafast": {
+        "encode_seconds": 3.7753,
+        "cpu_seconds": 3.0284,
+        "bytes": 3630110,
+        "frames": 444,
+        "ssim": 0.995476,
+        "sha256": "9970dbe5e48d875b6ae783f030fd84eaedccd367b89714cfffca5d21aa22c161",
+        "preview_seconds": 13.7279,
+        "total_cpu_seconds": 12.9195
+      },
+      "veryfast": {
+        "encode_seconds": 3.619,
+        "cpu_seconds": 3.6486,
+        "bytes": 938999,
+        "frames": 444,
+        "ssim": 0.991917,
+        "sha256": "dd0baf42e3c5ebaebc5b688b424ba810f929987f9511745b7f57d06212fdf110",
+        "preview_seconds": 13.5716,
+        "total_cpu_seconds": 13.5397
+      }
+    },
+    {
+      "lang": "ko",
+      "width": 360,
+      "height": 640,
+      "fps": 8,
+      "input_sha256": "95b4e65302b9985e7ab9dc0ae44327ffe4ae450b2645c33f18cbe8d45ea753c1",
+      "prepare_seconds": 7.6089,
+      "prepare_cpu_seconds": 8.9486,
+      "raw_sha256": "e3634e3d55ccacfb436b193d4cc2a9f70f64fff6d1fbd00e4193ffe4ba5739a5",
+      "veryfast": {
+        "encode_seconds": 4.571,
+        "cpu_seconds": 5.3588,
+        "bytes": 1247980,
+        "frames": 296,
+        "ssim": 0.993293,
+        "sha256": "3c0b8a21f3a465d5baa193e0cba97b8d7d9fb24f19b348431a68e1f881c22794",
+        "preview_seconds": 12.1799,
+        "total_cpu_seconds": 14.3074
+      },
+      "ultrafast": {
+        "encode_seconds": 2.1078,
+        "cpu_seconds": 2.1176,
+        "bytes": 5420268,
+        "frames": 296,
+        "ssim": 0.995623,
+        "sha256": "a7d79efeb330376a364d858c5c49ff47c00c06337dd4fac8a4de7910fcd008b9",
+        "preview_seconds": 9.7167,
+        "total_cpu_seconds": 11.0662
+      }
+    },
+    {
+      "lang": "ko",
+      "width": 360,
+      "height": 640,
+      "fps": 12,
+      "input_sha256": "95b4e65302b9985e7ab9dc0ae44327ffe4ae450b2645c33f18cbe8d45ea753c1",
+      "prepare_seconds": 4.6734,
+      "prepare_cpu_seconds": 7.7789,
+      "raw_sha256": "e737ab5fdde506051bcf3e962f8089d3c5bd50998fc3aa15afee0ae98a927946",
+      "ultrafast": {
+        "encode_seconds": 1.6067,
+        "cpu_seconds": 2.2443,
+        "bytes": 6197782,
+        "frames": 444,
+        "ssim": 0.995358,
+        "sha256": "ef84839e38e2feec19852a99c6624100814ee65657aebe144988fe305963245b",
+        "preview_seconds": 6.2801,
+        "total_cpu_seconds": 10.0232
+      },
+      "veryfast": {
+        "encode_seconds": 3.3754,
+        "cpu_seconds": 5.8386,
+        "bytes": 1563867,
+        "frames": 444,
+        "ssim": 0.992882,
+        "sha256": "9789237e5a846408bbd77d2cfc545e7a3cca5dc34946cec5074c5457ea1201d2",
+        "preview_seconds": 8.0488,
+        "total_cpu_seconds": 13.6175
+      }
+    },
+    {
+      "lang": "vi",
+      "width": 270,
+      "height": 480,
+      "fps": 8,
+      "input_sha256": "55fc23a91f122dc119b837bf63b3fe6288dc61f3441131edf463618672a30a9d",
+      "prepare_seconds": 3.8061,
+      "prepare_cpu_seconds": 5.965,
+      "raw_sha256": "513fe56584dfd51b205ff80725310029eb8d47196e5f1d4caf06904437deba6b",
+      "veryfast": {
+        "encode_seconds": 1.034,
+        "cpu_seconds": 1.7169,
+        "bytes": 778467,
+        "frames": 296,
+        "ssim": 0.992791,
+        "sha256": "435a0f0adc679ae9d67f799c9a5e428776e12f925b034f25623a2b8fcebf08f1",
+        "preview_seconds": 4.8401,
+        "total_cpu_seconds": 7.6819
+      },
+      "ultrafast": {
+        "encode_seconds": 0.6267,
+        "cpu_seconds": 0.8859,
+        "bytes": 3180404,
+        "frames": 296,
+        "ssim": 0.995641,
+        "sha256": "37a73fa56b76d51a6dba6a2fef6eea61dc343b2efbb500a5820ae381f2cd768f",
+        "preview_seconds": 4.4328,
+        "total_cpu_seconds": 6.8509
+      }
+    },
+    {
+      "lang": "vi",
+      "width": 270,
+      "height": 480,
+      "fps": 12,
+      "input_sha256": "55fc23a91f122dc119b837bf63b3fe6288dc61f3441131edf463618672a30a9d",
+      "prepare_seconds": 4.6424,
+      "prepare_cpu_seconds": 7.5088,
+      "raw_sha256": "49ff3c6490eff1d1262c5c9b2aab3fb92b5d1f830a2191e6554382e567b990af",
+      "ultrafast": {
+        "encode_seconds": 1.7197,
+        "cpu_seconds": 1.9267,
+        "bytes": 3656835,
+        "frames": 444,
+        "ssim": 0.995442,
+        "sha256": "a99e1c1dd5256222a69b4b200971ddca27fd40ef924fb293fba8b5fb40334440",
+        "preview_seconds": 6.3621,
+        "total_cpu_seconds": 9.4355
+      },
+      "veryfast": {
+        "encode_seconds": 2.0816,
+        "cpu_seconds": 3.0426,
+        "bytes": 968732,
+        "frames": 444,
+        "ssim": 0.991738,
+        "sha256": "57e0507f271f0f5b28b0504ab9f3610ea36da95efdf13ca41a4a7ad7216d32d0",
+        "preview_seconds": 6.724,
+        "total_cpu_seconds": 10.5514
+      }
+    },
+    {
+      "lang": "vi",
+      "width": 360,
+      "height": 640,
+      "fps": 8,
+      "input_sha256": "55fc23a91f122dc119b837bf63b3fe6288dc61f3441131edf463618672a30a9d",
+      "prepare_seconds": 4.5588,
+      "prepare_cpu_seconds": 7.4938,
+      "raw_sha256": "ad0b94fee8676ba84344cc8d90359ee46a22fbfea7c843859d936dd7b607142e",
+      "veryfast": {
+        "encode_seconds": 1.9706,
+        "cpu_seconds": 3.4093,
+        "bytes": 1269176,
+        "frames": 296,
+        "ssim": 0.993241,
+        "sha256": "50301a4be9e620f370676cbaa36f6f63ff519793a1aa8f504203f225cc6d915a",
+        "preview_seconds": 6.5294,
+        "total_cpu_seconds": 10.9031
+      },
+      "ultrafast": {
+        "encode_seconds": 1.4919,
+        "cpu_seconds": 1.8514,
+        "bytes": 5408710,
+        "frames": 296,
+        "ssim": 0.995572,
+        "sha256": "366d855d3fbcba59313543fea38cf98b95fbf28928fb047445623eb7d8a35e8e",
+        "preview_seconds": 6.0507,
+        "total_cpu_seconds": 9.3452
+      }
+    },
+    {
+      "lang": "vi",
+      "width": 360,
+      "height": 640,
+      "fps": 12,
+      "input_sha256": "55fc23a91f122dc119b837bf63b3fe6288dc61f3441131edf463618672a30a9d",
+      "prepare_seconds": 5.1391,
+      "prepare_cpu_seconds": 9.5352,
+      "raw_sha256": "cbf035e320acb7e3f8ee6bf1414ed003d0f78888af8a530567ebe172f3c28bea",
+      "ultrafast": {
+        "encode_seconds": 1.5634,
+        "cpu_seconds": 2.3326,
+        "bytes": 6290206,
+        "frames": 444,
+        "ssim": 0.995394,
+        "sha256": "af21508b4bab7efc575cab8841946a9122340013f86b937369fc246b4733f437",
+        "preview_seconds": 6.7025,
+        "total_cpu_seconds": 11.8678
+      },
+      "veryfast": {
+        "encode_seconds": 1.8631,
+        "cpu_seconds": 3.6518,
+        "bytes": 1587456,
+        "frames": 444,
+        "ssim": 0.99235,
+        "sha256": "6e3b5044fb7fe889ffe34987d6ad97f5338c6ed5604d467546c6c411a81b15ab",
+        "preview_seconds": 7.0022,
+        "total_cpu_seconds": 13.187
+      }
+    },
+    {
+      "lang": "ja",
+      "width": 270,
+      "height": 480,
+      "fps": 8,
+      "input_sha256": "91c4b7f9c07d496ef9196da5022c70d95431332c7665a0f44877100b58e7c286",
+      "prepare_seconds": 4.8642,
+      "prepare_cpu_seconds": 7.3865,
+      "raw_sha256": "485e9cc079af1386bdfe33030808959125ee02154f8081f61cb9cdd119e615be",
+      "veryfast": {
+        "encode_seconds": 1.2535,
+        "cpu_seconds": 2.044,
+        "bytes": 754210,
+        "frames": 296,
+        "ssim": 0.992873,
+        "sha256": "3d07ee47e4645f58b9283f7f3b379296b09fd7ea9a7a9efd904f48dda3cc4b94",
+        "preview_seconds": 6.1177,
+        "total_cpu_seconds": 9.4305
+      },
+      "ultrafast": {
+        "encode_seconds": 0.7527,
+        "cpu_seconds": 1.0536,
+        "bytes": 3150902,
+        "frames": 296,
+        "ssim": 0.99566,
+        "sha256": "f5be4741b600a5952eae6c652815500081062b82d1385726f1f11f2c62096ca0",
+        "preview_seconds": 5.6169,
+        "total_cpu_seconds": 8.4401
+      }
+    },
+    {
+      "lang": "ja",
+      "width": 270,
+      "height": 480,
+      "fps": 12,
+      "input_sha256": "91c4b7f9c07d496ef9196da5022c70d95431332c7665a0f44877100b58e7c286",
+      "prepare_seconds": 3.7553,
+      "prepare_cpu_seconds": 6.9857,
+      "raw_sha256": "539648daaa56f87ddb30995e218ed10b40a6184379a079bd63f478f43143e496",
+      "ultrafast": {
+        "encode_seconds": 1.043,
+        "cpu_seconds": 1.5187,
+        "bytes": 3644135,
+        "frames": 444,
+        "ssim": 0.995501,
+        "sha256": "63a2413bb5b0b4f8d41c9df7e0fbd293ee8b4845e0c0f0ef9958163f5ccc54c8",
+        "preview_seconds": 4.7983,
+        "total_cpu_seconds": 8.5044
+      },
+      "veryfast": {
+        "encode_seconds": 1.6589,
+        "cpu_seconds": 2.7573,
+        "bytes": 939791,
+        "frames": 444,
+        "ssim": 0.992069,
+        "sha256": "cc82e073f373439714ed712ddcae4e437987d123e01118f212326b0de2db8bcd",
+        "preview_seconds": 5.4142,
+        "total_cpu_seconds": 9.743
+      }
+    },
+    {
+      "lang": "ja",
+      "width": 360,
+      "height": 640,
+      "fps": 8,
+      "input_sha256": "91c4b7f9c07d496ef9196da5022c70d95431332c7665a0f44877100b58e7c286",
+      "prepare_seconds": 8.0405,
+      "prepare_cpu_seconds": 11.5521,
+      "raw_sha256": "4213fbede5136f4caa15c0a15a749feeba72a589d15e27b71fdd6d4c6a6f2453",
+      "veryfast": {
+        "encode_seconds": 3.3068,
+        "cpu_seconds": 5.7164,
+        "bytes": 1251704,
+        "frames": 296,
+        "ssim": 0.993227,
+        "sha256": "ee64fc0ccc4ccab9808f5b1ff72cbff0e350f546ff4eae520ba0644808a021c0",
+        "preview_seconds": 11.3473,
+        "total_cpu_seconds": 17.2685
+      },
+      "ultrafast": {
+        "encode_seconds": 1.3898,
+        "cpu_seconds": 1.868,
+        "bytes": 5446358,
+        "frames": 296,
+        "ssim": 0.995628,
+        "sha256": "f2d131a60f0197b8e4611e49ae7d0af82c226ac0eeb756506748fb40adda0cb0",
+        "preview_seconds": 9.4303,
+        "total_cpu_seconds": 13.4201
+      }
+    },
+    {
+      "lang": "ja",
+      "width": 360,
+      "height": 640,
+      "fps": 12,
+      "input_sha256": "91c4b7f9c07d496ef9196da5022c70d95431332c7665a0f44877100b58e7c286",
+      "prepare_seconds": 6.7734,
+      "prepare_cpu_seconds": 11.1167,
+      "raw_sha256": "7abecb59fe80abe3b022da463c392d1a6d4f306cae7773bf1f41fe8c61c025cf",
+      "ultrafast": {
+        "encode_seconds": 1.3804,
+        "cpu_seconds": 2.0238,
+        "bytes": 6221491,
+        "frames": 444,
+        "ssim": 0.995385,
+        "sha256": "1004955b981dfd5a82136cf3e95b4b5b97e95d8e34685b5e43500d81da670bb6",
+        "preview_seconds": 8.1538,
+        "total_cpu_seconds": 13.1405
+      },
+      "veryfast": {
+        "encode_seconds": 2.5512,
+        "cpu_seconds": 4.5986,
+        "bytes": 1569881,
+        "frames": 444,
+        "ssim": 0.992588,
+        "sha256": "31857cac74a723f7730c133f03edc93dae137c3988c49ac1da56374312e34c83",
+        "preview_seconds": 9.3246,
+        "total_cpu_seconds": 15.7153
+      }
+    },
+    {
+      "lang": "hi",
+      "width": 270,
+      "height": 480,
+      "fps": 8,
+      "input_sha256": "3997150b8ff26bfd64f457effdc51cf6fafc1305ac49ad7184cd7a40b04919dd",
+      "prepare_seconds": 3.5538,
+      "prepare_cpu_seconds": 5.7135,
+      "raw_sha256": "5cd86d47188097f94d0f980b7b400c846fc3578d2ab5e2192207cd0b78a59bec",
+      "veryfast": {
+        "encode_seconds": 1.3804,
+        "cpu_seconds": 2.168,
+        "bytes": 746135,
+        "frames": 296,
+        "ssim": 0.992596,
+        "sha256": "07b1025f41bd1439e2fbf69d43e5093db1a500304602ad0eaa5a78ec479f71c1",
+        "preview_seconds": 4.9342,
+        "total_cpu_seconds": 7.8815
+      },
+      "ultrafast": {
+        "encode_seconds": 0.7795,
+        "cpu_seconds": 1.0185,
+        "bytes": 3138725,
+        "frames": 296,
+        "ssim": 0.99565,
+        "sha256": "678676a16eea1fdbdc049b043ec5a8b5289f23376a444c5ce9852a1d48e23ebe",
+        "preview_seconds": 4.3333,
+        "total_cpu_seconds": 6.732
+      }
+    },
+    {
+      "lang": "hi",
+      "width": 270,
+      "height": 480,
+      "fps": 12,
+      "input_sha256": "3997150b8ff26bfd64f457effdc51cf6fafc1305ac49ad7184cd7a40b04919dd",
+      "prepare_seconds": 3.7297,
+      "prepare_cpu_seconds": 6.9224,
+      "raw_sha256": "1f3c1264fb688069d744e992feedc0348d5db827aa1f16d1c03e67d1a349618c",
+      "ultrafast": {
+        "encode_seconds": 0.9828,
+        "cpu_seconds": 1.3595,
+        "bytes": 3625598,
+        "frames": 444,
+        "ssim": 0.995468,
+        "sha256": "2844cf0f79c03330140d18ca3c252a1471c853fee75179aeb271501a13c06053",
+        "preview_seconds": 4.7125,
+        "total_cpu_seconds": 8.2819
+      },
+      "veryfast": {
+        "encode_seconds": 1.4831,
+        "cpu_seconds": 2.3693,
+        "bytes": 932032,
+        "frames": 444,
+        "ssim": 0.991833,
+        "sha256": "e6a063c76073d72b2f901a0dd29a64a1c3b05e87dc7d4e88474900884728e490",
+        "preview_seconds": 5.2128,
+        "total_cpu_seconds": 9.2917
+      }
+    },
+    {
+      "lang": "hi",
+      "width": 360,
+      "height": 640,
+      "fps": 8,
+      "input_sha256": "3997150b8ff26bfd64f457effdc51cf6fafc1305ac49ad7184cd7a40b04919dd",
+      "prepare_seconds": 3.3635,
+      "prepare_cpu_seconds": 6.2872,
+      "raw_sha256": "e8087bbcce6fcb49d098f8192608d76ab77cd358e2a28a8b050f0a999b0a1a18",
+      "veryfast": {
+        "encode_seconds": 1.7307,
+        "cpu_seconds": 3.1885,
+        "bytes": 1243922,
+        "frames": 296,
+        "ssim": 0.993184,
+        "sha256": "be38bd31b008104a76751f6faf5650b2b76d53354818e520942676dbfb7357d6",
+        "preview_seconds": 5.0942,
+        "total_cpu_seconds": 9.4757
+      },
+      "ultrafast": {
+        "encode_seconds": 0.9908,
+        "cpu_seconds": 1.4306,
+        "bytes": 5433649,
+        "frames": 296,
+        "ssim": 0.995643,
+        "sha256": "e9e7b2592b01a4db8ed893ee5a67eac25b8ac4c2a43234667fa16d18c19cd26b",
+        "preview_seconds": 4.3543,
+        "total_cpu_seconds": 7.7178
+      }
+    },
+    {
+      "lang": "hi",
+      "width": 360,
+      "height": 640,
+      "fps": 12,
+      "input_sha256": "3997150b8ff26bfd64f457effdc51cf6fafc1305ac49ad7184cd7a40b04919dd",
+      "prepare_seconds": 4.8411,
+      "prepare_cpu_seconds": 8.6989,
+      "raw_sha256": "43a7977877505952aa27e50d2fcfc0752c9d6fd1f29026f11636a503d95766a5",
+      "ultrafast": {
+        "encode_seconds": 1.979,
+        "cpu_seconds": 2.8548,
+        "bytes": 6215121,
+        "frames": 444,
+        "ssim": 0.995382,
+        "sha256": "32c1490c888e93d9c6a6a2f8d1514c1401f1a58345286c55cdcf183766457a38",
+        "preview_seconds": 6.8201,
+        "total_cpu_seconds": 11.5537
+      },
+      "veryfast": {
+        "encode_seconds": 2.4211,
+        "cpu_seconds": 4.2083,
+        "bytes": 1517919,
+        "frames": 444,
+        "ssim": 0.992341,
+        "sha256": "d2a8fd358c0546aaf44c880f03785f6097de7e71c77ddc991dbdada36d06852a",
+        "preview_seconds": 7.2622,
+        "total_cpu_seconds": 12.9072
+      }
+    }
+  ],
+  "summary": {
+    "veryfast": {
+      "preview_seconds": {
+        "median": 7.6555,
+        "p95": 13.5716
+      },
+      "encode_seconds": {
+        "median": 2.2735,
+        "p95": 4.571
+      },
+      "total_cpu_seconds": {
+        "median": 13.0471,
+        "p95": 16.1014
+      },
+      "bytes": {
+        "median": 1106327.0,
+        "p95": 1569881
+      },
+      "ssim": {
+        "median": 0.9926,
+        "p95": 0.9932
+      }
+    },
+    "ultrafast": {
+      "preview_seconds": {
+        "median": 6.7613,
+        "p95": 12.5211
+      },
+      "encode_seconds": {
+        "median": 1.5034,
+        "p95": 2.8533
+      },
+      "total_cpu_seconds": {
+        "median": 10.5447,
+        "p95": 13.4201
+      },
+      "bytes": {
+        "median": 4532772.5,
+        "p95": 6221491
+      },
+      "ssim": {
+        "median": 0.9955,
+        "p95": 0.9957
+      }
+    }
+  },
+  "failures": []
+}
