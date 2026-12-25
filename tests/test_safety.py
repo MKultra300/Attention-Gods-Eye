@@ -1,4 +1,5 @@
 """All dispatches, bills and provider receipts here are synthetic, local state."""
+
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
@@ -51,8 +52,10 @@ class SafetyTests(unittest.TestCase):
         self.assertLess(time.monotonic() - started, 2)
         receipt = state["receipts"][0]
         self.assertEqual(receipt["kind"], "stop")
-        self.assertGreaterEqual(datetime.fromisoformat(receipt["committedAt"]),
-                                datetime.fromisoformat(receipt["receivedAt"]))
+        self.assertGreaterEqual(
+            datetime.fromisoformat(receipt["committedAt"]),
+            datetime.fromisoformat(receipt["receivedAt"]),
+        )
         self.assertEqual(Safety(self.path).state(W), state)
         self.assertFalse(remote.state("lab")["stopped"])
         with self.assertRaises(ValueError):
@@ -103,20 +106,29 @@ class SafetyTests(unittest.TestCase):
         for edition in editions:
             self.prepare(edition)
         start = Barrier(3)
+
         def reserve(edition):
             start.wait(timeout=4)
             return self.reserve(edition, job=2, agent=1, retry=1, retries=1)
+
         with ThreadPoolExecutor(max_workers=3) as pool:
             results = list(pool.map(reserve, editions))
-        self.assertCountEqual([r["status"] for r in results], ["queued", "queued", "held"])
+        self.assertCountEqual(
+            [r["status"] for r in results], ["queued", "queued", "held"]
+        )
         accepted = next(r for r in results if not r["hold"])
-        self.assertEqual(self.reserve(accepted["edition"], job=2, agent=1, retry=1, retries=1), accepted)
+        self.assertEqual(
+            self.reserve(accepted["edition"], job=2, agent=1, retry=1, retries=1),
+            accepted,
+        )
         with self.assertRaises(ValueError):
             self.reserve(accepted["edition"], job=1)
         with self.assertRaises(ValueError):
             self.sim.reserve(W, OPERATOR, "different-id", accepted["edition"], 1, job=1)
         self.prepare("uncapped")
-        self.assertEqual(self.reserve("uncapped", job=0, agent=None)["hold"], "unbounded")
+        self.assertEqual(
+            self.reserve("uncapped", job=0, agent=None)["hold"], "unbounded"
+        )
         with self.assertRaises(ValueError):
             self.reserve("uncapped", job=-1)
         budget = self.sim.state(W)["budget"]
@@ -125,11 +137,18 @@ class SafetyTests(unittest.TestCase):
     def test_worker_crash_before_send_requires_fenced_retry(self):
         self.prepare()
         self.reserve(job=1, retry=1, retries=1)
-        result = subprocess.run([sys.executable, "-c",
-            "import os,sys; from safety import Simulation; "
-            "Simulation(sys.argv[1]).dispatch('studio','test-worker','op-one',1,"
-            "before_send=lambda:os._exit(19))", str(self.path)],
-            cwd=Path(__file__).resolve().parents[1], timeout=10)
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import os,sys; from safety import Simulation; "
+                "Simulation(sys.argv[1]).dispatch('studio','test-worker','op-one',1,"
+                "before_send=lambda:os._exit(19))",
+                str(self.path),
+            ],
+            cwd=Path(__file__).resolve().parents[1],
+            timeout=10,
+        )
         self.assertEqual(result.returncode, 19)
         worker = Simulation(self.path)
         self.assertEqual(worker.state(W)["unknown"], ["op-one"])
@@ -144,13 +163,17 @@ class SafetyTests(unittest.TestCase):
         self.assertEqual(self.sends(), 1)
 
     def sends(self):
-        return sum(row["kind"] == "simulated-send" for row in self.sim.state(W)["receipts"])
+        return sum(
+            row["kind"] == "simulated-send" for row in self.sim.state(W)["receipts"]
+        )
 
     def test_timeout_after_accept_duplicate_callback_and_redaction(self):
         self.prepare()
         self.reserve(job=1, retries=1, retry=1)
+
         def timeout():
             raise TimeoutError()
+
         with self.assertRaises(TimeoutError):
             self.sim.dispatch(W, OPERATOR, "op-one", 1, after_send=timeout)
         self.assertEqual(self.sim.state(W)["unknown"], ["op-one"])
@@ -163,24 +186,35 @@ class SafetyTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.sim.reconcile(W, OWNER, "op-one", callback=(account, post))
         for _ in range(2):
-            self.assertEqual(self.sim.reconcile(W, OWNER, "op-one",
-                callback=(ACCOUNT, evidence["post"])), evidence)
+            self.assertEqual(
+                self.sim.reconcile(
+                    W, OWNER, "op-one", callback=(ACCOUNT, evidence["post"])
+                ),
+                evidence,
+            )
         self.assertEqual(self.sim.state(W)["receipts"], before)
         for sensitive in [OWNER, ACCOUNT, "op-one", evidence["post"]]:
             self.assertNotIn(sensitive, json.dumps(before))
         self.assertEqual(self.sends(), 1)
-        with sqlite3.connect(self.path) as db, self.assertRaises(sqlite3.IntegrityError):
+        with (
+            sqlite3.connect(self.path) as db,
+            self.assertRaises(sqlite3.IntegrityError),
+        ):
             db.execute("DELETE FROM safe_receipts")
 
     def test_mid_dispatch_stop_fences_send(self):
         self.prepare(deps=["asset"])
         self.reserve(job=1)
         started, go = Event(), Event()
+
         def wait():
             started.set()
             self.assertTrue(go.wait(timeout=5))
+
         with ThreadPoolExecutor(max_workers=1) as pool:
-            pending = pool.submit(self.sim.dispatch, W, OPERATOR, "op-one", 1, before_send=wait)
+            pending = pool.submit(
+                self.sim.dispatch, W, OPERATOR, "op-one", 1, before_send=wait
+            )
             self.assertTrue(started.wait(timeout=5))
             state = Safety(self.path).stop(W, OWNER)
             go.set()
@@ -194,11 +228,13 @@ class SafetyTests(unittest.TestCase):
     def test_stop_after_provider_acceptance_preserves_uncertainty(self):
         self.prepare()
         self.reserve(job=1)
+
         def lost_ack():
             state = Safety(self.path).stop(W, OWNER)
             self.assertEqual(state["unknown"], ["op-one"])
             self.assertFalse(state["cancelled"])
             raise TimeoutError()
+
         with self.assertRaises(TimeoutError):
             self.sim.dispatch(W, OPERATOR, "op-one", 1, after_send=lost_ack)
         self.assertEqual(self.sim.reconcile(W, OWNER, "op-one")["status"], "uploaded")
@@ -211,20 +247,27 @@ class SafetyTests(unittest.TestCase):
         self.prepare(deps=["asset"])
         self.reserve(job=1)
         with self.assertRaises(ValueError):
-            self.sim.dispatch(W, OPERATOR, "op-one", 1,
-                              before_send=lambda: self.sim.revoke(W, OWNER, "asset", 1))
+            self.sim.dispatch(
+                W,
+                OPERATOR,
+                "op-one",
+                1,
+                before_send=lambda: self.sim.revoke(W, OWNER, "asset", 1),
+            )
         self.assertEqual(self.sends(), 0)
 
     def test_duplicate_concurrent_dispatch(self):
         self.prepare()
         self.reserve(job=2)
         start = Barrier(2)
+
         def attempt(_):
             start.wait(timeout=4)
             try:
                 return self.sim.dispatch(W, OPERATOR, "op-one", 1)["status"]
             except ValueError:
                 return "held"
+
         with ThreadPoolExecutor(max_workers=2) as pool:
             self.assertCountEqual(pool.map(attempt, range(2)), ["uploaded", "held"])
         self.assertEqual(self.sends(), 1)
@@ -257,7 +300,9 @@ class SafetyTests(unittest.TestCase):
         self.sim.request_remedy(W, OWNER, "op-later", "cancel", state["epoch"])
         self.sim.submit_remedy(W, OWNER, "op-later", state["epoch"])
         self.assertFalse(self.sim.state(W)["cancelled"])
-        self.assertEqual(self.sim.reconcile(W, OWNER, "op-later")["status"], "cancelled")
+        self.assertEqual(
+            self.sim.reconcile(W, OWNER, "op-later")["status"], "cancelled"
+        )
         self.assertEqual(self.sim.state(W)["cancelled"], ["op-later"])
         self.assertFalse(self.sim.state(W)["cancellationPending"])
 
@@ -272,8 +317,10 @@ class SafetyTests(unittest.TestCase):
         for dependency in dependencies:
             self.sim.revoke(W, OWNER, dependency, 1)
             impact = self.sim.trace(W, OWNER, dependency)
-            self.assertCountEqual([r["status"] for r in impact],
-                                   ["draft", "queued", "scheduled", "public", "public"])
+            self.assertCountEqual(
+                [r["status"] for r in impact],
+                ["draft", "queued", "scheduled", "public", "public"],
+            )
             self.assertTrue(all(r["frozen"] for r in impact))
         with self.assertRaises(ValueError):
             self.sim.dispatch(W, OPERATOR, "op-queued", 1)
@@ -282,14 +329,22 @@ class SafetyTests(unittest.TestCase):
         self.sim.draft(W, OWNER, "fixed", CHANNEL, ACCOUNT, ["corrected-claim"])
         with self.assertRaises(PermissionError):
             self.sim.request_remedy(W, OPERATOR, "op-live", "withdraw", 1)
-        for edition, action, revised in [("live", "withdraw", None),
-                                         ("also-live", "correct", "fixed"),
-                                         ("future", "cancel", None)]:
+        for edition, action, revised in [
+            ("live", "withdraw", None),
+            ("also-live", "correct", "fixed"),
+            ("future", "cancel", None),
+        ]:
             operation = "op-" + edition
             self.sim.request_remedy(W, OWNER, operation, action, 1, replacement=revised)
             self.sim.submit_remedy(W, OWNER, operation, 1)
+
             def impact():
-                return next(row for row in self.sim.trace(W, OWNER, "old-claim") if row["edition"] == edition)
+                return next(
+                    row
+                    for row in self.sim.trace(W, OWNER, "old-claim")
+                    if row["edition"] == edition
+                )
+
             self.assertEqual(impact()["confirmation"], "submitted")
             self.sim.reconcile(W, OWNER, operation)
             self.assertEqual(impact()["confirmation"], "confirmed")
@@ -304,8 +359,10 @@ class SafetyTests(unittest.TestCase):
         self.assertEqual(evidence["status"], "failed")
         with self.assertRaises(ValueError):
             self.sim.dispatch(W, OPERATOR, "op-one", 1)
+
         def record(event, kind, amount):
             return self.sim.record(W, OWNER, "op-one", event, kind, amount)
+
         first = record("initial", "charge", 2)
         self.assertEqual(first["reserved"], 4)
         self.assertIsNone(first["profit"])

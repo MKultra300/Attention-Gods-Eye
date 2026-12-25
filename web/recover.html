@@ -1,8 +1,71 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ATTENTION recovery</title>
-<style>body{font:16px/1.6 system-ui;background:#081121;color:#f1f6ff;max-width:700px;margin:6vh auto;padding:20px}button,input,select{padding:12px;color:inherit;background:#183258;border:1px solid #425982;border-radius:6px;margin:5px;font:inherit;max-width:90%}button{cursor:pointer}#stop{background:#782234}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#8cc5ff}</style>
-<h1>ATTENTION · Recovery</h1><p>Read-only snapshot viewer and emergency Stop. This page loads separately from the studio interface. It cannot post or restore privileges.</p>
-<form id="login" hidden><select aria-label="Workspace" name="space"><option>studio</option><option>lab</option></select><select aria-label="Role" name="role"><option>operator</option><option>owner</option><option>reviewer</option><option>viewer</option></select><input type="password" placeholder="Local key" name="key" required><button>Sign in</button></form>
-<p id="state" role="status">Checking connection…</p>
-<button id="stop">Stop all publishing</button><button id="view">Verify and view snapshot</button><button id="refresh">Refresh status</button>
-<pre id="result"></pre><a href="/">Return to studio</a>
-<script src="/recovery.js"></script></html>
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>ATTENTION recovery</title>
+  <style>
+    body {
+      font: 16px/1.6 system-ui;
+      background: #081121;
+      color: #f1f6ff;
+      max-width: 700px;
+      margin: 6vh auto;
+      padding: 20px;
+    }
+    button,
+    input,
+    select {
+      padding: 12px;
+      color: inherit;
+      background: #183258;
+      border: 1px solid #425982;
+      border-radius: 6px;
+      margin: 5px;
+      font: inherit;
+      max-width: 90%;
+    }
+    button {
+      cursor: pointer;
+    }
+    #stop {
+      background: #782234;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    a {
+      color: #8cc5ff;
+    }
+  </style>
+  <h1>ATTENTION · Recovery</h1>
+  <p>
+    Read-only snapshot viewer and emergency Stop. This page loads separately
+    from the studio interface. It cannot post or restore privileges.
+  </p>
+  <form id="login" hidden>
+    <select aria-label="Workspace" name="space">
+      <option>studio</option>
+      <option>lab</option></select
+    ><select aria-label="Role" name="role">
+      <option>operator</option>
+      <option>owner</option>
+      <option>reviewer</option>
+      <option>viewer</option></select
+    ><input
+      type="password"
+      aria-label="Local key"
+      placeholder="Local key"
+      name="key"
+      required
+    /><button>Sign in</button>
+  </form>
+  <p id="state" role="status">Checking connection…</p>
+  <button id="stop">Stop all publishing</button
+  ><button id="view">Verify and view snapshot</button
+  ><button id="refresh">Refresh status</button>
+  <pre id="result"></pre>
+  <a href="/">Return to studio</a>
+  <script src="/recovery.js"></script>
+</html>

@@ -1,0 +1,31 @@
+ATTENTION · GOD’S EYE          Apple silicon · macOS 12+
+Local review build 0.1.0
+
+1. Drag ATTENTION God’s Eye.app to your Desktop and double-click it.
+2. Your default browser opens the local operator workspace. No terminal,
+   provider sign-in, subscription or Python installation is needed.
+3. Select an edition on the globe, then press Play or Save MP4.
+   Use 2D for the full list. These are silent drafts for review.
+4. Open Checks & proof. Run checks, then Export proof.
+5. Click the icon again to reopen. Closing a browser tab leaves the local
+   service running. Log out of macOS to end it. It cannot run while asleep.
+
+The build has no Apple Developer ID signature or notarization. macOS may
+block it. Follow your device's security policy. If blocked, keep the app
+closed and obtain a trusted signed build. The five review films are also
+available separately. This build has not been launched on a physical Mac.
+
+Your operator session is scoped to this Mac user. The data folder is
+~/Library/Application Support/ATTENTION Gods Eye
+In Finder choose Go > Go to Folder and enter the path above.
+Keep it private. Do not send keys, snapshots or database files to others.
+An owner who controls the Mac can select System > Switch role, choose
+Owner and use the local studio-owner.key file. Never paste it into chat.
+Use separate Mac accounts for different people. This is a single-user
+review tool, with no production sign-in or provider access.
+
+Spending, publishing and third-party feeds are off. All release gates
+remain on HOLD. The Mac package includes the five rendered movies and
+the caption checks. New procedural renders need the optional Linux stack.
+The signed upgrade exercise requires compatible OpenSSL 3 and is a
+disposable rehearsal. See the Operator guide inside the workspace.

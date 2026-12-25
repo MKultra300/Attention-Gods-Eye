@@ -1,0 +1,10 @@
+{
+ "freeze":"before clean verification of desktop review candidate 0.1.0",
+ "declared":"Local review. Dallas historical explainer. en-US, ko-KR, vi-VN, ja-JP, hi-IN. 25 held destinations. Zero live grants. No spending.",
+ "roles":"Integrator owns release and stops on safety failure. Studio, operations, security and editorial are accountability labels. No independent reviewer assigned.",
+ "targets":{"unattendedStarts":"167/168 within 5 min, no duplicates","normalPreviewP95":"<600 s","operatingTrial":"24 actual hourly runs, then 168 hours","stress":"30 minutes twice peak","stop":"<=2000 ms","synchronization":"<=2000 ms","rendering":"30+ FPS in 95% of 60 one-second intervals on 8GB M1 or equivalent","users":"4/5 unaided, every participant finds Stop within 5s","recovery":"RTO <=60min / RPO <=15min"},
+ "load":"Single active render. Optional licensed local observation file, up to 1000 events per slot. No provider connections. See docs/worker.md for accelerated model.",
+ "evidence":"Local machine tests only. Prior exploratory runs retained. Self-tests do not authorize release. Refresh hashes before scoring. Gate remains held after any evidence change or expiry.",
+ "plannedHost":"Linux x86_64 Python 3.12.14, Chromium software rendering, FFmpeg, project-pinned test dependencies. Separate Apple silicon distribution without target execution.",
+ "business":"Unmeasured. No human-run comparison, account receipts or cleared revenue."
+}

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="slab" x2=".3" y2="1"><stop stop-color="#183566"/><stop offset=".68" stop-color="#071329"/><stop offset="1" stop-color="#071025"/></linearGradient>
+<linearGradient id="mark" x1="0" y1=".3" x2=".98" y2=".66"><stop stop-color="#96eaff"/><stop offset=".5" stop-color="#448fff"/><stop offset="1" stop-color="#4861ff"/></linearGradient>
+<radialGradient id="aura"><stop stop-color="#278bff" stop-opacity=".7"/><stop offset="1" stop-color="#2160ee" stop-opacity="0"/></radialGradient>
+</defs>
+<rect x="54" y="69" width="916" height="905" rx="222" fill="#020718" opacity=".4"/>
+<rect x="55" y="55" width="914" height="914" rx="218" fill="url(#slab)" stroke="#41639c" stroke-width="6"/>
+<circle cx="512" cy="512" r="455" fill="url(#aura)"/>
+<g stroke="#739aff" stroke-width="2" opacity=".25" fill="none">
+<circle cx="512" cy="512" r="365"/><circle cx="512" cy="512" r="310"/>
+<path d="M512 120V904M120 512H904"/></g>
+<path fill="url(#mark)" fill-rule="evenodd" d="M109 512Q512 -55 915 512Q512 1079 109 512M214 512Q512 887 810 512Q512 137 214 512Z"/>
+<circle cx="512" cy="512" r="172" fill="url(#mark)"/><circle cx="512" cy="512" r="89" fill="#071225"/>
+<circle cx="577" cy="435" r="37" fill="white"/><circle cx="748" cy="235" r="11" fill="#92d9ff"/>
+</svg>

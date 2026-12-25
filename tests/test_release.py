@@ -1,4 +1,5 @@
 """Offline signed upgrade tests using fresh keys and temporary data."""
+
 from dataclasses import replace
 import json
 import sqlite3
@@ -27,7 +28,11 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(after[key], before[key])
 
     def test_altered_artifact_signature_and_untrusted_publisher(self):
-        self.rejected(replace(self.pkg, payload=self.pkg.payload + b"!"), self.proof, "Artifact mismatch")
+        self.rejected(
+            replace(self.pkg, payload=self.pkg.payload + b"!"),
+            self.proof,
+            "Artifact mismatch",
+        )
         altered = replace(self.pkg.manifest, message=self.pkg.manifest.message + b" ")
         self.rejected(replace(self.pkg, manifest=altered), self.proof, "Untrusted")
         with Rehearsal() as other:
@@ -37,10 +42,14 @@ class ReleaseTests(unittest.TestCase):
 
     def test_expired_future_obsolete_incompatible_and_denied_scope(self):
         for options, reason in [
-            ({"expires": self.now}, "Stale"), ({"issued": self.now+15}, "Stale"),
-            ({"version": 0}, "Obsolete"), ({"version": 1}, "Obsolete"),
-            ({"base": 2}, "Incompatible"), ({"runtime": 2}, "Incompatible"),
-            ({"sourceSchema": 2}, "Incompatible"), ({"targetSchema": 3}, "Incompatible"),
+            ({"expires": self.now}, "Stale"),
+            ({"issued": self.now + 15}, "Stale"),
+            ({"version": 0}, "Obsolete"),
+            ({"version": 1}, "Obsolete"),
+            ({"base": 2}, "Incompatible"),
+            ({"runtime": 2}, "Incompatible"),
+            ({"sourceSchema": 2}, "Incompatible"),
+            ({"targetSchema": 3}, "Incompatible"),
             ({"scope": "production"}, "Scope denied"),
         ]:
             with self.subTest(options=options):
@@ -67,13 +76,17 @@ class ReleaseTests(unittest.TestCase):
         for key in ("safe", "quality", "cost", "latency"):
             gates = json.loads(self.proof.message)["gates"]
             gates[key] = False
-            self.rejected(self.pkg, self.lab.proof(self.pkg, gates=gates), "gate failed")
+            self.rejected(
+                self.pkg, self.lab.proof(self.pkg, gates=gates), "gate failed"
+            )
         self.rejected(self.pkg, self.lab.proof(self.pkg, gates={}), "gate failed")
 
     def test_upgrade_then_patch_proof_expiry_change_and_reuse(self):
         starting = self.lab.status()
         result = self.lab.install(self.pkg, self.proof)
-        self.assertEqual((result["schema"], result["active"], result["grants"]), (2, 2, 0))
+        self.assertEqual(
+            (result["schema"], result["active"], result["grants"]), (2, 2, 0)
+        )
         self.assertEqual(result["fixtureProof"], "fixture-only")
         self.assertEqual(result["independentReview"], "pending")
         self.assertFalse(result["publishing"])
@@ -92,7 +105,9 @@ class ReleaseTests(unittest.TestCase):
 
     def test_failures_during_staging_leave_prior_data_and_deny_replay(self):
         starting = self.lab.status()
-        for version, fault in enumerate(("lost-record", "changed-job", "revived-grant"), start=2):
+        for version, fault in enumerate(
+            ("lost-record", "changed-job", "revived-grant"), start=2
+        ):
             pkg = self.lab.package(version)
             proof = self.lab.proof(pkg)
             with self.assertRaisesRegex(ValueError, "Migration changed state"):
@@ -116,7 +131,10 @@ class ReleaseTests(unittest.TestCase):
 
     def test_reopen_controller_after_interruption(self):
         before = self.lab.status()
-        self.assertEqual(self.lab.install(self.pkg, self.proof, fault="interrupted")["mode"], "probation")
+        self.assertEqual(
+            self.lab.install(self.pkg, self.proof, fault="interrupted")["mode"],
+            "probation",
+        )
         self.lab.controller.close()
         self.lab.controller = sqlite3.connect(self.lab.root / "controller.db")
         state = self.lab.recover()

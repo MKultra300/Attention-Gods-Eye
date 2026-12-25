@@ -1,0 +1,35 @@
+{
+  "as_of": "2026-12-25T02:16:56.899216Z",
+  "heartbeat": "2026-12-25T02:16:46.229141Z",
+  "lastRun": "2026-12-25T02:15:46.205087Z",
+  "slots": 8,
+  "gaps": 10,
+  "health": "blocked",
+  "incident": "no_provider",
+  "periods": [
+    {
+      "hours": 24,
+      "observedHours": 18,
+      "starts": 8,
+      "missed": 10,
+      "onTime": 6,
+      "successful": 0,
+      "partial": 0,
+      "failed": 0,
+      "unconfigured": 8
+    },
+    {
+      "hours": 168,
+      "observedHours": 18,
+      "starts": 8,
+      "missed": 10,
+      "onTime": 6,
+      "successful": 0,
+      "partial": 0,
+      "failed": 0,
+      "unconfigured": 8
+    }
+  ],
+  "recoveries": 1,
+  "duplicates": 0
+}

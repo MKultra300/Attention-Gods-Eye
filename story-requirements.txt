@@ -1,4 +1,4 @@
 astronomy-engine==2.1.19
 skyfield==1.55
 skyfield-data==7.0.0
-numpy==2.5.5
+numpy==2.3.5
