@@ -1,0 +1,24 @@
+{
+  "revision": "a0eab8ca0bbbb15b45f68b203c73f85b20b644376a38bb6b2260029ae9fc26bd",
+  "mode": "controlled local browser, isolated state, no human participant",
+  "started": "2026-12-25T02:27:16.356172+00:00",
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "chromium": "156.0.8078.79",
+  "widths": [
+    320,
+    390,
+    768,
+    1024,
+    1280,
+    1440
+  ],
+  "five_players_and_cue_seek": true,
+  "korean_title_isolation": true,
+  "config_rejection_trial_approval_undo_rehearsal": true,
+  "queue_lifecycle_controls": true,
+  "stop_ms": 100.83,
+  "other_tab_ms": 1397.66,
+  "proof_download": true,
+  "offline_and_reconnect": true,
+  "finished": "2026-12-25T02:27:32.364593+00:00"
+}

@@ -1,0 +1,76 @@
+{
+  "time": "2026-12-25T02:27:06.100756+00:00",
+  "tool": "4.14.1",
+  "screens": {
+    "login": {
+      "pass": 23,
+      "incomplete": 0,
+      "violations": []
+    },
+    "home": {
+      "pass": 24,
+      "incomplete": 1,
+      "violations": []
+    },
+    "2d": {
+      "pass": 19,
+      "incomplete": 1,
+      "violations": []
+    },
+    "discover": {
+      "pass": 18,
+      "incomplete": 1,
+      "violations": []
+    },
+    "studio": {
+      "pass": 19,
+      "incomplete": 2,
+      "violations": []
+    },
+    "delivery": {
+      "pass": 20,
+      "incomplete": 1,
+      "violations": []
+    },
+    "results": {
+      "pass": 20,
+      "incomplete": 1,
+      "violations": []
+    },
+    "inbox": {
+      "pass": 18,
+      "incomplete": 1,
+      "violations": []
+    },
+    "flow": {
+      "pass": 21,
+      "incomplete": 1,
+      "violations": []
+    },
+    "changes": {
+      "pass": 22,
+      "incomplete": 1,
+      "violations": []
+    },
+    "proof": {
+      "pass": 21,
+      "incomplete": 1,
+      "violations": []
+    },
+    "system": {
+      "pass": 20,
+      "incomplete": 1,
+      "violations": []
+    },
+    "guide": {
+      "pass": 18,
+      "incomplete": 1,
+      "violations": []
+    },
+    "recover": {
+      "pass": 14,
+      "incomplete": 0,
+      "violations": []
+    }
+  }
+}

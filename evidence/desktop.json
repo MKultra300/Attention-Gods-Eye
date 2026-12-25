@@ -1,0 +1,9 @@
+{
+  "time": "2026-12-25T02:27:32.367508+00:00",
+  "revision": "a0eab8ca0bbbb15b45f68b203c73f85b20b644376a38bb6b2260029ae9fc26bd",
+  "mode": "Isolated desktop service on Linux, system Python. No macOS execution.",
+  "one_service_and_reopen": true,
+  "rebuilt_english_bytes": 1393871,
+  "stop_after_restart": true,
+  "finished": "2026-12-25T02:27:56.085190+00:00"
+}

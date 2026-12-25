@@ -1,0 +1,325 @@
+{
+  "started": "2026-12-25T02:26:54.655386+00:00",
+  "revision": "a0eab8ca0bbbb15b45f68b203c73f85b20b644376a38bb6b2260029ae9fc26bd",
+  "environment": [
+    "Linux",
+    "x86_64",
+    "3.12.14"
+  ],
+  "mode": "controlled, with separate simulated fixtures",
+  "policy": "local-only/v1",
+  "independent": false,
+  "authorized": false,
+  "release": "HOLD",
+  "expectation": "No failed, skipped or empty test group. No live routes.",
+  "cases": [
+    {
+      "test": "test_audit",
+      "passed": true,
+      "actual": {
+        "passed": 7,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0
+      },
+      "seconds": 0.395
+    },
+    {
+      "test": "test_control",
+      "passed": true,
+      "actual": {
+        "passed": 6,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0
+      },
+      "seconds": 0.606
+    },
+    {
+      "test": "test_desktop",
+      "passed": true,
+      "actual": {
+        "passed": 3,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0
+      },
+      "seconds": 0.166
+    },
+    {
+      "test": "test_discovery",
+      "passed": true,
+      "actual": {
+        "passed": 9,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0
+      },
+      "seconds": 0.225
+    },
+    {
+      "test": "test_http",
+      "passed": true,
+      "actual": {
+        "passed": 9,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0
+      },
+      "seconds": 1.949
+    },
+    {
+      "test": "test_recovery_host",
+      "passed": true,
+      "actual": {
+        "passed": 3,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0
+      },
+      "seconds": 0.354
+    },
+    {
+      "test": "test_release",
+      "passed": true,
+      "actual": {
+        "passed": 10,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0
+      },
+      "seconds": 2.065
+    },
+    {
+      "test": "test_render_queue",
+      "passed": true,
+      "actual": {
+        "passed": 5,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0
+      },
+      "seconds": 0.143
+    },
+    {
+      "test": "test_safety",
+      "passed": true,
+      "actual": {
+        "passed": 14,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0
+      },
+      "seconds": 1.033
+    },
+    {
+      "test": "test_worker",
+      "passed": true,
+      "actual": {
+        "passed": 9,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0
+      },
+      "seconds": 1.164
+    },
+    {
+      "test": "in_app_checks",
+      "passed": true,
+      "actual": {
+        "time": "2026-12-25T02:27:02.844174+00:00",
+        "revision": "a0eab8ca0bbbb15b45f68b203c73f85b20b644376a38bb6b2260029ae9fc26bd",
+        "checks": [
+          {
+            "name": "Five exact media sets",
+            "expected": true,
+            "actual": true,
+            "ms": 31.23
+          },
+          {
+            "name": "Historical duration agreement",
+            "expected": true,
+            "actual": true,
+            "ms": 0.26
+          },
+          {
+            "name": "Seven distinct replay leads",
+            "expected": true,
+            "actual": true,
+            "ms": 1.74
+          },
+          {
+            "name": "Restart preserves Stop and zero cap",
+            "expected": true,
+            "actual": true,
+            "ms": 54.43
+          },
+          {
+            "name": "Approval bypass rejected",
+            "expected": true,
+            "actual": true,
+            "ms": 0.01
+          },
+          {
+            "name": "All external routes blocked",
+            "expected": true,
+            "actual": true,
+            "ms": 0.17
+          }
+        ],
+        "independent": false
+      },
+      "seconds": 0.092
+    },
+    {
+      "test": "signed_release_fixture",
+      "passed": true,
+      "actual": {
+        "simulationOnly": true,
+        "tamperingRejected": true,
+        "upgradedTo": 2,
+        "restoredAfterBrokenPatch": {
+          "active": 2,
+          "highestSeen": 3,
+          "mode": "available",
+          "fixtureProof": "reopened",
+          "independentReview": "pending",
+          "publishing": false,
+          "simulated": true,
+          "schema": 2,
+          "records": [
+            [
+              1,
+              "Archived story"
+            ],
+            [
+              2,
+              "Draft"
+            ]
+          ],
+          "reviewed": [],
+          "jobs": [
+            [
+              1,
+              "queued",
+              0,
+              null
+            ],
+            [
+              2,
+              "unknown",
+              1,
+              null
+            ],
+            [
+              3,
+              "public",
+              1,
+              "observed"
+            ]
+          ],
+          "grants": 0
+        },
+        "ambiguousWrite": "isolated"
+      },
+      "seconds": 0.226
+    },
+    {
+      "test": "astronomical reconstruction",
+      "passed": true,
+      "actual": "a20a7139da04cbc462454634918e9a9ca69127044e2cc9d4f9c16e238d2deedc",
+      "seconds": 1.024
+    },
+    {
+      "test": "first English gate",
+      "passed": true,
+      "actual": {
+        "time": "2026-12-25T02:27:06.873744+00:00",
+        "mode": "controlled local + simulated only",
+        "english": "5dc058d2a75d2eb47f11bb059ed0088a824e954d74b333537095e5efb234ae53",
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 720,
+            "height": 1280,
+            "duration": "37.000000"
+          }
+        ],
+        "actions": [
+          "hold",
+          "correct",
+          "trial"
+        ],
+        "stop": {
+          "id": 4,
+          "actor": "06e55b633481f7bb",
+          "kind": "stop",
+          "channel": null,
+          "operation": null,
+          "epoch": 5,
+          "receivedAt": "2026-12-25T02:27:06.773+00:00",
+          "committedAt": "2026-12-25T02:27:06.773+00:00",
+          "detail": ""
+        },
+        "reserved": 8,
+        "held": 1,
+        "retry": "crash before send, reconciled, retried in simulator",
+        "youtube": "blocked: no account, rights sign-off, live grant or provider evidence"
+      },
+      "seconds": 2.8
+    },
+    {
+      "test": "five films and defect seeds",
+      "passed": true,
+      "actual": "en max characters/s 12.33\nko max characters/s 7.2\nvi max characters/s 12.0\nja max characters/s 6.2\nhi max characters/s 12.4\n",
+      "seconds": 9.414
+    },
+    {
+      "test": "browser",
+      "passed": true,
+      "actual": {
+        "revision": "a0eab8ca0bbbb15b45f68b203c73f85b20b644376a38bb6b2260029ae9fc26bd",
+        "mode": "controlled local browser, isolated state, no human participant",
+        "started": "2026-12-25T02:27:16.356172+00:00",
+        "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "chromium": "156.0.8078.79",
+        "widths": [
+          320,
+          390,
+          768,
+          1024,
+          1280,
+          1440
+        ],
+        "five_players_and_cue_seek": true,
+        "korean_title_isolation": true,
+        "config_rejection_trial_approval_undo_rehearsal": true,
+        "queue_lifecycle_controls": true,
+        "stop_ms": 100.83,
+        "other_tab_ms": 1397.66,
+        "proof_download": true,
+        "offline_and_reconnect": true,
+        "finished": "2026-12-25T02:27:32.364593+00:00"
+      },
+      "seconds": 16.053
+    },
+    {
+      "test": "desktop service",
+      "passed": true,
+      "actual": {
+        "time": "2026-12-25T02:27:32.367508+00:00",
+        "revision": "a0eab8ca0bbbb15b45f68b203c73f85b20b644376a38bb6b2260029ae9fc26bd",
+        "mode": "Isolated desktop service on Linux, system Python. No macOS execution.",
+        "one_service_and_reopen": true,
+        "rebuilt_english_bytes": 1393871,
+        "stop_after_restart": true,
+        "finished": "2026-12-25T02:27:56.085190+00:00"
+      },
+      "seconds": 23.83
+    }
+  ],
+  "finished": "2026-12-25T02:27:56.198093+00:00",
+  "full": true,
+  "unchanged": true,
+  "machinePass": true
+}
