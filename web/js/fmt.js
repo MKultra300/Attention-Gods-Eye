@@ -71,7 +71,7 @@ export const secs = (ms) => ms == null ? "" : `${(ms / 1000).toFixed(1)} s`;
 export const clip = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 export const money = (micro, cur = "USD") => micro == null ? "unknown" : new Intl.NumberFormat("en-US", { style: "currency", currency: cur, minimumFractionDigits: 2, maximumFractionDigits: Math.abs(micro) < 1e5 && micro !== 0 ? 4 : 2 }).format(micro / 1e6);
 export const count = (n) => new Intl.NumberFormat("en-US").format(n);
-export const bytes = (n) => n == null ? "" : n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
+export const bytes = (n) => n == null ? "" : n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
 export const plural = (n, one, many = one + "s") => `${count(n)} ${n === 1 ? one : many}`;
 
 /** Where the Sun stands overhead right now, good to a fraction of a degree. Used for the day line and the daylight on the globe. */

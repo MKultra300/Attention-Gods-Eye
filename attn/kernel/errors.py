@@ -61,3 +61,9 @@ class Permanent(JobError):
 
 class NeedsDecision(JobError):
     kind = "hold"
+
+
+class Wait(JobError):
+    """Nothing is wrong, something is not here yet. The job goes back in line, uses up no try and starts at once when `cause` is there (`jobs.wake`)."""
+    kind = "wait"
+    seconds = 60

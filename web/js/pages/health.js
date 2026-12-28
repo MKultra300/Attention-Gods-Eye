@@ -29,6 +29,9 @@ function count(a) {
   return `${plural(a.slots, "run")} due so far: ${say.join(", ")}.${a.gaps ? ` ${plural(a.gaps, "gap")} in the record.` : ""}${a.real < a.slots ? ` ${a.real ? `${a.slots - a.real} of them` : "All of them"} on a practice clock.` : ""}`;
 }
 
+/** The large files for listening and speaking, which the app fetches by itself after it was installed. */
+const parts = (p) => !p ? "Complete" : p.why || `${Math.round(p.done * 100)} % of ${bytes(p.bytes)} have arrived`;
+
 function address(a, now) {
   const [what, ic] = WAY[a.kind] || [a.kind, "link"], l = a.last, may = store.can("settings.write");
   const how = !a.ready ? h("span.badge.t-failed", icon("warn", 16), "Enter it again") : l?.state === "failed" ? h("span.badge.t-failed", icon("warn", 16), "Does not arrive") : a.confirmed_at ? h("span.badge.t-out", icon("check", 16), "Works") : h("span.badge.t-hold", icon("clock", 16), l?.state === "sent" ? "Did it arrive?" : "Being tried");
@@ -50,7 +53,7 @@ export default {
       h("section", { key: "w" }, h("h2", "Workers"), d.workers.length ? h("ul.list", d.workers.map((w) => h("li", { key: w.name }, h("div.grow", h("strong", PART[w.name] || w.name), h("div.sub", `Last sign of life ${ago(w.at, now)}`)), h("span.badge", { class: w.ok ? "t-out" : "t-failed" }, icon(w.ok ? "check" : "warn", 16), w.ok ? "Working" : "No answer")))) : because("No worker is running. Nothing is made or sent until one starts.")),
       h("section", { key: "s" }, h("h2", "Schedule"), h("ul.list", d.schedules.map((s) => h("li.sched", { key: s.id }, h("div.grow", h("strong", name(s.kind)), h("span.sub", ` ${every(s.every_ms)}`), slots([...s.last].reverse(), s.every_ms), s.account.slots ? h("p.sub", count(s.account)) : null), h("span.badge", { class: s.enabled ? "t-out" : "t-off" }, icon(s.enabled ? "check" : "pause", 16), s.enabled ? "On" : "Off"), button("schedule.toggle", { id: s.id, on: !s.enabled }, { label: s.enabled ? "Switch off" : "Switch on", perm: "workflow.activate", cls: "small" }))))),
       h("section", { key: "j" }, h("h2", `Work in the queue (${busy.length})`), busy.length ? table(null, [["Job", (j) => name(j.kind)], ["State", (j) => badge(STATE, j.state)], ["Since", (j) => ago(j.created_at, now)], ["Tries", (j) => j.retries, true], ["Reason", (j) => j.error || ""]], busy.slice(0, 60)) : h("p.sub", "The queue is empty.")),
-      h("section", { key: "c" }, h("h2", "This computer"), facts(["Free disk space", bytes(d.disk_free)], ["History of decisions", d.history || "Complete and unchanged"], ["Backup", d.backup.problem || `Last copy ${ago(d.backup.last, now)}${d.backup.same_disk ? ", on the same disk as the app" : ""}`]),
+      h("section", { key: "c" }, h("h2", "This computer"), facts(["Free disk space", bytes(d.disk_free)], ["Speech parts", parts(store.state.parts)], ["History of decisions", d.history || "Complete and unchanged"], ["Backup", d.backup.problem || `Last copy ${ago(d.backup.last, now)}${d.backup.same_disk ? ", on the same disk as the app" : ""}`]),
         h("div.actions", h("a.btn", { href: "#/recovery" }, "Backup and recovery"), may && button("app.restart", {}, { label: "Restart the app" })))];
   },
 };

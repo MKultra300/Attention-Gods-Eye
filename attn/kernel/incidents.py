@@ -19,6 +19,7 @@ PLAYBOOK = {
     "feature": ("An added feature is failing", "normal", "owner", {"label": "Disable or roll back", "view": "changes"}),
     "update": ("An update of the app did not go in", "high", "owner", {"label": "Open the update", "view": "changes"}),
     "backup": ("Backups need attention", "high", "owner", {"label": "Open backups", "view": "recovery"}),
+    "parts": ("The speech parts could not be fetched", "high", "owner", {"label": "See the reason", "view": "health"}),
     "disk": ("Storage is full or failing", "critical", "owner", {"label": "Free space", "view": "health"}),
 }
 DEFAULT = ("Something needs attention", "normal", "operator", {"label": "Open details", "view": "health"})

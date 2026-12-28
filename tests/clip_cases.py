@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -439,6 +440,18 @@ class Film(unittest.TestCase):
         self.assertEqual((q["container"]["video"], q["container"]["audio"]), ("h264", "aac"))
         self.assertIn("Every flash", (out / "subtitles.srt").read_text("utf-8"))
         self.assertTrue((out / "cover.jpg").stat().st_size > 5000)
+
+    def test_speech_without_the_part_that_listens_is_said_and_everything_else_goes_on(self):
+        models = Path(os.environ.get("ATTN_MODELS") or Path(__file__).resolve().parents[1] / "models")
+        few = self.d / "few"
+        few.mkdir()
+        (few / "silero").symlink_to(models / "silero")
+        with mock.patch.object(clip, "voices", return_value=[(1.0, 6.0), (7.0, 15.0)]):
+            self.assertEqual(clip.find({"file": str(self.src)}, self.d / "deaf", few), {"needs": "listen"})
+        self.assertFalse((self.d / "deaf" / "heard.json").exists())
+        self.assertFalse((self.d / "deaf" / "sound.s16").exists())
+        r = clip.find({"file": str(self.src)}, self.d / "mute", few)
+        self.assertEqual((r["spoken_s"], bool(r["moments"])), (0.0, True))
 
     def test_every_frame_shape_and_every_script(self):
         text = {"ko": "이 순간 을 놓치지 마세요.", "vi": "Đừng bỏ lỡ khoảnh khắc này nhé.", "ja": "この 瞬間を 見逃さないで ください。", "hi": "यह पल बिल्कुल मत चूकिए।"}

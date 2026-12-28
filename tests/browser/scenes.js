@@ -438,6 +438,14 @@ module.exports = {
     const x = line.locator('a, button').first(), n = await x.count();
     return { line: (await line.locator('p').innerText()).trim(), press: n ? await x.innerText() : null, to: n ? await x.getAttribute('href') : null };
   },
+  async home_waits({ open, go }) {
+    const p = await open(), say = p.locator('#main [data-role=making] .hearing p');
+    await say.waitFor();
+    const out = { say: await say.innerText() };
+    await go(p, 'health');
+    out.health = await p.locator('#main dt', { hasText: 'Speech parts' }).locator('+ dd').innerText();
+    return out;
+  },
   async home_seen({ d, open, shot }) {
     const p = await open(d.look), main = p.locator('#main');
     await main.locator(`[data-role=${d.of}]`).waitFor();

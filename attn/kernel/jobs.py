@@ -95,6 +95,22 @@ class Jobs:
             j = self._held(c, job_id, fence)
             return self._fail(c, j, kind, message, cause)
 
+    def wait(self, job_id: str, fence: int, seconds: float, message: str, cause: str) -> str:
+        """Back in line without using up a try. Its history says it once, however long it lasts."""
+        with self.store.tx() as c:
+            now, j = self.clock.now(), self._held(c, job_id, fence)
+            c.execute("DELETE FROM job_event WHERE job_id=? AND kind='started' AND seq=(SELECT max(seq) FROM job_event WHERE job_id=?)", (job_id, job_id))
+            if (j["error_kind"], j["cause_key"]) != ("wait", cause):
+                log(c, now, job_id, "waits", {"for": cause, "why": message[:500]})
+                events.emit(c, now, j["workspace_id"], "jobs", job_id, {"kind": j["kind"], "state": "queued"})
+            c.execute("UPDATE job SET state='queued',not_before=?,lease_owner=NULL,lease_until=NULL,error_kind='wait',error=?,cause_key=?,updated_at=? WHERE id=?",
+                      (now + round(seconds * SECOND), message[:500], cause, now, job_id))
+        return "waits"
+
+    def wake(self, c, cause: str) -> int:
+        now = self.clock.now()
+        return c.execute("UPDATE job SET not_before=?,updated_at=? WHERE state='queued' AND error_kind='wait' AND cause_key=?", (now, now, cause)).rowcount
+
     def _fail(self, c, j, kind: str, message: str, cause: str) -> str:
         now, cause = self.clock.now(), cause or f"job:{j['kind']}"
         log(c, now, j["id"], "failed_try", {"kind": kind, "error": message[:500], "try": j["retries"] + 1})

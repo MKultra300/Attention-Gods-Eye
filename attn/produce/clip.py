@@ -814,7 +814,9 @@ def inspect(out: Path) -> dict:
 # --- the whole search -----------------------------------------------------------------------------------------
 
 def find(req: dict, out: Path, models: Path, threads: int = 4) -> dict:
-    """Listen to a recording and name its best moments. Progress is written while it runs."""
+    """Listen to a recording and name its best moments. Progress is written while it runs. Without the part that listens, a recording with speech
+    in it cannot be judged: the answer then names that part and nothing else."""
+    from ..parts import lacks
     t_, path = time.time(), Path(req["file"])
     out.mkdir(parents=True, exist_ok=True)
 
@@ -833,6 +835,9 @@ def find(req: dict, out: Path, models: Path, threads: int = 4) -> dict:
         res["speech"] = [(round(a, 2), round(b, 2)) for a, b in voices(x, models)]
         bl = blocks(res["speech"])
         res["spoken_s"] = round(sum(b - a for a, b in bl), 1)
+        if res["spoken_s"] >= 8 and lacks("listen", at=models):
+            (out / "sound.s16").unlink(missing_ok=True)
+            return {"needs": "listen"}
         if res["spoken_s"] >= 8:
             todo, ear, lang, parts = liveliest(bl, loud, req.get("budget_s") or BUDGET), Listener(models, threads), res["lang"], []
             if not lang:  # the longest stretch tells which language it is

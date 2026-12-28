@@ -14,7 +14,7 @@ from pathlib import Path
 from unittest import mock
 from urllib.parse import unquote_plus
 
-from attn import alerts, brand, clips, flow, work
+from attn import alerts, brand, clips, flow, parts, work
 from attn.core import Core
 from attn.server.http import App
 from attn.change import rehearse
@@ -684,6 +684,22 @@ class Home(Films):
         self.assertEqual((out["line"], out["press"], out["to"]), ("1 thing needs attention: An outside service is not answering", "Look", "#/health"))
         self.clock.advance(5 * 60_000)
         self.assertIn("does not answer", self.see("home_health")["line"], "nothing is claimed when a part of the app is silent")
+
+    def test_the_speech_parts_on_their_way_are_one_line(self):
+        self.alive()
+        way = {"gone": ["listen", "speak"], "done": 0.43, "why": "", "bytes": 693_208_379}
+
+        def deaf(*a, **k):
+            return {"ok": True, "needs": "listen"}
+        with mock.patch.object(parts, "status", lambda core: way), mock.patch.object(parts, "lacks", lambda *n, at=None: [x for x in n if x == "listen"]):
+            self.assertEqual(self.see("home_health")["line"], "The speech parts are coming: 43 % of 693 MB. Films with speech wait for them, everything else goes on.")
+            with mock.patch.object(studio, "worker", deaf):
+                self.recording()
+            out = self.see("home_waits")
+            self.assertEqual((out["say"], out["health"]), ("Step 2 of 3: Waiting for the part that listens, 43 %", "43 % of 693 MB have arrived"))
+            way.update(why="github.com cannot be reached. Is this computer connected to the internet?")
+            out = self.see("home_health")
+            self.assertEqual((out["line"], out["to"]), (f"The speech parts cannot be fetched at the moment. {way['why']} The app goes on trying by itself.", "#/health"))
 
     def test_it_reads_well_in_every_look(self):
         self.recording()

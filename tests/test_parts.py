@@ -212,6 +212,12 @@ class Unpack(Case):
             parts.unpack(f, {"one": 50_000}, self.dir / "to")
         self.assertFalse((self.dir / "to").exists())
 
+    def test_a_file_in_its_place_has_reached_the_disk(self):
+        done = []
+        with mock.patch.object(parts.os, "fsync", side_effect=lambda fd: done.append("disk")), mock.patch.object(parts.os, "replace", side_effect=lambda a, b, real=os.replace: done.append("place") or real(a, b)):
+            parts.unpack(self.pack(("one", b"1"), ("two", b"2")), {"one": 1, "two": 1}, self.dir / "to")
+        self.assertEqual(done, ["disk", "disk", "place"], "after a power cut nothing may look whole and be empty")
+
     def test_a_part_that_is_one_plain_file(self):
         f = self.dir / "one.onnx"
         f.write_bytes(b"12")

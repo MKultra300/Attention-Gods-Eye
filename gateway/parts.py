@@ -188,6 +188,8 @@ def unpack(archive: Path, files: dict[str, int], to: Path, run: tuple[str, ...] 
                 done += len(b)
                 if on and on(done, of) is False:
                     raise Off
+            w.flush()
+            os.fsync(w.fileno())
         os.chmod(new / name, 0o755 if name in run else 0o644)
         if _size(new / name) == left[name]:
             del left[name]

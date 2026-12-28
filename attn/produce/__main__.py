@@ -27,7 +27,7 @@ def main(argv: list[str]) -> int:
         try:
             if cmd == "find":
                 r = clip.find(plan, out, models, workers)
-                print(json.dumps({"ok": True, "moments": len(r["moments"]), "lang": r["lang"], "seconds": r["seconds"]}))
+                print(json.dumps({"ok": True, "needs": r["needs"]} if "needs" in r else {"ok": True, "moments": len(r["moments"]), "lang": r["lang"], "seconds": r["seconds"]}))
             else:
                 r = clip.render(plan, out, workers)
                 q = clip.inspect(out)

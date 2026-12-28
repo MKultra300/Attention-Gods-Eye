@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 import zlib
 
-from .. import clips
+from .. import clips, parts
 from ..change.features import Features
 from ..data import sources
 from ..deliver import accounts, desk
@@ -117,6 +117,7 @@ def build(core, ws: str, who: dict | None) -> dict:
                "rising": opportunities(c, ws), "money": money_now(core, c, ws), "features": Features(core).visible(ws, who["principal_id"]) if who and "feature.use" in ROLES[who["role"]] else []}
     finally:
         c.execute("COMMIT")
+    out["parts"] = parts.status(core)
     out["care"] = care(c, ws, now)
     out["home"] = home(core, out)
     out["viral"] = board.in_short(core, ws)

@@ -16,7 +16,7 @@ from ..kernel import audit, events
 from ..kernel.files import stable, digest
 from ..kernel.clock import new_id
 from ..kernel.db import J, ins
-from ..kernel.errors import Conflict, Invalid, NotFound, Permanent, StaleLease, Transient
+from ..kernel.errors import Conflict, Invalid, NotFound, Permanent, StaleLease, Transient, Wait
 from ..kernel.incidents import close_item, open_item
 from ..kernel.words import cut
 from ..story import check, claims as C, write
@@ -40,6 +40,9 @@ def engine() -> str:
     return h.hexdigest()[:16]
 
 
+NEEDS = {"find": ("voices",), "render": ("speak", "listen")}  # a narrated film is listened to again when it is finished
+
+
 def python() -> str:
     return os.environ.get("ATTN_MEDIA_PYTHON") or str(ROOT / ".venv-media" / "bin" / "python")
 
@@ -51,6 +54,8 @@ def cache(core) -> Path:
 
 def worker(args: list[str], cwd: Path, limit_s: int, alive=lambda: True, keep: Path | None = None) -> dict:
     """Run the media worker in its own process group with no secrets in its environment. Stop it when the lease is gone."""
+    from .. import parts
+    parts.need(*NEEDS.get(args[0], ()))
     env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "ATTN_MODELS", "ATTN_MEDIA_CACHE", "ATTN_RENDER_WORKERS", "LD_LIBRARY_PATH")}
     env["PYTHONPATH"] = str(ROOT)
     if keep:
@@ -249,6 +254,11 @@ def render(core, job) -> dict:
             qc = json.loads((work / "out" / "qc.json").read_text("utf-8"))
             files = {name: put_blob(core, work / "out" / f) for f, name in KEEP.items()}
         found = pre + ([dict(x) for x in qc["findings"]] if clip else check.media(qc, b))
+    except Wait:
+        with s.tx() as c:
+            c.execute("UPDATE edition SET state='queued',version=version+1,updated_at=? WHERE id=? AND state='rendering'", (core.clock.now(), eid))
+            events.emit(c, core.clock.now(), ws, "editions", eid, {"state": "queued"})
+        raise
     finally:
         shutil.rmtree(work, ignore_errors=True)
     v = check.verdict(found)

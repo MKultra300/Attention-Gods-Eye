@@ -285,6 +285,8 @@ class Install:
             self.switch(app)
             self.tidy()
         self.say(f"{NAME} runs: {self.p.url}")
+        if not any((self.p.root / "models").glob("*/*.onnx")):
+            self.say("It now fetches its speech parts by itself (about 700 MB). You can begin meanwhile.")
         if browse:
             self.svc.browse(self.p.url)
         return {"version": self.version, "url": self.p.url}

@@ -19,7 +19,7 @@ from .data.records import purge_films
 from .kernel import audit, events
 from .kernel.clock import DAY, iso, new_id
 from .kernel.db import J, ins, row
-from .kernel.errors import AttnError, Conflict, Invalid, NotFound, Permanent, StaleLease, Transient
+from .kernel.errors import AttnError, Conflict, Invalid, NotFound, Permanent, StaleLease, Transient, Wait
 from .kernel.words import cut
 from .produce import spoken as S
 from .story.numbers import NAMES
@@ -274,6 +274,12 @@ def find(core, job, net=None) -> dict:
         return _find(core, job, f)
     except StaleLease:
         raise
+    except Wait as e:
+        step = e.message.rstrip(".")
+        if s.val("SELECT step FROM film WHERE id=?", f["id"]) != step:
+            with s.tx() as c:
+                _set(core, c, f, state="listening", done=0.0, step=step)
+        raise
     except Exception as e:  # the page must not wait for ever; the cause stands under Health
         if isinstance(e, (Transient, OSError, sqlite3.OperationalError)) and job["retries"] < job["max_retries"]:  # these are tried again, see work.one
             raise
@@ -283,7 +289,10 @@ def find(core, job, net=None) -> dict:
 
 
 def _find(core, job, f) -> dict:
+    from . import parts
     from .produce import studio
+    if job["error_kind"] == "wait":  # it is known what is missing, so the recording is not opened for nothing
+        parts.need(job["cause_key"].removeprefix("parts:"))
     s, ws, p, want = core.store, job["workspace_id"], path(core, f), json.loads(f["want"])
     work, told = core.home / "work" / f"{f['id']}-{job['fence']}", [0.0]
     shutil.rmtree(work, ignore_errors=True)
@@ -309,6 +318,9 @@ def _find(core, job, f) -> dict:
                 core.jobs.complete(job["id"], job["fence"], {"unreadable": True}, c)
             _unlink(core, f)
             return studio.DONE
+        if r.get("needs"):
+            parts.need(r["needs"])
+            raise Wait("The part has just arrived.", f"parts:{r['needs']}", seconds=1)
         h = json.loads((work / "out" / "heard.json").read_text("utf-8"))
         kept = studio.put_blob(core, work / "out" / "heard.json")["sha256"]
     finally:

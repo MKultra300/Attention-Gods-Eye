@@ -1,7 +1,7 @@
 // Home: the Earth as the iris of an eye, one film with one button, four answers, and one line about the app itself.
 import { h, icon } from "../dom.js";
 import { ACCEPT, take } from "../film.js";
-import { LANGS, MARKETS, ago, count, lang, plural, span, stamp, time } from "../fmt.js";
+import { LANGS, MARKETS, ago, bytes, count, lang, plural, span, stamp, time } from "../fmt.js";
 import { button } from "../forms.js";
 import { read } from "../net.js";
 import { thumb, wait } from "../parts.js";
@@ -31,7 +31,8 @@ function next(d, ctx) {
 /** The film that is furthest on. Three steps, and the bar shows all of them. */
 function making(busy) {
   const f = busy.at(-1), n = f.state === "fetching" ? 0 : f.state === "listening" ? 1 : 2, done = n < 2 ? f.done || 0 : 0;
-  const what = n === 0 ? "Fetching the film" : n === 1 ? f.step || "Looking for the best moments" : `Finishing the first of ${plural(f.clips, "clip")}`, say = `Step ${n + 1} of 3: ${what}${done ? `, ${Math.round(done * 100)} %` : ""}`;
+  const what = n === 0 ? "Fetching the film" : n === 1 ? f.step || "Looking for the best moments" : `Finishing the first of ${plural(f.clips, "clip")}`, way = n === 1 && f.step?.startsWith("Waiting for the part") ? store.state.parts?.done : done;
+  const say = `Step ${n + 1} of 3: ${what}${way ? `, ${Math.round(way * 100)} %` : ""}`;
   return step("making", f.hot && thumb({ id: f.hot, picture: true, seconds: f.seconds }, 30), h("h2", "Your clips are being made"), h("p", { "data-role": "film" }, h("strong", { lang: f.lang || null }, f.title)),
     h("div.hearing", h("progress", { max: 3, value: n + done, "aria-label": say }), h("p", say)), h("p.sub", `The first one appears here by itself.${busy.length > 1 ? ` ${plural(busy.length - 1, "more film")} ${busy.length === 2 ? "waits" : "wait"} behind it.` : ""} You can close this window, the work goes on.`));
 }
@@ -59,11 +60,13 @@ function answers() {
 const PART = { "worker-data": "reads the lists", "worker-media": "makes the videos", "worker-delivery": "posts", "worker-all": "does the work" };
 /** One sentence, and at most one thing to press. It claims nothing that the app has not confirmed. */
 function health() {
-  const st = store.state, care = st.care || {}, dead = st.workers.filter((w) => !w.ok), open = st.incidents.filter((i) => i.state === "open"), again = st.incidents.length - open.length, may = store.can("backup");
+  const st = store.state, care = st.care || {}, way = st.parts, dead = st.workers.filter((w) => !w.ok), open = st.incidents.filter((i) => i.state === "open"), again = st.incidents.length - open.length, may = store.can("backup");
   const say = (ic, tone, text, go) => h("div.howitis", { key: "health", "data-role": "health", class: "t-" + tone }, icon(ic, 20), h("p", text), go), look = h("a.btn.small", { href: "#/health" }, "Look");
   if (dead.length || !st.workers.length) return say("warn", "failed", `The part of the app that ${PART[dead[0]?.name] || "does the work"} does not answer.`, look);
+  if (way?.why) return say("warn", "hold", `The speech parts cannot be fetched at the moment. ${way.why} The app goes on trying by itself.`, look);
   if (open.length) return say("warn", "hold", `${plural(open.length, "thing")} ${open.length === 1 ? "needs" : "need"} attention: ${open[0].title}`, look);
   if (again) return say("make", "making", `${plural(again, "thing")} ${again === 1 ? "is" : "are"} being repaired by the app right now.`, look);
+  if (way) return say("make", "making", `The speech parts are coming: ${Math.round(way.done * 100)} % of ${bytes(way.bytes)}. Films with speech wait for them, everything else goes on.`);
   if (may && (care.copy === "none" || care.copy === "same")) return say("check", "out", `Everything runs. ${care.copy === "none" ? "Your work has no second copy yet." : "The second copy of your work is on the same disk."}`, button("backup.protect", {}, { label: "Choose a backup folder", cls: "small", perm: "backup" }));
   return say("check", "out", `Everything runs.${care.healed ? ` ${plural(care.healed, "thing")} repaired ${care.healed === 1 ? "itself" : "themselves"} in the last 24 hours.` : ""}`);
 }

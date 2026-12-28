@@ -39,7 +39,7 @@ You need a Mac with an Apple chip (M1 or newer, macOS 12 or newer) or a 64-bit L
 curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claude/nifty-volta-erbb4d/install.sh | bash
 ```
 
-After a few minutes the app opens in your browser. From then on it starts by itself when you sign in to the computer, and it has an icon: on a Mac under **Applications** in your home folder, on Linux in the menu of programs. The app brings the parts for speech by itself while you already look around.
+After a few minutes the app opens in your browser. From then on it starts by itself when you sign in to the computer, and it has an icon: on a Mac under **Applications** in your home folder, on Linux in the menu of programs. The app brings its speech parts (about 700 MB) by itself while you already use it: films with speech wait for them, everything else goes on.
 
 The same line brings the newest version later. If the new version does not start, the old one goes on running. This line takes the program away and keeps your work:
 
@@ -60,10 +60,14 @@ python3 -m venv .venv-media && .venv-media/bin/pip install --require-hashes -r p
 ```
 
 ```bash
+mkdir -p models
+```
+
+```bash
 .venv/bin/python -m gateway --open
 ```
 
-The browser opens `http://127.0.0.1:8728`. Type your name and choose a password; the app gathers its first lists by itself. Speech and listening need two free models beside the program, in the folder `models`; without them the lists work and films wait. They come from the [sherpa-onnx releases](https://github.com/k2-fsa/sherpa-onnx/releases): `sherpa-onnx-whisper-turbo` and `sherpa-onnx-supertonic-3-tts-int8-2026-05-11`, and `silero_vad.onnx` in `models/silero`.
+The browser opens `http://127.0.0.1:8728`. Type your name and choose a password; the app gathers its first lists by itself. With the empty folder `models` beside it, the app fetches its speech parts by itself; without that folder films with speech wait.
 
 ## Find your way
 

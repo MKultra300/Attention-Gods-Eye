@@ -11,7 +11,7 @@ import time
 import traceback
 
 from .kernel.clock import DAY, HOUR, MINUTE, SECOND
-from .kernel.errors import AttnError, NeedsDecision, Permanent, StaleLease, Transient
+from .kernel.errors import AttnError, NeedsDecision, Permanent, StaleLease, Transient, Wait
 
 LEASE = 90 * SECOND
 BEAT = 5  # seconds between two signs of life
@@ -61,6 +61,8 @@ def one(core, name: str, kinds: list[str], ws: str | None = None) -> str | None:
         return "done"
     except StaleLease:
         return "lost"
+    except Wait as e:
+        kind, message, cause, rest = "wait", e.message, e.cause, e.detail.get("seconds", Wait.seconds)
     except (Transient, Permanent, NeedsDecision) as e:
         kind = "transient" if isinstance(e, Transient) else "permanent" if isinstance(e, Permanent) else "hold"
         message, cause = e.message, e.cause
@@ -74,7 +76,7 @@ def one(core, name: str, kinds: list[str], ws: str | None = None) -> str | None:
     finally:
         b.done.set()
     try:
-        return core.jobs.fail(job["id"], job["fence"], kind, message, cause)
+        return core.jobs.wait(job["id"], job["fence"], rest, message, cause) if kind == "wait" else core.jobs.fail(job["id"], job["fence"], kind, message, cause)
     except StaleLease:
         return "lost"
 
@@ -167,6 +169,13 @@ class Watch(threading.Thread):
         return self.is_alive() and (t is None or time.monotonic() - t < self.STUCK)
 
 
+def bring(core, lane: str, stop: threading.Event) -> None:
+    """Beside the work that makes the films, one thread fetches the speech parts, if the app was given a folder for them."""
+    if lane in ("media", "all") and os.environ.get("ATTN_MODELS"):
+        from . import parts
+        parts.Bring(core, stop).start()
+
+
 def loop(core, lane: str, kinds: list[str], chores: bool, every: float = 1.0) -> int:
     name, stop = f"worker-{lane}", threading.Event()
     watch = Watch(core, stop) if chores else None
@@ -184,6 +193,7 @@ def loop(core, lane: str, kinds: list[str], chores: bool, every: float = 1.0) ->
     if watch:
         watch.start()
     threading.Thread(target=beat, daemon=True).start()
+    bring(core, lane, stop)
     while not stop.is_set():
         try:
             state = one(core, name, kinds)
