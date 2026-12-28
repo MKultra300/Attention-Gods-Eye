@@ -21,7 +21,7 @@ from ..kernel import audit, events
 from ..kernel.backup import set_meta
 from ..kernel.clock import DAY, HOUR, MINUTE, new_id
 from ..kernel.db import J, ins, row
-from ..kernel.errors import AttnError, Denied, Invalid, NotFound, Permanent, Transient
+from ..kernel.errors import AttnError, Denied, Invalid, NotFound, Permanent, Transient, Wait
 from . import licence, lists
 
 LANGS = ("en", "ko", "vi", "ja", "hi")
@@ -106,6 +106,8 @@ def collect(core, net, ws: str, slot: int, schedule_id: str | None = None, force
             return Permanent(f"{todo[k]['name']} answered in a way this app does not understand ({type(e).__name__}).", f"source:{k}")
 
     def keep(k: str, out) -> None:
+        if isinstance(out, Wait):  # the app is being switched off: this place has not failed, it was not heard to the end
+            raise out
         src = todo[k]
         with s.tx() as c:
             if isinstance(out, AttnError):

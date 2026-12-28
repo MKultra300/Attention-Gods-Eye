@@ -18,23 +18,30 @@ def audio(path: Path) -> np.ndarray:
     return np.frombuffer(r.stdout, np.float32)
 
 
+def ear(models: Path, threads: int = 4):
+    """The model that listens. It takes about two gigabytes, so one serves every language: each recording says which one it is in."""
+    import sherpa_onnx as so
+    d = Path(models) / EAR
+    return so.OfflineRecognizer.from_whisper(encoder=str(d / "turbo-encoder.int8.onnx"), decoder=str(d / "turbo-decoder.int8.onnx"), tokens=str(d / "turbo-tokens.txt"), num_threads=threads,
+                                             language="", task="transcribe", enable_segment_timestamps=True)
+
+
+def heard(r, x: np.ndarray, lang: str):
+    s = r.create_stream()
+    s.set_option("language", lang)  # empty: it finds out by itself
+    s.set_option("max_tokens_per_second", "40")  # the default of 6 ends in the middle of a sentence in Hindi, Vietnamese and Japanese
+    s.accept_waveform(HZ, x)
+    r.decode_stream(s)
+    return s.result
+
+
 class Ear:
     def __init__(self, models: Path, threads: int = 4) -> None:
-        import sherpa_onnx as so
-        d = Path(models) / EAR
-        self.so = so
-        self._make = lambda lang: so.OfflineRecognizer.from_whisper(encoder=str(d / "turbo-encoder.int8.onnx"), decoder=str(d / "turbo-decoder.int8.onnx"), tokens=str(d / "turbo-tokens.txt"),
-                                                                    num_threads=threads, language=lang, task="transcribe")
-        self._r = {}
+        self._r = ear(models, threads)
 
     def hear(self, x: np.ndarray, lang: str) -> str:
-        r = self._r.setdefault(lang, self._make(lang)) if lang not in self._r else self._r[lang]
-        s = r.create_stream()
-        s.set_option("max_tokens_per_second", "40")  # the default of 6 ends in the middle of a sentence in Hindi, Vietnamese and Japanese
-        s.accept_waveform(HZ, np.concatenate([x, np.zeros(HZ // 4, np.float32)]))
-        r.decode_stream(s)
         try:
-            return s.result.text.strip()
+            return heard(self._r, np.concatenate([x, np.zeros(HZ // 4, np.float32)]), lang).text.strip()
         except UnicodeDecodeError:
             return ""
 

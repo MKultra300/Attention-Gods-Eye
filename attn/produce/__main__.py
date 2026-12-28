@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import sys
+import threading
+import time
 from pathlib import Path
 
 
@@ -69,5 +72,15 @@ def main(argv: list[str]) -> int:
     return 2
 
 
+def beside(parent: int) -> None:
+    """When the worker that started this program is killed, nobody waits for the film any more. It ends too, with every tool it started,
+    instead of taking the computer's strength from the one that is started again."""
+    while os.getppid() == parent:
+        time.sleep(1)
+    os.killpg(0, signal.SIGKILL)
+
+
 if __name__ == "__main__":
+    if who := os.environ.get("ATTN_PARENT"):
+        threading.Thread(target=beside, args=(int(who),), daemon=True).start()
     raise SystemExit(main(sys.argv[1:]))

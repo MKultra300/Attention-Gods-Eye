@@ -12,6 +12,7 @@ import traceback
 
 from .kernel.clock import DAY, HOUR, MINUTE, SECOND
 from .kernel.errors import AttnError, NeedsDecision, Permanent, StaleLease, Transient, Wait
+from .kernel.jobs import OFF
 
 LEASE = 90 * SECOND
 BEAT = 5  # seconds between two signs of life
@@ -179,8 +180,9 @@ def bring(core, lane: str, stop: threading.Event) -> None:
 def loop(core, lane: str, kinds: list[str], chores: bool, every: float = 1.0) -> int:
     name, stop = f"worker-{lane}", threading.Event()
     watch = Watch(core, stop) if chores else None
+    OFF.clear()
     for s in (signal.SIGTERM, signal.SIGINT):
-        signal.signal(s, lambda *_: stop.set())
+        signal.signal(s, lambda *_: (OFF.set(), stop.set()))
     done = 0
 
     def beat():

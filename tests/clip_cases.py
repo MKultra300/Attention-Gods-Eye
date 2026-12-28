@@ -11,7 +11,7 @@ from unittest import mock
 
 import numpy as np
 
-from attn.produce import clip, faces
+from attn.produce import clip, faces, listen
 
 HZ = clip.HZ
 
@@ -195,6 +195,51 @@ class Scenes(unittest.TestCase):
                 self.assertFalse(q["tight"], "nothing is cut out of a film without words")
                 for t in (q["t0"], q["t1"]):
                     self.assertLess(min(abs(t - 9.0 * k) for k in range(6)), 0.05, q)
+
+    def test_no_passage_is_listened_to_twice(self):
+        """The longest one also tells the language. What was heard there counts, instead of being thrown away and heard again."""
+        asked = []
+
+        class Ear:
+            def __init__(self, *a):
+                pass
+
+            def hear(self, x, t0, lang):
+                asked.append((round(t0), lang))
+                return "en", [{"t0": t0 + 0.2, "t1": t0 + len(x) / clip.HZ - 0.4, "text": f"This is what was said at second {round(t0)} of the recording, and it is long enough to count."}]
+        with tempfile.TemporaryDirectory(prefix="attn-scenes-") as d, mock.patch.object(clip, "voices", lambda x, models: [(1.0, 9.0), (12.0, 39.0)]), \
+                mock.patch.object(clip, "Listener", Ear), mock.patch("attn.parts.lacks", lambda *n, at=None: []):
+            f = self.film(Path(d))
+            r = clip.find({"file": str(f)}, Path(d) / "out", Path(d))
+            self.assertEqual(asked, [(12, ""), (1, "en")])
+            self.assertEqual([q["text"].split(" of ")[0][-2:].strip() for q in r["sentences"]], ["1", "12"], "in the order of the recording")
+            asked.clear()
+            clip.find({"file": str(f), "lang": "en"}, Path(d) / "out", Path(d))
+            self.assertEqual(asked, [(1, "en"), (12, "en")], "a language that a person named is not questioned")
+
+    def test_the_model_that_listens_is_in_memory_once(self):
+        """It takes about two gigabytes. One for finding the language and one for every language would not fit beside anything else."""
+        made, options = [], []
+
+        class Stream:
+            def set_option(self, k, v):
+                options.append((k, v))
+
+            def accept_waveform(self, *a):
+                pass
+
+        class Model:
+            create_stream = lambda self: Stream()
+            decode_stream = lambda self, s: setattr(s, "result", mock.Mock(lang="ko", segment_timestamps=[0.1], segment_durations=[1.0], segment_texts=["네"], text="네"))
+        with mock.patch("sherpa_onnx.OfflineRecognizer.from_whisper", lambda **k: made.append(k) or Model()):
+            ear, x = clip.Listener(Path("/nowhere")), np.zeros(clip.HZ * 2, np.int16)
+            for la in ("", "ko", "en", "ko"):
+                self.assertEqual(ear.hear(x, 5.0, la), ("ko", [{"t0": 5.1, "t1": 6.1, "text": "네"}]))
+            other = listen.Ear(Path("/nowhere"))
+            for la in ("ko", "vi"):
+                self.assertEqual(other.hear(np.zeros(clip.HZ, np.float32), la), "네")
+        self.assertEqual(len(made), 2, "one for each of the two listeners")
+        self.assertEqual([v for k, v in options if k == "language"], ["", "ko", "en", "ko", "ko", "vi"])
 
     def test_the_edge_is_the_cut_itself_even_between_two_key_pictures(self):
         with tempfile.TemporaryDirectory(prefix="attn-scenes-") as d, mock.patch.object(clip, "voices", lambda x, models: []):
@@ -462,6 +507,23 @@ class Film(unittest.TestCase):
             rec = clip.render(self.plan(lang=lang, frame=frame, pieces=[[0.0, 9.0]], words=w, sentences=[[0, len(w)]], hook=" ".join(say.split()[:4]), cover=" ".join(say.split()[:2])), out, workers=4)
             self.assertEqual([x for x in clip.inspect(out)["findings"] if x["level"] == "critical"], [], (lang, frame))
             self.assertEqual(rec["size"], [1080, 1920])
+
+    def test_the_title_is_there_as_long_as_it_should_be(self):
+        """It is read once and laid over every picture. Above a square picture it stays to the end, on a full one it leaves after three seconds."""
+        def white(out: Path, t: float, b: list) -> float:
+            """How much of the title's place is as white as its letters."""
+            x, y, w, h = (round(v) for v in b)
+            r = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", f"{t:.3f}", "-i", str(out / "video.mp4"), "-frames:v", "1", "-vf", f"crop={w}:{h}:{x}:{y},format=gray", "-f", "rawvideo", "-"], capture_output=True)
+            g = np.frombuffer(r.stdout, np.uint8)
+            self.assertEqual(g.size, w * h, r.stderr[-300:])
+            return float((g > 225).mean())
+        for frame, late in (("square", True), ("fill", False)):
+            out = self.d / f"title {frame}"
+            rec = clip.render(self.plan(frame=frame, pieces=[[0.3, 1.9], [2.3, 3.9], [4.3, 5.9]], words=[], sentences=[]), out, workers=4)
+            b = next(q["box"] for q in rec["boxes"] if q["role"] == "headline")
+            first, last = white(out, 0.5, b), white(out, rec["duration"] - 0.15, b)
+            self.assertGreater(first, 0.08, frame)
+            self.assertEqual(abs(last - first) < 0.03, late, (frame, first, last))
 
     def test_a_scene_without_any_words_is_fit_to_post(self):
         out = self.d / "mute"

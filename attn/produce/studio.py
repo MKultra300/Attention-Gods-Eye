@@ -18,6 +18,7 @@ from ..kernel.clock import new_id
 from ..kernel.db import J, ins
 from ..kernel.errors import Conflict, Invalid, NotFound, Permanent, StaleLease, Transient, Wait
 from ..kernel.incidents import close_item, open_item
+from ..kernel.jobs import OFF, stay
 from ..kernel.words import cut
 from ..story import check, claims as C, write
 from ..story.numbers import NAMES
@@ -53,11 +54,11 @@ def cache(core) -> Path:
 
 
 def worker(args: list[str], cwd: Path, limit_s: int, alive=lambda: True, keep: Path | None = None) -> dict:
-    """Run the media worker in its own process group with no secrets in its environment. Stop it when the lease is gone."""
+    """Run the media worker in its own process group with no secrets in its environment. Stop it when the lease is gone or the app is switched off."""
     from .. import parts
     parts.need(*NEEDS.get(args[0], ()))
     env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "ATTN_MODELS", "ATTN_MEDIA_CACHE", "ATTN_RENDER_WORKERS", "LD_LIBRARY_PATH")}
-    env["PYTHONPATH"] = str(ROOT)
+    env.update(PYTHONPATH=str(ROOT), ATTN_PARENT=str(os.getpid()))
     if keep:
         env["ATTN_MEDIA_CACHE"] = str(keep)
     try:
@@ -67,13 +68,15 @@ def worker(args: list[str], cwd: Path, limit_s: int, alive=lambda: True, keep: P
     t0 = time.monotonic()
     while True:
         try:
-            out, err = p.communicate(timeout=2)
+            out, err = p.communicate(timeout=0.5)
             break
         except subprocess.TimeoutExpired:
-            if time.monotonic() - t0 > limit_s or not alive():
+            late = time.monotonic() - t0 > limit_s
+            if OFF.is_set() or late or not alive():
                 os.killpg(p.pid, signal.SIGKILL)
                 p.communicate()
-                raise Transient("Rendering took too long and was stopped." if alive() else "Rendering was handed to another worker.", "media:slow") from None
+                stay()
+                raise Transient("Rendering took too long and was stopped." if late else "Rendering was handed to another worker.", "media:slow") from None
     if p.returncode:
         text = err.strip().splitlines()[-1][:300] if err.strip() else f"exit code {p.returncode}"
         raise (Transient if p.returncode in (-9, -15) or "No space" in err or "Cannot allocate" in err else Permanent)(f"The media engine stopped: {text}", "media:engine")

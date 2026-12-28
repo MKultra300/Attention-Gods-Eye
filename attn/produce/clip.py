@@ -8,8 +8,8 @@ import json
 import re
 import subprocess
 import time
-from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -142,19 +142,13 @@ def liveliest(bl: list[tuple[float, float]], loud: np.ndarray, budget: float) ->
 
 class Listener:
     def __init__(self, models: Path, threads: int = 4) -> None:
-        import sherpa_onnx as so
-        from .listen import EAR
-        d = Path(models) / EAR
-        self._make = lambda la: so.OfflineRecognizer.from_whisper(encoder=str(d / "turbo-encoder.int8.onnx"), decoder=str(d / "turbo-decoder.int8.onnx"), tokens=str(d / "turbo-tokens.txt"), num_threads=threads, language=la, enable_segment_timestamps=True)
-        self._r: dict = {}
+        from .listen import ear
+        self._r = ear(models, threads)
 
     def hear(self, x: np.ndarray, t0: float, lang: str) -> tuple[str, list[dict]]:
-        r = self._r.get(lang) or self._r.setdefault(lang, self._make(lang))
-        s = r.create_stream()
-        s.set_option("max_tokens_per_second", "40")
-        s.accept_waveform(HZ, np.asarray(x, np.float32) / 32768)
-        r.decode_stream(s)
-        q = s.result
+        """The language and what was said when. Without a language it finds out by itself which one it is."""
+        from .listen import heard
+        q = heard(self._r, np.asarray(x, np.float32) / 32768, lang)
         try:
             parts = [{"t0": t0 + a, "t1": t0 + min(a + d, len(x) / HZ), "text": w} for a, d, w in zip(q.segment_timestamps, q.segment_durations, q.segment_texts)]
         except UnicodeDecodeError:  # a syllable was cut in half at the end of the stretch
@@ -702,8 +696,9 @@ def render(plan: dict, out: Path, workers: int = 4) -> dict:
     a0, d, n, total = _grid(plan)
     fps, lang = plan["fps"], plan["lang"]
     frame = "sound" if not src["picture"] else "fill" if src["h"] >= 1.55 * src["w"] else plan["frame"]
-    loud = _sound(plan, src["sound"], out)
-    marks["sound"] = time.time() - t_
+    side = ThreadPoolExecutor(1)
+    later = side.submit(_sound, plan, src["sound"], out)  # beside the looking: neither needs the other
+    side.shutdown(wait=False)
     caps, spoken = captions(plan)
     pen = Words(lang)
     cw, ch = (2 * round(src["h"] * 9 / 32), src["h"]) if frame == "fill" else (src["h"], src["h"]) if frame == "square" else (src["w"], src["h"])
@@ -721,6 +716,8 @@ def render(plan: dict, out: Path, workers: int = 4) -> dict:
     elif shots:
         shots = follow(shots, seen, found, share, fps)
     marks["look"] = time.time() - t_
+    loud = later.result()
+    marks["sound"] = time.time() - t_
     tall = 2 * round(W * ch / cw / 2) if frame in ("square", "whole") else H if frame == "fill" else 0
     top = 0 if frame in ("fill", "sound") else max(400, 930 - tall // 2)
     boxes = pen.top(plan.get("hook", ""), plan.get("credit", ""), frame, 1500 if frame in ("fill", "sound") else min(1500, top + tall + 14), out / "top.png")
@@ -736,9 +733,10 @@ def render(plan: dict, out: Path, workers: int = 4) -> dict:
         graph = f"[0:v]{base},crop={cw}:{ch}:'{left}':{(src['h'] - ch) // 2},scale={W}:{H}:flags=lanczos[a]"
     else:
         graph = f"[0:v]{base},split=2[p][q];[p]{blur}[b];[q]crop={cw}:{ch}:'{left}':{(src['h'] - ch) // 2},scale={W}:{tall}:flags=lanczos[f];[b][f]overlay=0:{top}[a]"
+    # the headline is read once and stays. Read anew for every picture it took more time than all the rest of the drawing together
     graph += f";[a][2:v]overlay=0:0:{shown}[c1];[c1][1:v]overlay=0:{BAND[0]}:alpha=premultiplied:eof_action=pass,format=yuv420p[v]"
     first = ["-i", str(out / "audio.m4a")] if frame == "sound" else ["-ss", f"{a0:.4f}", "-t", f"{d + 0.5:.3f}", *FILE, plan["file"]]
-    p = subprocess.Popen(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y", *first, "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{BAND[1]}", "-r", str(fps), "-i", "pipe:0", "-loop", "1", "-r", str(fps), "-i", str(out / "top.png"),
+    p = subprocess.Popen(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y", *first, "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{BAND[1]}", "-r", str(fps), "-i", "pipe:0", "-i", str(out / "top.png"),
                           "-i", str(out / "audio.m4a"), "-filter_complex", graph, "-map", "[v]", "-map", "3:a:0", "-frames:v", str(total), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-maxrate", "12M", "-bufsize", "18M", "-profile:v", "high",
                           "-g", str(2 * fps), "-threads", str(workers), "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "copy", "-map_metadata", "-1", "-t", f"{total / fps:.4f}", "-movflags", "+faststart", str(out / "video.mp4")],
                          stdin=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -840,15 +838,15 @@ def find(req: dict, out: Path, models: Path, threads: int = 4) -> dict:
             return {"needs": "listen"}
         if res["spoken_s"] >= 8:
             todo, ear, lang, parts = liveliest(bl, loud, req.get("budget_s") or BUDGET), Listener(models, threads), res["lang"], []
-            if not lang:  # the longest stretch tells which language it is
+            todo, known = [(max(0.0, a - 0.15), b + 0.2) for a, b in todo], {}
+            if not lang:  # the longest stretch tells which language it is, and what was heard there counts
                 a, b = max(todo, key=lambda q: q[1] - q[0])
-                lang, _ = ear.hear(x[int(a * HZ):int(b * HZ)], a, "")
+                lang, known[a] = ear.hear(x[int(a * HZ):int(b * HZ)], a, "")
             res["lang"] = lang
             if lang in LANGS:
                 all_ = sum(b - a for a, b in todo)
                 for a, b in todo:
-                    a, b = max(0.0, a - 0.15), b + 0.2
-                    parts += ear.hear(x[int(a * HZ):int(b * HZ)], a, lang)[1]
+                    parts += known.get(a) or ear.hear(x[int(a * HZ):int(b * HZ)], a, lang)[1]
                     res["listened_s"] += b - a
                     say(0.08 + 0.88 * min(1.0, res["listened_s"] / all_), "Listening")
                 res["sentences"] = sentences(parts, x, lang)

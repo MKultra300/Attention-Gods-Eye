@@ -4,12 +4,22 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 
 from . import events
 from .backup import mode
 from .clock import MINUTE, SECOND, new_id
 from .db import J
-from .errors import NotFound, StaleLease
+from .errors import NotFound, StaleLease, Wait
+
+OFF = threading.Event()  # this program was asked to end
+
+
+def stay() -> None:
+    """Long work asks this between two steps. When the app is switched off, started anew or updated, the work goes back in line: that uses up no try,
+    is no fault, and it is taken up again as soon as the app is back."""
+    if OFF.is_set():
+        raise Wait("The app was switched off in the middle of this.", "app:off", seconds=0)
 
 
 def log(c, now: int, job_id: str, kind: str, detail: dict) -> None:

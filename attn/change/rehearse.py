@@ -16,6 +16,7 @@ import urllib.request
 from contextlib import closing
 from pathlib import Path
 
+from ..kernel.jobs import OFF, stay
 from ..kernel.vault import Vault
 
 LIMIT = 900.0  # seconds for everything together
@@ -90,6 +91,7 @@ class Rehearsal:
         return good is not False
 
     def left(self, most: float) -> float:
+        stay()
         s = LIMIT - (time.monotonic() - self.t0)
         if s < 1 or not self.alive():
             self.say("time", "It is finished in time", False, "The rehearsal took too long or was stopped.")
@@ -110,9 +112,10 @@ class Rehearsal:
                 out, err = p.communicate(timeout=1)
                 return subprocess.CompletedProcess(args, p.returncode, out, err)
             except subprocess.TimeoutExpired:
-                if time.monotonic() > end or not self.alive():
+                if OFF.is_set() or time.monotonic() > end or not self.alive():
                     os.killpg(p.pid, signal.SIGKILL)
                     out, err = p.communicate()
+                    stay()
                     return subprocess.CompletedProcess(args, -9, out, (err or "") + "\nIt did not finish in time.")
 
     # the way ---------------------------------------------------------------------------------------------------------------------

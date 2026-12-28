@@ -8,6 +8,7 @@ from pathlib import Path
 
 from attn.core import Core
 from attn.kernel.clock import FakeClock
+from attn.kernel.jobs import OFF
 
 PASS = "correct horse battery staple"
 T0 = 1_798_000_000_000  # 2026-12-23T04:26:40Z
@@ -24,6 +25,7 @@ def above(part: int = 2) -> str:
 
 class CoreCase(unittest.TestCase):
     def setUp(self) -> None:
+        OFF.clear()
         self.home = Path(tempfile.mkdtemp(prefix="attn-test-"))
         self.addCleanup(shutil.rmtree, self.home, True)
         self.clock = FakeClock(T0)

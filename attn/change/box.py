@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
+from ..kernel.jobs import stay
+
 CAGE = Path(__file__).with_name("cage.py")
 MOST = 1 << 20
 ASKS = 300
@@ -53,6 +55,7 @@ def _command(feature: Path, bench: Path, wall: float, leave: str) -> list[str]:
 
 def call(feature: Path, do: str, data: dict, reply: Callable[[str, dict], Any], *, wall: float = 10.0, now: int | None = None, asks: int = ASKS, _leave_open: str = "") -> Result:
     """Run one function of the added code. `reply(name, args)` answers its questions or raises Refuse."""
+    stay()
     t0, asked, late, r = time.monotonic(), 0, threading.Event(), None
     with tempfile.TemporaryDirectory(prefix="attn-cage-", ignore_cleanup_errors=True) as t:
         bench = Path(t) / "bench"

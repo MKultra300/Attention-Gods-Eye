@@ -5,7 +5,6 @@ import http.client
 import re
 import socket
 import ssl
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -13,6 +12,7 @@ from pathlib import Path
 from typing import Callable
 
 from ..kernel.errors import NotFound, Permanent, StaleLease, Transient
+from ..kernel.jobs import OFF, stay
 
 AGENT = "media-desk/1.0"
 PIECE = 256 << 10
@@ -32,7 +32,9 @@ def allowed(url: str, hosts: tuple[str, ...], source: str) -> urllib.parse.Split
 
 
 class Fetcher:
-    def __init__(self, timeout: float = 25.0, cap: int = 60 << 20, sleep: Callable[[float], None] = time.sleep) -> None:
+    """Asks other computers for files. Between two steps it looks whether the app is being switched off."""
+
+    def __init__(self, timeout: float = 25.0, cap: int = 60 << 20, sleep: Callable[[float], object] = OFF.wait) -> None:
         self.timeout, self.cap, self.sleep = timeout, cap, sleep
         self._open = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(context=ssl.create_default_context())).open
 
@@ -40,6 +42,7 @@ class Fetcher:
         """An open answer, or None when the file does not exist. A server that says how long to wait is obeyed, as long as `patience` seconds allow it."""
         turns = 0
         while turns < 4:
+            stay()
             u = allowed(url, hosts, source)
             try:
                 return self._open(urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept-Encoding": "identity", **(headers or {})}), timeout=self.timeout)
@@ -112,6 +115,7 @@ class Fetcher:
                             break
                         f.write(b)
                         got += len(b)
+                        stay()
                         if got > cap:
                             break
                         if on and on(got, of) is False:
