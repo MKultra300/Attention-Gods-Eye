@@ -165,6 +165,7 @@ class Backup:
         with core.store.tx() as c:
             set_meta(c, "install_id", install)
             set_meta(c, "backup_folder", str(f))
+            set_meta(c, "backup_apart", self._apart())
             if moved:
                 set_meta(c, "backup_copies", "[]")
             audit.append(c, core.clock.now(), None, by, "backup.protected", str(f), {})
@@ -214,6 +215,10 @@ class Backup:
             self.flush()
 
     # writing -----------------------------------------------------------------------------------------------------
+    def _apart(self) -> str:
+        """Does the copy lie on another disk than the work itself? It is written down here, so that no page ever waits for a disk that hangs."""
+        return "1" if os.stat(self.folder).st_dev != os.stat(self.core.home).st_dev else "0"
+
     def copies(self) -> list[dict]:
         return json.loads(self._meta("backup_copies") or "[]")
 
@@ -234,6 +239,9 @@ class Backup:
             seen = self._mark()
             seal.lock(self._key(), NOW, _framed({"schema": "attn.now.v1"}, [json.dumps(self._now(), ensure_ascii=False).encode()]), self.folder / NOW)
             self._seen = seen
+        if (apart := self._apart()) != self._meta("backup_apart"):
+            with self.core.store.tx() as c:
+                set_meta(c, "backup_apart", apart)
         return True
 
     def _now(self) -> dict:

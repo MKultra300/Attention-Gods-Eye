@@ -184,7 +184,7 @@ class Films(Recordings):
         self.assertEqual(len(s["clips"]), 2)
         self.assertEqual({k for k in ("id", "story", "lang", "state", "title", "digest", "version", "film") if k in s["clips"][0]}, {"id", "story", "lang", "state", "title", "digest", "version", "film"})
         self.assertEqual([(x["title"], x["state"], x["ready"], x["making"]) for x in s["films"]], [("My surf trip", "ready", 2, 0)])
-        self.assertIn("2 finished videos", s["home"]["ships"]["title"])
+        self.assertEqual(s["home"]["ships"]["title"], "2 clips wait for your press")
 
     def test_a_reader_may_look_but_not_touch(self):
         self.film()

@@ -117,9 +117,17 @@ def build(core, ws: str, who: dict | None) -> dict:
                "rising": opportunities(c, ws), "money": money_now(core, c, ws), "features": Features(core).visible(ws, who["principal_id"]) if who and "feature.use" in ROLES[who["role"]] else []}
     finally:
         c.execute("COMMIT")
+    out["care"] = care(c, ws, now)
     out["home"] = home(core, out)
     out["viral"] = board.in_short(core, ws)
     return out
+
+
+def care(c, ws: str, now: int) -> dict:
+    """What looks after itself: how many things repaired themselves in the last day, and where the second copy of the work lies (empty: not known yet)."""
+    apart = dict(c.execute("SELECT k,v FROM meta WHERE k IN('backup_folder','backup_apart')").fetchall())
+    return {"healed": c.execute("SELECT count(DISTINCT i.cause_key) FROM incident i JOIN inbox b ON b.dedupe='incident:'||i.id AND b.workspace_id=i.workspace_id WHERE i.workspace_id=? AND i.resolved_at>? AND b.resolved_by='system'", (ws, now - DAY)).fetchone()[0],
+            "copy": "none" if "backup_folder" not in apart else {"1": "apart", "0": "same"}.get(apart.get("backup_apart", ""), "")}
 
 
 def home(core, s: dict) -> dict:
@@ -131,14 +139,19 @@ def home(core, s: dict) -> dict:
               "text": (f"{len(r['items'])} eligible {'topics' if len(r['items']) != 1 else 'topic'} in the last day" + (f", read {max(0, round((now - r['slot']) / MINUTE))} minutes ago" if r["slot"] and now - r["slot"] < 3 * HOUR else ", from an earlier hour") + ".") if top else "The first hourly run fills this in.",
               "note": f"{len(gaps)} source{'s are' if len(gaps) != 1 else ' is'} not live. This is a sample, not the whole world." if gaps else "This is a sample of the connected sources, not the whole world."}
     plan = sorted([o for o in s["ops"] if o["kind"] == "publish" and o["state"] in ("planned", "scheduled", "dispatching")], key=lambda o: o["publish_at"])
-    wait = [e for x in s["inbox"] if x["kind"] == "review" for e in x["editions"]]  # the same videos as in the inbox
+    lines = [x for x in s["inbox"] if x["kind"] == "review"]  # the same videos as in the inbox
+    post, wait = ([x for x in lines if (x["next_action"]["view"] == "post") == p] for p in (True, False))
+    ready, wait = ([e for x in q for e in x["editions"]] for q in (post, wait))
+    kind, waits = ("clip" if all(x["ref_kind"] == "film" for x in post) else "film") + ("" if len(ready) == 1 else "s"), f"{len(wait)} finished video{'s' if len(wait) != 1 else ''} wait{'s' if len(wait) == 1 else ''} for your review"
     held = [e for x in s["stories"] for e in x["editions"].values() if e["state"] == "held"]
     nxt = plan[0] if plan else None
-    ships = {"title": nxt["title"] if nxt else (f"{len(wait)} finished video{'s' if len(wait) != 1 else ''} wait{'s' if len(wait) == 1 else ''} for your review" if wait else "Nothing is planned"), "at": nxt["publish_at"] if nxt else None, "n": len(plan), "ids": [o["id"] for o in plan],
-             "text": f"To {nxt['to']} as {nxt['visibility']}." if nxt else ("Nothing ships until you approve it." if wait else "Zero posts is a fine outcome."),
-             "note": f"{len(held)} edition{'s are' if len(held) != 1 else ' is'} on hold." if held else ""}
+    ships = {"title": nxt["title"] if nxt else f"{len(ready)} {kind} wait{'s' if len(ready) == 1 else ''} for your press" if ready else waits if wait else "Nothing is planned", "at": nxt["publish_at"] if nxt else None, "n": len(plan), "ids": [o["id"] for o in plan],
+             "text": f"To {nxt['to']} as {nxt['visibility']}." if nxt else "Nothing goes out by itself." if ready else "Nothing ships until you approve it." if wait else "Zero posts is a fine outcome.",
+             "note": " ".join(([f"{waits} as well."] if ready and wait and not nxt else []) + ([f"{len(held)} edition{'s are' if len(held) != 1 else ' is'} on hold."] if held else []))}
     d = s["inbox"]
-    decide = {"title": d[0]["title"] if d else "Nothing needs a decision", "n": len(d), "ids": [x["id"] for x in d], "deadline": d[0]["deadline"] if d else None, "text": d[0]["cause"] if d else "You can close the app. Work continues without it.", "note": f"{len(d) - 1} more in the inbox." if len(d) > 1 else ""}
+    first = next((x for x in d if x["kind"] != "review" or x["next_action"]["view"] != "post"), None)  # the finished clips stand on Home themselves
+    decide = {"title": first["title"] if first else "Only the finished clips" if d else "Nothing needs a decision", "n": len(d), "ids": [x["id"] for x in d], "deadline": first["deadline"] if first else None,
+              "text": first["cause"] if first else "Watch each one, then post it or skip it." if d else "You can close the app. Work continues without it.", "note": f"{len(d) - 1} more in the inbox." if first and len(d) > 1 else ""}
     live = [a for a in s["accounts"] if a["environment"] == "live" and a["status"] == "connected" and a["adapter"] not in accounts.OWN]
     m, spent = s["money"], sum(b["spent"] for b in s["money"]["budgets"])
     views = core.store.one("SELECT COUNT(*) n, MAX(arrived_at) at FROM metric WHERE workspace_id=? AND mode='live'", s["workspace"]["id"])

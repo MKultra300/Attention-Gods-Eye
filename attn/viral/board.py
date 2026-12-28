@@ -296,6 +296,13 @@ def _leads(rows: list, window: str, platform: str, lang: str, last: dict) -> tup
     return added, list({r["id"]: r for r in yt}.values()), dm
 
 
+def _first(yt: list, dm: list, window: str, la: str) -> tuple | None:
+    """Who leads in one language: the first of YouTube's own list for it that is shown here, with its place there; otherwise the most watched one of Dailymotion."""
+    q = sorted((json.loads(r["place"]).get(f"{window}:{la}", 0), r["id"], r) for r in yt)
+    n, _, r = next((x for x in q if x[0]), (1, "", next((r for r in dm if r["lang"] == la), None)))
+    return (n, r) if r else None
+
+
 def listing(core, ws: str, window: str = "day", platform: str = "", lang: str = "", find: str = "", calm: bool = True) -> dict:
     """The page. Every place keeps its own order and its own numbers; between places they take turns. Tragedies and politics are left out, and counted, unless somebody wants them."""
     if window not in lists.WINDOWS:
@@ -307,9 +314,10 @@ def listing(core, ws: str, window: str = "day", platform: str = "", lang: str = 
     rows = [r for r in every if not calm or r["category"] not in GRAVE or r["state"] == "added"]
     added, yt, dm = _leads(rows, window, platform, lang, last)
     rank = {r["id"]: i + 1 for q in (yt, dm) for i, r in enumerate(q)}
+    first = [(la, *w) for la in LANGS if (w := _first(yt, dm, window, la))]
     fresh = {r["id"] for r in s.all("SELECT id FROM film WHERE workspace_id=? AND created_at>?", ws, now - DAY)}
     out = {"window": window, "viral": [show(core, r, rank.get(r["id"]), window) for r in (added + turns(yt, dm))[:60]], "free": [show(core, r) for r in _free([r for r in rows if platform in ("", r["platform"])], last, fresh)[:36]], "places": [], "find": find, "left_out": len(turns(*_leads(every, window, platform, lang, last)[1:])[:60]) - len(turns(yt, dm)[:60]),
-           "auto": s.setting(ws, "viral", {})[0].get("per_day", 1), "now": now}
+           "auto": s.setting(ws, "viral", {})[0].get("per_day", 1), "now": now, "world": [{**show(core, r, n, window), "for": la, "n": n} for la, n, r in first]}
     for r in src:
         h, why = sources.health(r, now)
         if r["adapter"] != "links":
@@ -322,9 +330,9 @@ def listing(core, ws: str, window: str = "day", platform: str = "", lang: str = 
 
 
 def in_short(core, ws: str) -> dict:
-    """For Home: the first three of each, and when the lists were read."""
+    """For Home: the first three of each, who leads in every language, and when the lists were read."""
     r = listing(core, ws, "day")
-    return {"viral": r["viral"][:3], "free": r["free"][:3], "at": max((p["at"] or 0 for p in r["places"]), default=0) or None}
+    return {"viral": r["viral"][:3], "free": r["free"][:3], "world": r["world"], "at": max((p["at"] or 0 for p in r["places"]), default=0) or None}
 
 
 # from a line to clips --------------------------------------------------------------------------------------------------------------------------
