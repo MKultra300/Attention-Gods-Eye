@@ -6,16 +6,16 @@ on:
     branches: [claude/nifty-volta-erbb4d]
 permissions:
   contents: read
-concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
   computer:
     name: ${{ matrix.on }}
     strategy:
       fail-fast: false
       matrix:
-        on: [macos-latest, ubuntu-latest, ubuntu-24.04-arm]
+        on: [macos-latest, macos-15, ubuntu-latest, ubuntu-24.04-arm]
+    concurrency:
+      group: check-${{ matrix.on }}
+      cancel-in-progress: ${{ !startsWith(matrix.on, 'macos') }} # a Mac is often waited for: a run that has one is not given up for a newer one
     runs-on: ${{ matrix.on }}
     timeout-minutes: 75
     steps:

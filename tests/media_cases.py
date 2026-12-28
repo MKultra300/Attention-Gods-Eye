@@ -175,8 +175,8 @@ def real(folder: Path, models: Path) -> list[str]:
     ff = lambda d, *a: subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", str(good / "video.mp4"), *a, str(d / "video.mp4")], check=True)
     spoil("clipped", "sound.clipping", lambda d: ff(d, "-c:v", "copy", "-af", "volume=14dB,alimiter=limit=1:level=false,volume=-6dB,asoftclip=type=hard:threshold=0.35,volume=6dB", "-c:a", "aac", "-b:a", "192k"))
     spoil("quiet", "sound.loudness", lambda d: ff(d, "-c:v", "copy", "-af", "volume=-9dB", "-c:a", "aac"))
-    spoil("frozen", "picture.frozen", lambda d: ff(d, "-vf", "trim=0:2,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=60", "-t", f"{tl['duration']:.2f}", "-c:a", "copy", "-preset", "ultrafast"))
-    spoil("black", "picture.black", lambda d: ff(d, "-vf", "drawbox=t=fill:color=black:enable='between(t,1,2)'", "-c:a", "copy", "-preset", "ultrafast"))
+    spoil("frozen", "picture.frozen", lambda d: ff(d, "-vf", "trim=0:2,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=60", "-t", f"{tl['duration']:.2f}", "-c:a", "copy", "-c:v", "libx264", "-preset", "ultrafast"))
+    spoil("black", "picture.black", lambda d: ff(d, "-vf", "drawbox=t=fill:color=black:enable='between(t,1,2)'", "-c:a", "copy", "-c:v", "libx264", "-preset", "ultrafast"))
     spoil("cut", "sound.cut", lambda d: ff(d, "-t", f"{tl['spoken'][-1]['t1'] - 0.4:.2f}", "-c", "copy"))
 
     def pale(d):

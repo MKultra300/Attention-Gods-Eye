@@ -186,7 +186,8 @@ class Scenes(unittest.TestCase):
 
             def hear(self, x, t0, lang):
                 return "en", [{"t0": t0 + 0.2, "t1": t0 + 0.9, "text": "Ugh."}]
-        with tempfile.TemporaryDirectory(prefix="attn-scenes-") as d, mock.patch.object(clip, "voices", lambda x, models: [(2.0, 8.0), (20.0, 26.5)]), mock.patch.object(clip, "Listener", Odd):
+        with tempfile.TemporaryDirectory(prefix="attn-scenes-") as d, mock.patch.object(clip, "voices", lambda x, models: [(2.0, 8.0), (20.0, 26.5)]), mock.patch.object(clip, "Listener", Odd), \
+                mock.patch("attn.parts.lacks", lambda *n, at=None: []):
             r = clip.find({"file": str(self.film(Path(d)))}, Path(d) / "out", Path(d))
             self.assertEqual((r["sentences"], r["spoken_s"], r["lang"]), ([], 0.0, ""))
             self.assertTrue(r["moments"])

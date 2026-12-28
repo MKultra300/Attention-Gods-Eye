@@ -226,7 +226,7 @@ class Life:
             self.icon()
             by = "through its icon"
         until(self.app.version, 60, "it answers again")
-        must(self.pid() != old, "The number of the supervisor is still the old one.")
+        until(lambda: self.pid() != old, 15, "another supervisor says that it is in charge")
         must(self.app.w("GET", f"file/{self.clip}/video.mp4") == (self.dir / "clip.mp4").read_bytes(), "The clip differs after the crash.")
         return f"Back {by} after {time.monotonic() - t:.1f} s, still signed in, the clip is unchanged."
 
@@ -285,6 +285,8 @@ def main() -> int:
         return 2
     c, t = computer(), time.time()
     print(json.dumps(c), flush=True)
+    if os.environ.get("GITHUB_ACTIONS"):
+        print(f"::notice title=Computer::{json.dumps(c)}", flush=True)
     try:
         if life.step(life.install) and life.step(life.owner):
             if life.step(life.parts) and life.step(life.make):
