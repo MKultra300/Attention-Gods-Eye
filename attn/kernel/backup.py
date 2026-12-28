@@ -279,7 +279,7 @@ class Backup:
         except (OSError, ValueError) as e:
             raise NeedsDecision(f"The backup folder {self.folder} cannot be read ({type(e).__name__}). Connect the disk or choose another folder.", "backup:unreachable") from None
         if card is None:
-            raise NeedsDecision("Backups are not set up yet. Choose a folder and enter your passphrase once to lock the copies.", "backup:unprotected")
+            raise NeedsDecision("Backups are not set up yet. Choose a folder and enter your password once to lock the copies.", "backup:unprotected")
         s = self.standing()
         if s:
             raise NeedsDecision(s["text"], "backup:" + s["code"])
@@ -404,7 +404,7 @@ def restore(folder: str | Path, home: str | Path, phrase: str | None = None, *, 
     if key is None:
         key = seal.unwrap(seen["card"]["wrap"], phrase or "", Authority(None, clock, kdf_n)._kdf)
         if key is None:
-            raise Denied("That passphrase does not open this backup.", "bad_passphrase")
+            raise Denied("That password does not open this backup.", "bad_passphrase")
     home.mkdir(parents=True, exist_ok=True)
     os.chmod(home, 0o700)
     skipped, last = [], None

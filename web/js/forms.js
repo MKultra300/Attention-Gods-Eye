@@ -23,7 +23,7 @@ export function dialog(title, body, { wide = false, onclose, label } = {}) {
   return d;
 }
 
-export function askPhrase(why = "This step needs your passphrase again.") {
+export function askPhrase(why = "This step needs your password again.") {
   return new Promise((done) => {
     let ok = false;
     const err = h("p.error", { role: "alert", hidden: true });
@@ -34,7 +34,7 @@ export function askPhrase(why = "This step needs your passphrase again.") {
         b.disabled = true;
         try { await stepUp($("input[name=phrase]", form).value); ok = true; d.close(); } catch (x) { err.textContent = x.message; err.hidden = false; $("input[name=phrase]", form).select(); } finally { b.disabled = false; }
       },
-    }, h("p", why), field({ name: "phrase", label: "Your passphrase", type: "passphrase", required: true }), err, h("div.actions", h("button.primary", { type: "submit" }, "Continue"), h("button", { type: "button", onclick: () => d.close() }, "Cancel")));
+    }, h("p", why), field({ name: "phrase", label: "Your password", type: "passphrase", required: true }), err, h("div.actions", h("button.primary", { type: "submit" }, "Continue"), h("button", { type: "button", onclick: () => d.close() }, "Cancel")));
     const d = dialog("Confirm that it is you", form, { onclose: () => done(ok) });
     $("input", form).focus();
   });
@@ -144,7 +144,7 @@ export async function act(name, args = {}, { title, done, fields: preset = {}, i
           touch("error", name);
         } finally { go.disabled = false; }
       },
-    }, f.text && h("p.lead", f.text), intro, ask(f.fields.filter((x) => !x.more)), f.fields.some((x) => x.more) && h("details.more", h("summary", "More choices"), h("div.form", ask(f.fields.filter((x) => x.more)))), needs() && field({ name: "__phrase", label: "Your passphrase", type: "passphrase", required: true, hint: "It is asked again for this kind of step." }), err,
+    }, f.text && h("p.lead", f.text), intro, ask(f.fields.filter((x) => !x.more)), f.fields.some((x) => x.more) && h("details.more", h("summary", "More choices"), h("div.form", ask(f.fields.filter((x) => x.more)))), needs() && field({ name: "__phrase", label: "Your password", type: "passphrase", required: true, hint: "It is asked again for this kind of step." }), err,
     h("div.actions", go, h("button", { type: "button", onclick: () => d.close() }, "Cancel")));
     depend(form, f.fields);
     const d = dialog(title || f.label, form, { wide: f.fields.length > 9, onclose: () => { if (out === null) touch("abandoned", name, performance.now() - t0); else done?.(out); finish(out); } });

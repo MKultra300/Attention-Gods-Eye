@@ -8,6 +8,13 @@ export function countries() {
   return world;
 }
 
+let lamps = null;
+/** The places with many people, as [longitude, latitude, size] one after the other. */
+export function cities() {
+  lamps ||= fetch("/vendor/cities.json").then((x) => x.json()).then((x) => x.cities).catch((e) => { lamps = null; throw e; });
+  return lamps;
+}
+
 /** Night as a soft shade: full where the Sun is 12 degrees or more below the horizon. `latAt` says which latitude stands at a height between 0 and 1. */
 export function shade(canvas, now, latAt, left) {
   const w = canvas.width, hgt = canvas.height, g = canvas.getContext("2d"), img = g.createImageData(w, hgt);

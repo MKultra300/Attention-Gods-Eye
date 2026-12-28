@@ -12,7 +12,8 @@ const scenes = require('./scenes');
     p.on('console', (m) => { if (m.type() === 'error') noise.push(`${m.text().slice(0, 300)} ${m.text().startsWith('Failed to load') ? m.location().url.replace(/^https?:\/\/[^/]+/, '') : ''}`.trim()); });
     p.on('pageerror', (e) => noise.push(`ERROR ${e.message}`));
     await p.goto(`http://127.0.0.1:${d.port}/`);
-    await p.fill('input[name=login]', login);
+    await p.waitForSelector('input[name=phrase]');
+    if (await p.locator('input[name=login]').count()) await p.fill('input[name=login]', login); // with one person the password alone is asked for
     await p.fill('input[name=phrase]', d.phrase);
     await p.click('button.primary');
     await p.waitForSelector('nav.side', { state: 'attached' });

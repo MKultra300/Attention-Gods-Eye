@@ -23,7 +23,7 @@ def _(q):
 def _trust_fields(q: Ask) -> list[dict]:
     p = Updates(q.core).view(q.ws, q.query["id"])["plan"]["publisher"]["id"] if q.query.get("id") else ""
     return [F("publisher", "Their short name", value=p, max=40, hint="It stands in every package they sign."), F("name", "Who is it?", max=60), F("key", "Their key", value="", max=100, hint="64 letters and digits. Ask them for it directly. A key that came with the package proves nothing."),
-            F("days", "How long do you trust them?", "choice", options=DAYS, value=365), PHRASE("Your passphrase signs this"), *([F("change", "", "hidden", value=q.query["id"])] if q.query.get("id") else [])]
+            F("days", "How long do you trust them?", "choice", options=DAYS, value=365), PHRASE("Your password signs this"), *([F("change", "", "hidden", value=q.query["id"])] if q.query.get("id") else [])]
 
 
 @act("update.trust", "Trust a publisher", "change.approve", _trust_fields, view="changes", words="key signature publisher allow maker", step_up=False,
@@ -44,7 +44,7 @@ def _known(q: Ask) -> list[dict]:
     return O([(x["id"], x["name"]) for x in p])
 
 
-@act("update.distrust", "Stop trusting a publisher", "change.approve", lambda q: [F("publisher", "Who?", "choice", options=_known(q), value=q.query.get("publisher", "")), PHRASE("Your passphrase signs this")], view="changes", danger=True, step_up=False,
+@act("update.distrust", "Stop trusting a publisher", "change.approve", lambda q: [F("publisher", "Who?", "choice", options=_known(q), value=q.query.get("publisher", "")), PHRASE("Your password signs this")], view="changes", danger=True, step_up=False,
      words="remove publisher key revoke", text="Waiting packages of theirs can no longer be installed. The version you use keeps running.")
 def _(q):
     return {**Updates(q.core).distrust(q.token, q.want("phrase", most=400), q.ws, q.want("publisher", most=40)), "said": "They are off your list."}
@@ -53,7 +53,7 @@ def _(q):
 def _standing_fields(q: Ask) -> list[dict]:
     s = Updates(q.core).allowed()
     return [F("publishers", "From whom?", "choices", options=_known(q), value=s["publishers"] if s else [], required=False, hint="Leave all of them out to end the permission."),
-            F("hours", "When?", "choice", options=HOURS, value="-".join(map(str, s["hours"])) if s else "3-5"), F("days", "For how long?", "choice", options=DAYS, value=90), PHRASE("Your passphrase signs this")]
+            F("hours", "When?", "choice", options=HOURS, value="-".join(map(str, s["hours"])) if s else "3-5"), F("days", "For how long?", "choice", options=DAYS, value=90), PHRASE("Your password signs this")]
 
 
 @act("update.standing", "Small patches on their own", "change.approve", _standing_fields, view="changes", words="automatic unattended night patch schedule", step_up=False,
@@ -78,7 +78,7 @@ def _approve_fields(q: Ask) -> list[dict]:
     lines = [f"Version {p['to']} of {p['publisher']['name'] or p['publisher']['id']}, package {v['package'][:16]}, on this computer, in place of version {p['from']}", f"Rehearsed: {sum(t['result'] == 'pass' for t in r.get('tests', []))} checks passed, {r.get('cases', {}).get('n', 0)} frozen cases compared",
              f"The app is away for about {p['downtime_s']} seconds. If it does not answer afterwards, version {p['from']} comes back by itself", "Waiting work, posts and every permission stay as they are"]
     return [F("sign", "You sign exactly this", "note", value=lines), F("when", "When?", "choice", options=O([("now", "Now"), ("later", "At a time I choose")]), value="now"), F("at", "The time, if later", "time", required=False),
-            *([F("one_way", f"I accept that version {p['from']} cannot read my data afterwards. Going back means the copy from just before, without what was done since.", "bool")] if u.one_way(v) else []), PHRASE("Your passphrase signs this")]
+            *([F("one_way", f"I accept that version {p['from']} cannot read my data afterwards. Going back means the copy from just before, without what was done since.", "bool")] if u.one_way(v) else []), PHRASE("Your password signs this")]
 
 
 @act("update.approve", "Install this version", "change.approve", _approve_fields, view="changes", ref=True, words="sign install activate schedule upgrade", step_up=False, text="The program outside the app checks both signatures and every file again before it switches.")
@@ -96,7 +96,7 @@ def _(q):
     return {**Updates(q.core).cancel(q.ws, q.want("id", most=60), q.actor), "said": "Called off. Your version stays."}
 
 
-@act("update.back", "Go back to the version before", "change.approve", lambda q: [PHRASE("Your passphrase signs this")], view="changes", ref=True, danger=True, words="roll back revert previous version undo", step_up=False,
+@act("update.back", "Go back to the version before", "change.approve", lambda q: [PHRASE("Your password signs this")], view="changes", ref=True, danger=True, words="roll back revert previous version undo", step_up=False,
      text="Your stories, posts and waiting work stay. The app is away for a few seconds.")
 def _(q):
     return {**Updates(q.core).back(q.token, q.want("phrase", most=400), q.ws, q.want("id", most=60)), "said": "Signed. The version before starts in a few seconds."}

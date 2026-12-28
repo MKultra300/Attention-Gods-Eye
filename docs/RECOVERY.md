@@ -5,7 +5,7 @@
 
 1. Put `/recovery` behind the address of the app. This page is a separate small program and works when the app does not.
 2. It says what runs and what does not. Choose **Start again**.
-3. If the trouble began after an update, choose **Go back to the version before**. Your stories, posts and waiting work stay. The passphrase is needed.
+3. If the trouble began after an update, choose **Go back to the version before**. Your stories, posts and waiting work stay. The password is needed.
 4. If an added feature causes it, choose **Start without added features**.
 
 ## Stop everything, even when the app is broken
@@ -23,7 +23,7 @@ The post is marked **Outcome unknown**. The app looks at the platform before it 
 ## This computer is lost or broken
 
 1. Install the app on another computer and open it.
-2. Choose **Bring back a backup**, the backup folder and its passphrase.
+2. Choose **Bring back a backup**, the backup folder and its password.
 3. Everything can be read again. Nothing is sent. Permissions are suspended and publishing is stopped.
 4. Open [Recovery](#/recovery) and do the steps shown there: ask the platforms what is really there, settle posts nobody knows, finish.
 5. Look at your own profiles for posts from the last minutes before the loss. The app cannot know about a post you made by hand after the last copy. Where one is up, say so on the page [Post](#/post) before you post the same film again.
@@ -33,9 +33,9 @@ The old computer notices that it was replaced and stays read-only.
 
 Never copy the data folder by hand while the app runs. A copy made that way can be damaged, and it would bring back permissions that were taken back.
 
-## The passphrase is lost
+## The password is lost
 
-Nobody can recover it, because it is stored nowhere. Another owner can remove your access and add you again. If you are the only owner, start a new installation. Your videos can still be read from the data folder.
+Nobody can look it up, because it is stored nowhere. If another person lost theirs, the owner removes them under [People](#/people) and adds them again. If you are the owner, start a new installation. Your finished videos can still be read from the data folder.
 
 ## Who does what
 

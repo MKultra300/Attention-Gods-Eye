@@ -1,13 +1,35 @@
 <!-- class: OPERATIONS · how to run the factory from the app. The Help page shows this file. -->
 # Operator guide
 
-## The four questions on Home
+## The first minute
 
-Home answers four things: what is rising, what ships next, what needs a decision, and how audience and costs are changing. Each answer has one button that leads to the work. If an answer says “unknown”, nothing was measured. It does not mean zero.
+1. Type your name, choose a password, press **Start**. Write the password down. Next time the app asks for the password alone.
+2. The app reads what people watch right now. After that it does so every hour, also when no window is open.
+3. Press **Re-clip this film**, or leave it alone: once a day the app cuts one free film by itself.
+4. When a clip is ready, it stands on Home. Watch it, press **Post** or **Skip**. The next one follows.
+
+## Home
+
+* **The next step** is one film with one button. It is always the thing worth doing now.
+* **The eye** shows the Earth as the Sun lights it at this moment, and what is watched most in each country. Press a label to see that country's list. **Map** opens the globe into a flat map.
+* **Four answers**: what is rising, what ships next, what needs a decision, how audience and costs are changing. If an answer says “unknown”, nothing was measured. It does not mean zero.
+* **The last line** says whether everything runs and where the backup is.
+
+Everything else stands in the menu under **More**.
+
+## Find something to clip
+
+Open [Viral](#/viral) and choose an hour, a day, a week or a month.
+
+* **Free to re-clip now** lists films that anyone may use. One press fetches the film, finds its best moments, and names the maker for you.
+* **Going viral** lists what people watch on the big platforms. These clips belong to somebody. **Use it** shows the fast ways that are allowed: ask the maker with a ready message, remix it in its own app, or bring the file if you may use it.
+* **Your own recordings** make the best clips. Drop a file anywhere on [Clips](#/clips).
+
+You can change a clip's first words, its beginning and end, the part of the picture and the cover on its page. Throwing a clip away can be undone.
 
 ## Post a clip
 
-1. Open [Post](#/post). The next finished clip waits there. Watch it.
+1. Open [Home](#/home) or [Post](#/post). The next finished clip waits there. Watch it.
 2. Press **Post on TikTok**. TikTok opens in a new tab. The film is in your Downloads and the text is copied: drop the film in, paste the text, press the last button there.
 3. Come back and press **Yes, next: Instagram**. So it goes through all networks you chose. The next clip follows by itself.
 
@@ -46,7 +68,7 @@ Start with **Only you** as the audience. A private post proves that the way work
 * **Pause a channel** stops one channel. **Stop all publishing** stops everything. Both work from every page.
 * A post that was already handed over is listed, because it may still appear. Posts that a platform would publish later by itself are cancelled, and the result is shown.
 * If this device has no connection, the page says **not confirmed** and tries again every second.
-* Only the owner can resume, with the passphrase.
+* Only the owner can resume, with the password.
 
 ## Money
 

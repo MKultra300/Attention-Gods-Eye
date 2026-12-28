@@ -63,7 +63,7 @@ class Authority:
     @staticmethod
     def _strong(phrase: str) -> None:
         if len(phrase) < MIN_PASSPHRASE or len(set(phrase)) < 5:
-            raise Invalid(f"Use a passphrase of at least {MIN_PASSPHRASE} varied characters.")
+            raise Invalid(f"Use at least {MIN_PASSPHRASE} characters, and not the same one again and again.", "short", field="phrase")
 
     def _owner_key(self, ws: str, phrase: str) -> tuple[Ed25519PrivateKey, str]:
         k = self.store.one("SELECT * FROM owner_key WHERE workspace_id=? AND retired_at IS NULL", ws)
@@ -71,7 +71,7 @@ class Authority:
             raise Denied("This workspace has no owner key.")
         sk = Ed25519PrivateKey.from_private_bytes(self._kdf(phrase, bytes.fromhex(k["salt"]), json.loads(k["kdf"])["n"]))
         if sk.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex() != k["public"]:
-            raise Denied("That is not the owner passphrase.", "bad_passphrase")
+            raise Denied("That is not the owner password.", "bad_passphrase")
         return sk, k["id"]
 
     def _counted(self, pid: str, phrase: str) -> None:
@@ -79,7 +79,7 @@ class Authority:
         try:
             self._verify_phrase(self.store.one("SELECT * FROM principal WHERE id=?", pid), phrase)
         except Denied as e:
-            raise e if e.code == "locked" else Denied("That is not the owner passphrase.", "bad_passphrase") from None
+            raise e if e.code == "locked" else Denied("That is not the owner password.", "bad_passphrase") from None
 
     def sign(self, token: str, phrase: str, ws: str, doc: dict) -> dict:
         """Owner signature over a document. Used for grants and for release and feature approvals."""
@@ -131,8 +131,10 @@ class Authority:
         pid, salt = new_id("pr"), os.urandom(16)
         if login is not None:
             login = login.strip().lower()
-            if not login or c.execute("SELECT 1 FROM principal WHERE login=?", (login,)).fetchone():
-                raise Conflict("That sign-in name is taken or empty.")
+            if not login:
+                raise Invalid("Type a name.", "missing", field="name")
+            if c.execute("SELECT 1 FROM principal WHERE login=?", (login,)).fetchone():
+                raise Conflict(f"Somebody already signs in as “{login}”. Give this person another sign-in name.", "taken", field="login")
         c.execute("INSERT INTO principal(id,kind,name,login,pw_salt,pw_hash,created_at) VALUES(?,?,?,?,?,?,?)",
                   (pid, kind, name.strip()[:80] or "Unnamed", login, salt if phrase else None,
                    self._kdf(phrase, salt) if phrase else None, self.clock.now()))
@@ -205,11 +207,25 @@ class Authority:
         return self.store.val("SELECT principal_id FROM membership WHERE workspace_id=? AND role='service'", ws)
 
     # sessions ----------------------------------------------------------------------------------------
-    def _verify_phrase(self, p, phrase: str) -> None:
-        now = self.clock.now()
+    def alone(self) -> bool:
+        """Only one person can sign in here. Then the password is enough."""
+        return self.store.val("SELECT count(*) FROM principal WHERE kind='human' AND disabled_at IS NULL") == 1
+
+    def _person(self, name: str):
+        """Who wants to sign in: the only person there is, the one with this sign-in name, or the only one with this name."""
+        people, name = self.store.all("SELECT * FROM principal WHERE kind='human' AND disabled_at IS NULL"), name.strip().lower()
+        if not name:
+            if len(people) != 1:
+                raise Invalid("Type your name too.", "missing", field="login")
+            return people[0]
+        same = [p for p in people if p["login"] == name] or [p for p in people if p["name"].lower() == name]
+        return same[0] if len(same) == 1 else None
+
+    def _verify_phrase(self, p, phrase: str, named: bool = False) -> None:
+        now, wrong = self.clock.now(), Denied("The name or the password is wrong." if named else "That is not the right password.", "bad_login")
         if p is None or p["pw_hash"] is None or p["disabled_at"]:
             self._kdf(phrase, b"\0" * 16)  # same cost whether or not the name exists
-            raise Denied("The name or passphrase is wrong.", "bad_login")
+            raise wrong
         if p["locked_until"] > now:
             raise Denied("Too many wrong tries. Wait five minutes.", "locked")
         if not hmac.compare_digest(self._kdf(phrase, p["pw_salt"]), p["pw_hash"]):
@@ -218,14 +234,14 @@ class Authority:
                 if fails >= MAX_FAILS:
                     c.execute("UPDATE principal SET fails=0,locked_until=? WHERE id=?", (now + LOCK_MS, p["id"]))
                     audit.append(c, now, None, p["id"], "login.locked", p["id"], {})
-            raise Denied("The name or passphrase is wrong.", "bad_login")
+            raise wrong
         if p["fails"]:
             with self.store.tx() as c:
                 c.execute("UPDATE principal SET fails=0 WHERE id=?", (p["id"],))
 
     def login(self, login: str, phrase: str, device: str) -> dict:
-        p = self.store.one("SELECT * FROM principal WHERE login=?", login.strip().lower())
-        self._verify_phrase(p, phrase)
+        p = self._person(login)
+        self._verify_phrase(p, phrase, bool(login.strip()))
         now, token, csrf = self.clock.now(), secrets.token_urlsafe(32), secrets.token_urlsafe(24)
         h = digest(token)
         with self.store.tx() as c:
@@ -287,7 +303,7 @@ class Authority:
         self._verify_phrase(p, old)
         self._strong(new)
         if new == old:
-            raise Invalid("The new passphrase is the same as the old one.")
+            raise Invalid("The new password is the same as the old one.")
         now, salt, signed, ended, first = self.clock.now(), os.urandom(16), 0, 0, self.release_key()
         owned = self.store.all("SELECT workspace_id FROM membership WHERE principal_id=? AND role='owner'", p["id"])
         keys = {}
@@ -308,7 +324,7 @@ class Authority:
                         c.execute("UPDATE grant_ SET signature=? WHERE id=?", (J(sig), g["id"]))
                         signed += 1
                     else:
-                        c.execute("UPDATE grant_ SET revoked_at=?,revoke_reason='passphrase changed' WHERE id=?", (now, g["id"]))
+                        c.execute("UPDATE grant_ SET revoked_at=?,revoke_reason='password changed' WHERE id=?", (now, g["id"]))
                         ended += 1
             if first["workspace"] in keys:
                 a, b = self._software(c, first["public"], keys[first["workspace"]][2] if keep_grants else None)
@@ -354,7 +370,7 @@ class Authority:
         if perm not in ROLES[role]:
             raise Denied(f"Your role ({role}) cannot do this.", "role")
         if (perm in STEP_UP if step_up is None else step_up) and not s["stepped_up"]:
-            raise Denied("Enter your passphrase again to do this.", "step_up")
+            raise Denied("Enter your password again to do this.", "step_up")
         return {**s, "role": role}
 
     # grants ----------------------------------------------------------------------------------------------

@@ -1,6 +1,8 @@
 """The browser part, read as text: nothing outside our own files, no way for text to become code, no leftovers."""
 from __future__ import annotations
 
+import ast
+import json
 import re
 import unittest
 from pathlib import Path
@@ -38,6 +40,29 @@ class Web(unittest.TestCase):
             for u in re.findall(r"""(?:src|href|from|import|url)\s*[=(]?\s*["'(]?(https?://[^"')\s]+)""", f.read_text("utf-8")):
                 self.fail(f"{f.name} loads {u}")
         self.assertNotRegex((WEB / "index.html").read_text("utf-8"), r"<style|style=|<script(?![^>]*src=)|onclick")
+
+    def test_a_password_is_called_a_password(self):
+        """One word that everybody knows, on every page and in every message. In the code it may keep its longer name."""
+        root, odd = WEB.parent, []
+        for f in sorted((WEB / "js").rglob("*.js")):
+            odd += [f"{f.name}: {m.group(0)}" for m in re.finditer(r"""(?:.{0,20} |"P)passphrases?\b.{0,20}|"Passphrase".{0,20}""", f.read_text())]
+        for f in sorted([*(root / "attn").rglob("*.py"), *(root / "gateway").rglob("*.py")]):
+            tree = ast.parse(f.read_text())
+            notes = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr)}
+            odd += [f"{f.name}:{n.lineno}: {n.value[:80]}" for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in notes and " " in n.value.strip() and re.search(r"passphrase", n.value, re.I) and f.name not in ("quarantine.py", "cases.py", "__main__.py")]
+        self.assertEqual(odd, [])
+
+    def test_the_maps_say_where_they_come_from(self):
+        """The picture of the Earth is made from two public files. Each names its source, and nothing in them lies outside the Earth."""
+        land, lamps = (json.loads((WEB / "vendor" / n).read_text("utf-8")) for n in ("countries-110m.json", "cities.json"))
+        self.assertIn("Natural Earth", land["attribution"] + land["via"])
+        self.assertIn("Natural Earth", lamps["source"])
+        self.assertIn("public domain", lamps["source"])
+        c = lamps["cities"]
+        self.assertEqual((len(c) % 3, len(c) // 3 > 3000), (0, True))
+        self.assertTrue(all(-180 <= c[i] <= 180 and -60 <= c[i + 1] <= 80 and c[i + 2] in (1, 2, 3, 4) for i in range(0, len(c), 3)))
+        big = {(round(c[i]), round(c[i + 1])) for i in range(0, len(c), 3) if c[i + 2] == 4}
+        self.assertLessEqual({(127, 38), (140, 36)}, big, "Seoul and Tokyo shine brightest")
 
     def test_every_page_of_the_menu_exists(self):
         shell = (WEB / "js/shell.js").read_text("utf-8")

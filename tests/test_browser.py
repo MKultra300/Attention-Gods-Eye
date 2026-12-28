@@ -15,6 +15,8 @@ from unittest import mock
 from urllib.parse import unquote_plus
 
 from attn import alerts, brand, clips, flow, work
+from attn.core import Core
+from attn.server.http import App
 from attn.change import rehearse
 from attn.change.updates import ROOT, Updates
 from attn.data import records, rights
@@ -694,6 +696,16 @@ class Home(Films):
 class HomeWorld(Lists):
     FETCH = 1.0
 
+    def test_the_globe_opens_into_the_map(self):
+        out = self.see("home_unroll")
+        self.assertEqual(out["kept"], ["same", "flat", "Map"], "one picture that opens, never a second one")
+        self.assertGreater(out["k"], 2, "pixels for one degree")
+        self.assertEqual([x for x in out["off"] if abs(x) > 1.5], [], "every place stands where a flat map puts it")
+        self.assertEqual((out["still"], out["back"]), (True, ["globe", "same", True]), "nothing moves by itself afterwards")
+        self.assertEqual(out["quick"][0], "flat")
+        self.assertNotIn("0", out["quick"][1], "less motion means none")
+        self.assertEqual(out["plain"], ["flat", 0, 1], "without 3D the switch is not offered")
+
     def test_the_first_clips_by_one_press(self):
         out = self.see("home_first")
         self.assertEqual((out["head"], out["primary"]), ("Make your first clips", ["Re-clip this film"]))
@@ -745,6 +757,30 @@ class Meanwhile(Seen):
     def test_a_change_during_a_read_is_not_lost(self):
         out = self.see("meanwhile")
         self.assertEqual((out["during"], out["after"]), (1, 2), "one more read for any number of changes, and never none")
+
+
+@unittest.skipIf(NONE, NONE)
+class Begin(unittest.TestCase):
+    """An empty computer. Two fields, one button, and the app is there."""
+
+    def test_the_first_minute(self):
+        home = Path(tempfile.mkdtemp(prefix="attn-test-"))
+        self.addCleanup(shutil.rmtree, home, True)
+        core, self.ws = Core(home, kdf_n=2 ** 10), ""
+        self.addCleanup(core.close)
+        app = App(core, 0, 8728)
+        self.port = app.server_address[1]
+        threading.Thread(target=app.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+        self.addCleanup(app.server_close)
+        self.addCleanup(app.shutdown)
+        out = Seen.see(self, "begin")
+        self.assertEqual(out["found"], [])
+        self.assertEqual(out["first"], ["name", "phrase"], "two things to fill in, and nothing else")
+        self.assertIn("12 characters", out["short"][0])
+        self.assertEqual(out["short"][1:], ["phrase", "Mai"], "the cursor stands where something is wrong, and nothing typed is lost")
+        self.assertEqual((out["s"], out["title"]), (["Mai", "Mai’s desk", "Asia/Seoul"], f"Home | {brand.NAME}"))
+        self.assertEqual((out["again"], out["wrong"]), ([["phrase"], "phrase"], "That is not the right password."))
+        self.assertEqual(out["ever"], ["phrase"])
 
 
 class Opening(Seen):
@@ -833,6 +869,12 @@ class Labels(Seen, delivery.Platform):
         out = self.see("labels")
         self.assertGreater(min(out["seen"].values()), 2)
         self.assertFalse(out["bad"], "\n" + "\n".join(out["bad"][:40]) + f"\n{len(out['bad'])} in all")
+
+    def test_no_label_is_seen_before_it_has_its_place(self):
+        self.languages("en")
+        self.make("storm", "en")
+        out = self.see("labels_early")
+        self.assertEqual((out["early"], out["flat"]), ([0, 0, 0], "true"), "before the first picture, afterwards, and while the page is drawn again")
 
 
 class TourDark(Tour):

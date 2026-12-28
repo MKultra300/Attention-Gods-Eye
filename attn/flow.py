@@ -472,7 +472,7 @@ class Flow:
         return {"jobs": {**t, "start": [{"story": s["id"], "kind": s["kind"], "title": s["title"], "lang": x} for s, langs in stories.pending(self.core, c, ws, new) for x in langs if not any(q["kind"] == s["kind"] and q["lang"] == x for q in t["back"])]},
                 "accounts": [{"id": i, "label": acc[i]["label"], "before": _of(old, i), "after": _of(new, i)} for i in sorted(new["dests"]) if i in acc and any(a.get(k) != b.get(k) for k in {*a, *b} if i in k.split("/"))],
                 "spend": {"editions_a_day": [most(old), most(new)], "minutes_each": round(statistics.median(ms) / MINUTE, 1) if ms else None, "paid_micro": [round(paid * most(old)), round(paid * most(new))]},
-                "authority": {"missing": missing, "wider": [x["text"] for x in diff if x["wider"]], "needs": "The owner signs in with the passphrase. A workflow gives no permission to post; only a signed authorization does."}}
+                "authority": {"missing": missing, "wider": [x["text"] for x in diff if x["wider"]], "needs": "The owner signs in with the password. A workflow gives no permission to post; only a signed authorization does."}}
 
     def replay(self, ws: str, r: dict, days: int) -> dict:
         """What these rules would have done in the last days, from the stored history of the stories. Nothing is made, sent or written."""

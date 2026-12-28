@@ -360,7 +360,7 @@ def _grant_fields(q):
             F("action", "What is allowed?", "choice", value="publish", options=O((("publish", "Publish"), ("withdraw", "Take posts down"), ("approve", "Approve clean editions by itself (Autopilot)")))),
             F("principal", "Who may do it?", "choice", value=q.actor, options=O([(k, "The app by itself (Autopilot)" if k == svc else v) for k, v in who.items() if k not in ("system", "worker")])),
             F("visibility", "Most visible post", "choices", options=O(VIS.items()), value=["private"]), F("languages", "Languages", "choices", options=LANG(), value=["en"]), F("per_day", "Most a day", "number", min=1, max=50, value=1), F("total", "Most altogether", "number", min=1, max=1000, value=1),
-            F("days", "Ends after how many days?", "number", min=1, max=MAX_GRANT_DAYS, value=1), F("phrase", "Your passphrase signs this", "passphrase")]
+            F("days", "Ends after how many days?", "number", min=1, max=MAX_GRANT_DAYS, value=1), F("phrase", "Your password signs this", "passphrase")]
 
 
 @act("grant.issue", "Authorize", "grant.issue", _grant_fields, view="authority", words="allow permission sign authority publish first trial", text="You sign one narrow permission. It ends by itself and you can take it back at any time.")
@@ -516,9 +516,9 @@ def _(q):
     return {"ok": True}
 
 
-@act("member.add", "Invite a person", "member.write", lambda q: [F("name", "Name", max=80), F("login", "Sign-in name", max=40), F("phrase", "First passphrase (tell them in person)", "passphrase"), F("role", "Role", "choice", value="reviewer", options=O([(k, v) for k, v in ROLE_NAMES.items() if k not in ("owner", "service")])), F("langs", "Languages they read like a native", "choices", options=LANG(), value=[], required=False)], view="people", words="user reviewer operator team account")
+@act("member.add", "Invite a person", "member.write", lambda q: [F("name", "Name", max=80), F("phrase", "First password (tell them in person)", "passphrase"), F("role", "Role", "choice", value="reviewer", options=O([(k, v) for k, v in ROLE_NAMES.items() if k not in ("owner", "service")])), F("langs", "Languages they read like a native", "choices", options=LANG(), value=[], required=False), F("login", "Sign-in name, if it should differ from the name", max=40, required=False, more=True)], view="people", words="user reviewer operator team account")
 def _(q):
-    return {"person": q.core.auth.add_member(q.token, q.ws, q.want("name", most=80), q.want("login", most=40), q.want("phrase"), q.want("role"), q.want("langs", list, default=[]))}
+    return {"person": q.core.auth.add_member(q.token, q.ws, q.want("name", most=80), q.want("login", most=40, default=q.want("name", most=80)[:40]), q.want("phrase"), q.want("role"), q.want("langs", list, default=[]))}
 
 
 @act("member.langs", "Languages I can judge", "review.write", lambda q: [F("langs", "I read and hear these like a native or trained reader", "choices", options=LANG(), value=json.loads(q.core.store.val("SELECT langs FROM membership WHERE workspace_id=? AND principal_id=?", q.ws, q.actor) or "[]"), required=False)], view="people", words="reviewer competent language native", text="Only choose languages you would sign your name under.")
@@ -543,7 +543,7 @@ def _(q):
     return {"closed": q.core.auth.revoke_member_sessions(q.token, q.ws, q.want("id"))}
 
 
-@act("workspace.add", "Add a workspace", "member.write", lambda q: [F("name", "Name", max=80), F("tz", "Time zone", value="UTC"), F("practice", "For practice only: it can never connect a real channel", "bool", required=False), F("phrase", "Your passphrase", "passphrase")], view="people", words="second brand channel team practice")
+@act("workspace.add", "Add a workspace", "member.write", lambda q: [F("name", "Name", max=80), F("tz", "Time zone", value="UTC"), F("practice", "For practice only: it can never connect a real channel", "bool", required=False), F("phrase", "Your password", "passphrase")], view="people", words="second brand channel team practice")
 def _(q):
     ws = q.core.auth.add_workspace(q.token, q.ws, q.want("phrase"), q.want("name", most=80), q.want("tz"), practice=q.want("practice", bool, default=False))
     install.workspace(q.core, ws)
@@ -579,7 +579,7 @@ def _(q):
     return tx(q, go)
 
 
-@act("backup.protect", "Choose a backup folder", "backup", lambda q: [F("folder", "Folder, best on another disk", value=str(q.core.backup.folder), max=400), F("phrase", "Your passphrase locks the copies", "passphrase")], view="recovery", words="copy save disk usb protect", text="Everything is locked before it leaves this disk. Without your passphrase nobody can open it, and nobody can recover it for you.", step_up=True)
+@act("backup.protect", "Choose a backup folder", "backup", lambda q: [F("folder", "Folder, best on another disk", value=str(q.core.backup.folder), max=400), F("phrase", "Your password locks the copies", "passphrase")], view="recovery", words="copy save disk usb protect", text="Everything is locked before it leaves this disk. Without your password nobody can open it, and nobody can recover it for you.", step_up=True)
 def _(q):
     p = Path(q.want("folder", most=400)).expanduser()
     if not p.is_absolute():
@@ -693,7 +693,7 @@ def do(a: Act) -> Callable:
 
 # before a workspace is known ---------------------------------------------------------------------------------------------------------------------------------
 def login(q: Ask) -> dict:
-    s = q.core.auth.login(q.want("login", most=40), q.want("phrase", most=400), q.device)
+    s = q.core.auth.login(q.want("login", most=80, default=""), q.want("phrase", most=400), q.device)
     return {"_cookie": s["token"], "csrf": s["csrf"]}
 
 
@@ -708,26 +708,26 @@ def step_up(q: Ask) -> dict:
 
 def setup(q: Ask) -> dict:
     """The first start on an empty computer. Works exactly once."""
-    core, phrase = q.core, q.want("phrase", most=400)
+    core, name, phrase = q.core, q.want("name", most=80).strip(), q.want("phrase", most=400)
     if core.store.val("SELECT 1 FROM workspace LIMIT 1") is not None:
         raise Conflict("This installation already has an owner. Sign in instead.", "already")
-    if phrase != q.want("again", most=400):
-        raise Invalid("The two passphrases differ.")
-    ws, _ = core.auth.setup_owner(q.want("workspace", most=80), q.want("tz", most=60), q.want("name", most=80), q.want("login", most=40, default="owner"), phrase)
+    if q.want("again", most=400, default=phrase) != phrase:
+        raise Invalid("The two passwords differ.", "differ", field="again")
+    ws, _ = core.auth.setup_owner(q.want("workspace", most=80, default=f"{name}’s desk"), q.want("tz", most=60, default="UTC"), name, q.want("login", most=40, default=name[:40]), phrase)
     install.workspace(core, ws)
     core.hand_over()
     try:
         core.backup.protect(phrase, None, "setup")
     except (AttnError, OSError):
         pass  # the page about backups says what is missing
-    s = core.auth.login(q.want("login", most=40, default="owner"), phrase, q.device)
+    s = core.auth.login("", phrase, q.device)
     return {"_cookie": s["token"], "csrf": s["csrf"], "workspace": ws}
 
 
 def passphrase(q: Ask) -> dict:
     new = q.want("new", most=400)
     if new != q.want("again", most=400):
-        raise Invalid("The two new passphrases differ.")
+        raise Invalid("The two new passwords differ.")
     r = q.core.auth.change_phrase(q.token, q.want("old", most=400), new, keep_grants=q.want("keep", bool, default=True))
     q.core.hand_over()
     if any(x["role"] == "owner" for x in q.core.store.all("SELECT role FROM membership WHERE principal_id=?", q.actor)) and q.core.backup.status()["protected"]:

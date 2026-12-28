@@ -44,7 +44,7 @@ class Ask:
         v = self.body.get(name, None)
         if v is None or v == "":
             if default is ...:
-                raise Invalid(f"Fill in “{name.replace('_', ' ')}”.", "missing", field=name)
+                raise Invalid(f"Fill in “{'password' if name == 'phrase' else name.replace('_', ' ')}”.", "missing", field=name)
             return default
         if kind is int and isinstance(v, str) and re.fullmatch(r"-?\d{1,18}", v.strip()):
             v = int(v)

@@ -79,10 +79,10 @@ const pin = (m, more) => h("a.pin.hot", { key: m.id, href: `#/viral?lang=${m.id}
 
 function eye(ctx) {
   const at = store.state.viral?.at, turn = (l, i, x) => h("button.ghost", { type: "button", key: l, "aria-label": l, title: l, onclick: () => earth.stage?.turn(x, 0) }, icon(i, 20));
-  const view = (label, yes) => h("button", { type: "button", key: label, "aria-pressed": String(flat === yes), onclick: () => { if (flat === yes) return; flat = yes; localStorage.setItem("attn:flat", yes ? "1" : "0"); earth.close(); document.getElementById("stage").replaceChildren(); ctx.redraw(); } }, label);
+  const view = (label, yes) => h("button", { type: "button", key: label, "aria-pressed": String(flat === yes), onclick: () => { flat = yes; localStorage.setItem("attn:flat", yes ? "1" : "0"); ctx.redraw(); } }, label);
   return h("section.eye", { key: "eye", "aria-labelledby": "watched", class: fresh ? "opening" : "" },
     h("div.eyebar", { key: "bar" }, h("div", h("h2#watched", "Most watched today"), h("p.sub", store.history ? "Numbers of other people’s pages are not kept." : at ? `Read ${ago(at, store.now())}` : "The lists are being read")),
-      h("div.zoom", { role: "group", "aria-label": "The Earth" }, turn("Turn left", "left", -25), turn("Turn right", "right", 25), h("div.tabs", view("Globe", false), view("Map", true)))),
+      h("div.zoom", { role: "group", "aria-label": "The Earth" }, turn("Turn left", "left", -25), turn("Turn right", "right", 25), !earth.plain && h("div.tabs", view("Globe", false), view("Map", true)))),
     h("div.stage", { key: "stage", id: "stage", keep: "stage" }));
 }
 
@@ -96,7 +96,8 @@ export default {
   },
   drawn(ctx) {
     drawn();
-    earth.at(document.getElementById("stage"), { pin, pick: () => {}, lost: () => { flat = true; earth.close(); ctx.redraw(); } }, flat).then((made) => made && ctx.redraw());
+    const root = document.getElementById("stage");
+    earth.at(root, { pin, pick: () => {}, top: () => (earth.plain || root.classList.contains("list") ? 0 : 52), lost: () => ctx.redraw() }, flat).then((made) => made && ctx.redraw());
     earth.stage?.update(picture());
   },
 };

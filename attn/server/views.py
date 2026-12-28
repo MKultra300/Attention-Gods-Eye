@@ -34,7 +34,7 @@ def names(core, ws: str) -> dict[str, str]:
 # before signing in ---------------------------------------------------------------------------------
 def session(q: Ask) -> dict:
     core, out = q.core, {"version": VERSION, "now": q.core.clock.now(), "setup": False, "signed_in": False, "mode": backup.mode(q.core.store.c)}
-    out["setup"] = core.store.val("SELECT 1 FROM workspace LIMIT 1") is None
+    out["setup"], out["one"] = core.store.val("SELECT 1 FROM workspace LIMIT 1") is None, core.auth.alone()
     s = core.auth.session(q.token)
     if s:
         ws = _rows(q, "SELECT w.id,w.name,w.tz,w.practice,m.role,m.langs FROM membership m JOIN workspace w ON w.id=m.workspace_id WHERE m.principal_id=? ORDER BY w.practice,w.created_at", s["principal_id"])

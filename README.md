@@ -44,7 +44,7 @@ python3 -m venv .venv-media && .venv-media/bin/pip install --require-hashes -r p
 .venv/bin/python -m gateway --open
 ```
 
-The browser opens `http://127.0.0.1:8728`. Choose a name and a passphrase; the app gathers its first lists by itself. Speech and listening need two free models beside the program, in the folder `models`; without them the lists work and films wait. They come from the [sherpa-onnx releases](https://github.com/k2-fsa/sherpa-onnx/releases): `sherpa-onnx-whisper-turbo` and `sherpa-onnx-supertonic-3-tts-int8-2026-05-11`, and `silero_vad.onnx` in `models/silero`.
+The browser opens `http://127.0.0.1:8728`. Type your name and choose a password; the app gathers its first lists by itself. Speech and listening need two free models beside the program, in the folder `models`; without them the lists work and films wait. They come from the [sherpa-onnx releases](https://github.com/k2-fsa/sherpa-onnx/releases): `sherpa-onnx-whisper-turbo` and `sherpa-onnx-supertonic-3-tts-int8-2026-05-11`, and `silero_vad.onnx` in `models/silero`.
 
 ## Find your way
 

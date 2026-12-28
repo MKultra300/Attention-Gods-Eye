@@ -272,7 +272,7 @@ def _approve_fields(q: Ask) -> list[dict]:
     return [F("sign", "You sign exactly this", "note", value=[f"{d.get('title', '')} {d.get('version', '')}, package {(v['package'] or '')[:16]}", "It may: " + ("; ".join(PERMISSIONS[p] for p in d.get("permissions", [])) or "nothing beyond its own page"),
                                                              f"Checks: {n('pass')} passed, {n('note')} for you to look at", "Only in this workspace, for one year. A changed file ends it."]),
             F("to", "Who gets it?", "choice", options=O([("some", "Some people first"), ("all", "Everyone in this workspace")]), value="some"),
-            F("people", "Some people", "choices", options=O([(p["id"], p["name"]) for p in people]), value=json.loads(now["scope"])["people"] if now else [q.actor], required=False), F("phrase", "Your passphrase signs this", "passphrase")]
+            F("people", "Some people", "choices", options=O([(p["id"], p["name"]) for p in people]), value=json.loads(now["scope"])["people"] if now else [q.actor], required=False), F("phrase", "Your password signs this", "passphrase")]
 
 
 @act("change.approve", "Approve and open it", "change.approve", _approve_fields, view="changes", ref=True, words="sign allow install roll out release", text="Your signature covers this package, these permissions and these people. Any change needs a new one.")

@@ -4,7 +4,7 @@ import { Line, get, read, touch } from "./net.js";
 import { store } from "./store.js";
 import { toast } from "./forms.js";
 import { PAGES, frame } from "./shell.js";
-import { door } from "./start.js";
+import { cursor, door } from "./start.js";
 import { theme } from "./pages/settings.js";
 import { NAME } from "./brand.js";
 import { dropping, pasting } from "./film.js";
@@ -120,7 +120,7 @@ function draw() {
   queued = true;
   requestAnimationFrame(() => {
     queued = false;
-    if (!store.session?.signed_in) { document.title = NAME; fill(app, door(start)); return; }
+    if (!store.session?.signed_in) { document.title = NAME; fill(app, door(start)); cursor(); return; }
     if (!ctx) return;
     const body = ctx.error && !ctx.data ? h("div.empty", h("h1", "This page could not be loaded"), h("p", ctx.error.message), h("div.actions", h("button", { type: "button", onclick: () => reload() }, "Try again")))
       : page && store.state ? page.view(ctx) : h("p.wait", { role: "status" }, "Reading…");

@@ -35,11 +35,11 @@ class Vault:
         self.master_file, self.path = self.dir / "master.key", self.dir / "keys.db"
         if not self.master_file.exists():
             if self.path.exists():
-                raise KeyDestroyed("The vault's master key is missing. Restore it with the owner passphrase.")
+                raise KeyDestroyed("The vault's master key is missing. Restore it with the owner password.")
             save(self.master_file, os.urandom(32), 0o600)
         self._master = self.master_file.read_bytes()
         if len(self._master) != 32:
-            raise KeyDestroyed("The vault's master key is damaged. Restore it with the owner passphrase.")
+            raise KeyDestroyed("The vault's master key is damaged. Restore it with the owner password.")
         self._lock = threading.RLock()
         with self._db() as c:
             c.executescript(_DDL)

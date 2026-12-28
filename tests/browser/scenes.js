@@ -8,7 +8,17 @@ const judge = async (p) => {
   const r = await p.evaluate(async () => {
     const t = document.querySelector('#main').innerText, wide = [...document.querySelectorAll('#main *')].filter((x) => x.getBoundingClientRect().right > innerWidth + 1 && !x.closest('.scroll, .diff, .ways, svg, .toasts')).slice(0, 3).map((x) => `${x.nodeName}.${x.className?.baseVal ?? x.className}`);
     const a = await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] });
-    return { h1: document.querySelectorAll('h1').length, odd: t.match(/.{0,40}(undefined|NaN|\[object|Invalid Date|\bnull\b).{0,20}/g), over: document.documentElement.scrollWidth - innerWidth, wide,
+    // text that runs out of the box that it stands in, over whatever stands next to it
+    const boxes = 'button, a.btn, .tile, .node, .pin, td, th, .sidepanel, .notice, dialog, .toast', out = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walk.nextNode());) {
+      const box = n.data.trim() && n.parentElement.closest(boxes);
+      if (!box || n.parentElement.closest('.sr, svg, select, .scroll pre') || !n.parentElement.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+      let cut = false; for (let e = n.parentElement; e && !cut; e = e.parentElement) { cut = getComputedStyle(e).overflowX !== 'visible'; if (e === box) break; }
+      if (cut) continue;
+      const r = document.createRange(), b = box.getBoundingClientRect(); r.selectNodeContents(n);
+      if ([...r.getClientRects()].some((x) => x.width && (x.right > b.right + 1 || x.left < b.left - 1))) out.push(`"${n.data.trim().slice(0, 40)}" in ${box.nodeName.toLowerCase()}.${[...box.classList].join('.')}`);
+    }
+    return { out: [...new Set(out)], h1: document.querySelectorAll('h1').length, odd: t.match(/.{0,40}(undefined|NaN|\[object|Invalid Date|\bnull\b).{0,20}/g), over: document.documentElement.scrollWidth - innerWidth, wide,
       axe: a.violations.map((v) => `${v.id}: ${v.nodes.length}x ${v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')} ${(n.any[0] || n.all[0] || n.none[0])?.message || ''}`).join(' | ')}`.slice(0, 700)) };
   });
   if (r.h1 !== 1) say.push(`${r.h1} main headings`);
@@ -16,6 +26,7 @@ const judge = async (p) => {
   const lost = await p.evaluate(async () => { const { PAGES } = await import('/js/shell.js'); return [...new Set([...document.querySelectorAll('#app a[href^="#"]')].map((a) => a.getAttribute('href')).filter((x) => !PAGES[x.replace(/^#\/?/, '').split(/[/?]/)[0]]))]; });
   if (lost.length) say.push(`links that lead nowhere: ${lost.join(', ')}`);
   if (r.over > 0) say.push(`${r.over} px too wide: ${r.wide.join(', ')}`);
+  if (r.out.length) say.push(`text runs out of its box: ${r.out.slice(0, 6).join(' / ')}${r.out.length > 6 ? ` and ${r.out.length - 6} more` : ''}`);
   r.axe.forEach((x) => say.push(x));
   return say;
 };
@@ -195,6 +206,7 @@ module.exports = {
     await main.locator('button', { hasText: 'Add a language' }).focus(); await p.keyboard.press('Enter');
     await p.locator('dialog label', { hasText: 'Korean' }).click(); await p.locator('dialog button[type=submit]').click();
     await step('lang.ko').waitFor();
+    await main.locator('[data-role="problems"] li').nth(1).waitFor(); // the server says what is still missing
     const open2 = await main.locator('[data-role="problems"] li').allTextContents();
     await shot(p, 'flow-unfinished');
     await p.locator('.sidepanel input[name="from.storm"]').focus(); await p.keyboard.press('Space'); await way('storm', 'ko').waitFor({ state: 'attached' });
@@ -500,6 +512,41 @@ module.exports = {
     }
     return { ...out, wrong, seen };
   },
+  // the globe opens into the flat map and closes again: one picture, never two
+  async home_unroll({ open, must, shot }) {
+    const PLACE = { en: [38.9, -77.04], ko: [37.57, 126.98], ja: [35.68, 139.69] }, out = {}, stage = '#stage[data-kind]';
+    const dots = (p) => p.evaluate(() => [...document.querySelector('.leads .dots').getAttribute('d').matchAll(/M(-?[\d.]+) (-?[\d.]+)a/g)].map((m) => [Number(m[1]) + 4, Number(m[2])]));
+    const still = async (p) => { const c = p.locator('#stage canvas'), a = await c.screenshot(); await p.waitForTimeout(250); return a.equals(await c.screenshot()); };
+    const shown = (p, yes) => p.waitForFunction((x) => getComputedStyle(document.querySelector('#stage .pins')).opacity === (x ? '1' : '0'), yes);
+    const p = await open({ width: 1440, height: 900, reducedMotion: 'no-preference' });
+    await p.waitForSelector(stage); await p.waitForFunction(() => document.querySelectorAll('.pin.hot').length === 3); await p.waitForTimeout(1100);
+    await p.evaluate(() => { document.querySelector('#stage canvas').dataset.mark = 'same'; });
+    await p.click('button:text-is("Map")');
+    await shown(p, false); await p.waitForTimeout(260); await shot(p, 'unroll-half');
+    await shown(p, true); await p.waitForTimeout(400);
+    const at = await dots(p), order = Object.entries(PLACE).sort((a, b) => a[1][1] - b[1][1]);
+    out.kept = await p.evaluate(() => [document.querySelector('#stage canvas').dataset.mark, document.querySelector('#stage').dataset.kind, document.querySelector('.eyebar button[aria-pressed=true]').textContent]);
+    // every place stands where a flat map puts it: one number of pixels for one degree, to the side and upwards
+    const [t, s, w] = await p.evaluate(() => { const ls = [...document.querySelectorAll('.pin.hot')].map((x) => x.href.slice(-2)); return ['ja', 'ko', 'en'].map((l) => ls.indexOf(l)); }), side = at[t][0] > at[w][0] ? 216.73 : -143.27, k = (at[t][0] - at[w][0]) / side;
+    out.k = k; out.off = [at[s][0] - (at[t][0] - 12.71 * k), at[s][1] - (at[t][1] - 1.89 * k), at[w][1] - (at[t][1] - 3.22 * k)].map((x) => Math.round(x * 10) / 10);
+    out.still = await still(p); await shot(p, 'unroll-map');
+    await p.click('button:text-is("Globe")');
+    await shown(p, false); await shown(p, true); await p.waitForTimeout(400);
+    out.back = [await p.locator('#stage').getAttribute('data-kind'), await p.evaluate(() => document.querySelector('#stage canvas').dataset.mark), await still(p)];
+    // who asks for less motion gets the other picture at once
+    const q = await open({ width: 1280, height: 800 });
+    await q.waitForFunction(() => document.querySelectorAll('.pin.hot').length === 3); await q.waitForTimeout(300);
+    out.quick = await q.evaluate(async () => { const seen = new Set(), pins = document.querySelector('#stage .pins'); [...document.querySelectorAll('.eyebar button')].find((x) => x.textContent === 'Map').click(); for (let i = 0; i < 12; i++) { await new Promise(requestAnimationFrame); seen.add(getComputedStyle(pins).opacity); } return [document.querySelector('#stage').dataset.kind, [...seen]]; });
+    // a computer that cannot draw the globe shows the flat map, and offers nothing that it cannot do
+    const r = await open({ width: 1280, height: 800 });
+    await r.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...a) { return kind === 'webgl2' ? null : g.call(this, kind, ...a); }; });
+    await r.evaluate(() => localStorage.setItem('attn:flat', '0')); await r.reload();
+    await r.waitForFunction(() => document.querySelectorAll('.pin.hot').length === 3);
+    out.plain = [await r.locator('#stage').getAttribute('data-kind'), await r.locator('.eyebar button:text-is("Globe")').count(), await r.locator('.eyebar button[aria-label="Turn left"]').count()];
+    await shot(r, 'unroll-plain');
+    return out;
+  },
+
   // five things in the menu, everything else behind one word
   async menu_five({ open, go, shot }) {
     const p = await open(), side = p.locator('nav.side'), more = side.getByRole('button', { name: /^More/ });
@@ -895,6 +942,50 @@ module.exports = {
   },
 
   // a page says that it is still reading, and which page it is, so nobody has to guess (a screen reader least of all)
+  // the very first minute on an empty computer: a name, a password, and the app is there; the next day the password alone
+  async begin({ d, browser, shot, must }) {
+    const url = `http://127.0.0.1:${d.port}/`, found = [], KEY = 'four quiet green rivers';
+    const at = async (o) => { const c = await browser.newContext({ reducedMotion: 'reduce', timezoneId: 'Asia/Seoul', ...o }), p = await c.newPage(); p.setDefaultTimeout(8000); await p.goto(url); await p.waitForSelector('input[name=phrase]'); await p.evaluate(AXE); return p; };
+    const plain = async (p) => (await p.evaluate(async () => { const a = await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] }); return [...a.violations.map((v) => `${v.id}: ${v.nodes[0].target.join(' ')}`), ...(document.documentElement.scrollWidth > innerWidth ? ['too wide'] : []), ...(document.querySelectorAll('h1').length === 1 ? [] : ['not one heading'])]; }));
+    const asked = (p) => p.locator('#main input:visible').evaluateAll((l) => l.map((x) => x.name)), looks = { light: { viewport: { width: 1280, height: 800 } }, dark: { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' }, phone: { viewport: { width: 390, height: 844 } }, narrow: { viewport: { width: 320, height: 640 } } };
+    let first;
+    for (const [n, o] of Object.entries(looks)) {
+      const p = await at(o);
+      first = await asked(p);
+      found.push(...(await plain(p)).map((x) => `first, ${n}: ${x}`));
+      const b = await p.locator('button.primary').boundingBox();
+      if (b.y + b.height > o.viewport.height) found.push(`first, ${n}: the button is below the edge`);
+      const eye = p.locator('#look');
+      if (await eye.isVisible()) { await p.waitForSelector('#look[data-kind=globe]'); await p.waitForTimeout(300); if (await p.locator('#look .lids path').count() !== 3) found.push(`first, ${n}: the eye is not drawn`); } else if (n !== 'narrow') found.push(`first, ${n}: no eye`);
+      await shot(p, `begin-${n}`);
+    }
+    const p = await at(looks.light), say = p.locator('#main [role=alert]');
+    await p.fill('input[name=name]', 'Mai'); await p.fill('input[name=phrase]', 'short'); await p.keyboard.press('Enter');
+    await say.waitFor();
+    const short = [await say.innerText(), await p.evaluate(() => document.activeElement.name), await p.inputValue('input[name=name]')];
+    await p.click('button:has-text("Show it")');
+    must(await p.getAttribute('input[name=phrase]', 'type') === 'text', 'the password can be read before it is used');
+    await p.fill('input[name=phrase]', KEY); await p.keyboard.press('Enter');
+    await p.waitForSelector('nav.side', { state: 'attached' });
+    const s = await p.evaluate(async () => { const x = await (await fetch('/api/session')).json(); return [x.name, x.workspaces[0].name, x.workspaces[0].tz]; }), title = await p.title();
+    await p.evaluate(() => { location.hash = '#/settings'; });
+    await p.click('button:has-text("Sign out")');
+    await p.waitForSelector('input[name=phrase]'); await p.evaluate(AXE);
+    const again = [await asked(p), await p.evaluate(() => document.activeElement.name)];
+    found.push(...(await plain(p)).map((x) => `sign in: ${x}`));
+    await shot(p, 'begin-in');
+    await p.keyboard.type('not the right one'); await p.keyboard.press('Enter');
+    await say.waitFor();
+    const wrong = await say.innerText();
+    await p.fill('input[name=phrase]', KEY); await p.keyboard.press('Enter');
+    await p.waitForSelector('nav.side', { state: 'attached' });
+    // the page never shows a field that it takes away again
+    const c = await browser.newContext(), q = await c.newPage();
+    await q.addInitScript(() => { window.__seen = new Set(); new MutationObserver(() => document.querySelectorAll('input').forEach((x) => window.__seen.add(x.name))).observe(document, { childList: true, subtree: true }); });
+    await q.goto(url); await q.waitForSelector('input[name=phrase]');
+    return { found, first, short, s, title, again, wrong, ever: await q.evaluate(() => [...window.__seen]) };
+  },
+
   async opening({ open }) {
     const p = await open({ at: 'home' }), main = () => p.locator('#main').evaluate((m) => [m.dataset.at, m.getAttribute('aria-busy')]);
     let free; const held = new Promise((k) => { free = k; });
@@ -946,6 +1037,27 @@ module.exports = {
       await p.context().close();
     }
     return { bad, seen };
+  },
+
+  // a label is never seen without its place: not at the beginning, and not while the page is drawn again
+  async labels_early({ open }) {
+    const p = await open({ at: 'board', width: 1280, height: 900 });
+    const early = await p.evaluate(async () => {
+      const raf = window.requestAnimationFrame.bind(window), early = []; let slow = true;
+      window.requestAnimationFrame = (f) => raf((t) => (slow && document.querySelector('.pins button') ? setTimeout(() => f(t), 400) : f(t)));
+      localStorage.setItem('attn:flat', '0'); location.hash = '#/globe';
+      for (const t0 = performance.now(); performance.now() - t0 < 5000 && !document.querySelector('.pins button');) await new Promise((k) => setTimeout(k, 10));
+      early.push([...document.querySelectorAll('.pins button')].filter((x) => !x.style.transform && x.checkVisibility({ checkVisibilityCSS: true })).length);
+      await new Promise((k) => setTimeout(k, 1500));
+      early.push([...document.querySelectorAll('.pins button')].filter((x) => !x.checkVisibility({ checkVisibilityCSS: true })).length);
+      const { store } = await import('/js/store.js'); let most = 0;
+      store.tell('state');
+      for (const t0 = performance.now(); performance.now() - t0 < 1500;) { most = Math.max(most, [...document.querySelectorAll('.pins button')].filter((x) => !x.style.transform && x.checkVisibility({ checkVisibilityCSS: true })).length); await new Promise((k) => setTimeout(k, 5)); }
+      return [...early, most];
+    });
+    await p.locator('.zoom button', { hasText: 'Flat map' }).click();
+    await p.waitForSelector('#stage[data-kind=flat]:not(.turning)');
+    return { early, flat: await p.locator('.zoom button', { hasText: 'Flat map' }).getAttribute('aria-pressed') };
   },
 
   // redrawing leaves alone what did not change: nothing that stays is moved, so focus, a pulled line and a playing film survive

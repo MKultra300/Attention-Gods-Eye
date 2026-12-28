@@ -83,14 +83,14 @@ class Gate(ThreadingHTTPServer):
             t = load(f) or {}
             t = t if isinstance(t.get("n"), int) and now - t.get("at", 0) < WAIT else {"n": 0}
             if t["n"] >= TRIES:
-                self.say("bad", "Too many wrong passphrases. Wait five minutes and try again.")
+                self.say("bad", "Too many wrong passwords. Wait five minutes and try again.")
                 return False
             save(f, {"n": t["n"] + 1, "at": now})  # counted before it is checked, so that nothing can be tried in parallel
             card = owner_card(self.keeper.home)
             if unlock(card, phrase):
                 f.unlink(missing_ok=True)
                 return True
-            self.say("bad", "There is no owner on this computer yet." if not card else "That is not the owner’s passphrase." if t["n"] + 1 < TRIES else "That is not the owner’s passphrase. Wait five minutes before the next try.")
+            self.say("bad", "There is no owner on this computer yet." if not card else "That is not the owner’s password." if t["n"] + 1 < TRIES else "That is not the owner’s password. Wait five minutes before the next try.")
             return False
 
     def later(self, f, *a) -> None:
@@ -261,7 +261,7 @@ class Handler(BaseHTTPRequestHandler):
         k, s = self.server.keeper, self.server
         v, w = k.view(), k.way_back()
         when = lambda ms: datetime.fromtimestamp(ms / 1000).strftime("%d %B, %H:%M") if ms else ""
-        phrase = lambda i: f'<label for="{i}">Owner’s passphrase</label><input id="{i}" type="password" name="phrase" autocomplete="current-password" required>'
+        phrase = lambda i: f'<label for="{i}">Owner’s password</label><input id="{i}" type="password" name="phrase" autocomplete="current-password" required>'
         out = [f"<h1>Recovery</h1><p>This page belongs to a small separate program. It works even when {E(s.name)} does not.</p>"]
         tone, text, at = s.note
         if text and (s.busy or time.monotonic() - at < 90):

@@ -136,7 +136,7 @@ class Daily(CoreCase):
         q = "SELECT count(*) FROM incident WHERE cause_key='backup:unprotected' AND state<>'resolved'"
         self.assertEqual(self.core.store.val(q), 1)
         i = self.core.store.one("SELECT title,cause FROM inbox WHERE kind='incident' AND resolved_at IS NULL")
-        self.assertIn("passphrase once", i["cause"])
+        self.assertIn("password once", i["cause"])
         d = Path(tempfile.mkdtemp(prefix="attn-bk-"))
         self.addCleanup(shutil.rmtree, d, True)
         self.core.backup.protect(PASS, d)

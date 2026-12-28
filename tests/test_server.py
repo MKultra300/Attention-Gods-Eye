@@ -162,9 +162,13 @@ class Roles(Served):
     def test_a_service_can_never_sign_in(self):
         svc = self.core.auth.service(self.ws)
         self.assertNotIn(svc, (None, ""))
-        login = self.core.store.val("SELECT login FROM principal WHERE id=?", svc)
-        for name in (login or "", svc, "service", "worker"):
-            self.assertIn(self.browser().post("/api/login", {"login": name, "phrase": PASS})[0], (403, 422), name)
+        p = self.core.store.one("SELECT kind,name,login,pw_hash FROM principal WHERE id=?", svc)
+        self.assertEqual((p["kind"], p["login"], p["pw_hash"]), ("service", None, None))
+        for name in (svc, p["name"], "service", "worker"):
+            self.assertEqual(self.browser().post("/api/login", {"login": name, "phrase": PASS})[0], 403, name)
+        web = self.browser()  # without a name it is the only person, and a service is no person
+        self.assertEqual(web.post("/api/login", {"phrase": PASS})[0], 200)
+        self.assertEqual({s["principal_id"] for s in self.core.store.all("SELECT principal_id FROM session")}, {self.owner})
 
     def test_the_passphrase_is_asked_again_for_what_matters(self):
         s, b, _ = self.do("resume", {"epoch": 0})
@@ -317,6 +321,55 @@ class FirstStart(CoreCase):
         self.assertTrue(self.web.get(f"/api/w/{b['workspace']}/recovery")[1]["backup"]["protected"])
         s, b, _ = Web(self.web.port).post("/api/setup", {**self.GOOD, "login": "intruder"})
         self.assertEqual((s, b["error"]), (409, "already"))
+
+    PHRASE = "four quiet green rivers"
+
+    def begin(self, **more) -> str:
+        s, b, h = self.web.post("/api/setup", {"name": " Mai ", "phrase": self.PHRASE, "tz": "Asia/Ho_Chi_Minh", **more})
+        self.assertEqual(s, 200, b)
+        self.web.token, self.web.csrf = h["Set-Cookie"].split("attn=")[1].split(";")[0], b["csrf"]
+        return b["workspace"]
+
+    def enter(self, phrase: str, **who) -> tuple[int, dict]:
+        return Web(self.web.port).post("/api/login", {**who, "phrase": phrase})[:2]
+
+    def invite(self, ws: str, name: str, **more) -> tuple[int, dict]:
+        self.assertEqual(self.web.post("/api/step_up", {"phrase": self.PHRASE})[0], 200)
+        return self.web.post(f"/api/w/{ws}/do/member.add", {"name": name, "phrase": "another four long words", "role": "operator", **more})[:2]
+
+    def test_a_name_and_a_password_are_enough(self):
+        for wrong, field in (({"name": ""}, "name"), ({"phrase": ""}, "phrase"), ({"phrase": "short"}, "phrase")):
+            s, b, _ = self.web.post("/api/setup", {"name": "Mai", "phrase": self.PHRASE, "tz": "UTC", **wrong})
+            self.assertEqual((s, b["detail"].get("field")), (422, field), "the page puts the cursor there")
+        self.begin()
+        me = self.web.get("/api/session")[1]
+        self.assertEqual((me["name"], me["workspaces"][0]["name"], me["workspaces"][0]["tz"]), ("Mai", "Mai’s desk", "Asia/Ho_Chi_Minh"))
+        self.assertTrue(Web(self.web.port).get("/api/session")[1]["one"], "with one person the password alone is asked for")
+        for who in ({}, {"login": "Mai"}, {"login": " mai "}):
+            self.assertEqual(self.enter(self.PHRASE, **who)[0], 200, who)
+        for who in ({}, {"login": "Mai"}, {"login": "Somebody"}):
+            s, b = self.enter("something else entirely", **who)
+            self.assertEqual((s, b["error"], b["message"]), (403, "bad_login", "That is not the right password." if not who else "The name or the password is wrong."), who)
+
+    def test_with_two_people_the_name_is_needed(self):
+        ws = self.begin()
+        self.assertEqual(self.invite(ws, "Jun Ho")[0], 200, "no sign-in name has to be made up")
+        self.assertFalse(Web(self.web.port).get("/api/session")[1]["one"])
+        s, b = self.enter(self.PHRASE)
+        self.assertEqual((s, b["error"], b["detail"]["field"]), (422, "missing", "login"))
+        self.assertEqual([self.enter(self.PHRASE, login="mai")[0], self.enter("another four long words", login="jun ho")[0], self.enter("another four long words", login="mai")[0]], [200, 200, 403])
+        s, b = self.invite(ws, "Mai")
+        self.assertEqual((s, b["error"]), (409, "taken"), b)
+        jun = next(m["id"] for m in self.web.get(f"/api/w/{ws}/people")[1]["members"] if m["name"] == "Jun Ho")
+        self.assertEqual(self.web.post(f"/api/w/{ws}/do/member.disable", {"id": jun})[0], 200)
+        self.assertTrue(Web(self.web.port).get("/api/session")[1]["one"], "alone again")
+        self.assertEqual(self.enter(self.PHRASE)[0], 200)
+
+    def test_a_name_that_fits_two_people_opens_nothing(self):
+        ws = self.begin(name="Kim", login="kim-a")
+        self.assertEqual(self.enter(self.PHRASE, login="Kim")[0], 200, "the name is enough while only one person has it")
+        self.assertEqual(self.invite(ws, "Kim", login="kim-b")[0], 200)
+        self.assertEqual([self.enter(p, login=n)[0] for p, n in ((self.PHRASE, "Kim"), ("another four long words", "Kim"), (self.PHRASE, "kim-a"), ("another four long words", "kim-b"))], [403, 403, 200, 200])
 
     def test_ten_people_press_setup_together(self):
         out = []
