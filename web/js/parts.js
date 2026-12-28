@@ -1,6 +1,6 @@
 // Pieces that several pages share.
 import { h, icon } from "./dom.js";
-import { stamp } from "./fmt.js";
+import { clip, stamp } from "./fmt.js";
 import { button, safe } from "./forms.js";
 import { store } from "./store.js";
 
@@ -9,6 +9,8 @@ export const facts = (...rows) => h("dl.facts", rows.filter((r) => r && r[1] != 
 export const because = (text, more) => text && h("p.because", icon("warn", 18), h("span", text), more);
 export const out = (url, text) => h("a", { href: safe(url), target: "_blank", rel: "noopener noreferrer" }, text, icon("external", 14));
 export const wait = () => h("p.wait", { key: "wait", role: "status" }, "Reading…");
+/** The picture of a film on the lists, with its length. */
+export const thumb = (x, w) => h("div.pic", x.picture ? h("img", { loading: "lazy", src: `/api/w/${store.ws}/viral/picture/${x.id}`, alt: "", width: 320, height: 180 }) : icon("clips", w), x.seconds > 0 && h("span.long", clip(x.seconds * 1000)));
 const NEED = { "edition.redo": "edition.write", resume: "resume", "op.retry": "edition.approve" }, OF = { edition: "edition", story: "story", recall: "recall", delivery: "op" };
 /** What to press against one problem. The server names the remedy, this turns it into a button or a link. `at` says which edition, story, delivery or account is meant. */
 export function remedy(fix, at = {}, cls = "small") {

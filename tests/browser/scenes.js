@@ -390,6 +390,116 @@ module.exports = {
   },
 
   // the last step of the loop: watch, say yes once, and one press for each network. The pages of the networks are stand-ins.
+  // Home: one film and one button, and it is in sight on every screen
+  async home_stack({ open, shot }) {
+    const p = await open({ width: 1440, height: 900 }), main = p.locator('#main'), box = main.locator('[data-role=posting]'), primary = () => main.locator('.primary:visible').allInnerTexts();
+    await p.context().route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: '<h1>Upload</h1>' }));
+    await box.waitFor();
+    const out = { title: await box.locator('h2').innerText(), primary: await primary(), below: [] };
+    for (const [width, height] of [[1440, 900], [1440, 780], [1280, 720], [1024, 768], [390, 844], [360, 640]]) {
+      await p.setViewportSize({ width, height }); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(150);
+      const b = await main.locator('.primary').first().boundingBox(), low = await p.evaluate(() => { const d = document.querySelector('.dock').getBoundingClientRect(); return d.height ? d.top : innerHeight; });
+      if (!b || b.y + b.height > low) out.below.push(`${width} x ${height}: ${b && Math.round(b.y + b.height)} of ${Math.round(low)}`);
+      if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/home-${width}-${height}.png` });
+    }
+    await p.setViewportSize({ width: 1440, height: 900 });
+    const popup = p.waitForEvent('popup');
+    await box.getByRole('link', { name: 'Post on TikTok' }).click();
+    await (await popup).close(); await p.bringToFront();
+    await box.locator('h3', { hasText: 'Is it up on' }).waitFor();
+    out.asked = [await box.locator('h3').first().innerText(), await primary()];
+    await shot(p, 'home-asks');
+    await box.getByRole('button', { name: 'Leave out TikTok' }).click();
+    await box.getByRole('button', { name: 'Skip' }).click();
+    await p.waitForFunction((x) => { const t = document.querySelector('[data-role=posting] h2'); return t && t.textContent !== x; }, out.title);
+    out.next = await box.locator('h2').innerText();
+    return out;
+  },
+  async home_answers({ open }) {
+    const p = await open();
+    await p.locator('#main .answers a').first().waitFor();
+    return { answers: await p.locator('#main .answers a').evaluateAll((l) => l.map((a) => ({ q: a.querySelector('.q').textContent, a: a.querySelector('strong').textContent, sub: a.querySelector('.sub')?.textContent || '', to: a.getAttribute('href') }))) };
+  },
+  async home_health({ open }) {
+    const p = await open(), line = p.locator('#main [data-role=health]');
+    await line.waitFor();
+    const x = line.locator('a, button').first(), n = await x.count();
+    return { line: (await line.locator('p').innerText()).trim(), press: n ? await x.innerText() : null, to: n ? await x.getAttribute('href') : null };
+  },
+  async home_seen({ d, open, shot }) {
+    const p = await open(d.look), main = p.locator('#main');
+    await main.locator(`[data-role=${d.of}]`).waitFor();
+    await p.waitForFunction(() => document.querySelector('#stage canvas') && [...document.querySelectorAll('#main img')].every((x) => x.complete));
+    await p.waitForTimeout(150);
+    await p.evaluate(AXE);
+    const found = await judge(p), order = await p.evaluate(() => { const e = document.querySelector('#stage'), s = document.querySelector('#main [data-role]:not([data-role=health])'); return [e.getBoundingClientRect().top < s.getBoundingClientRect().top, !!(e.compareDocumentPosition(s) & 4)]; });
+    if (order[0] !== order[1]) found.push('the order on the screen is not the order for the keyboard');
+    if (order[0] !== d.look.width > 900) found.push('a phone shows the film first, a large screen the Earth');
+    await shot(p, `home-${d.of}-${d.look.name}`);
+    return { found };
+  },
+  async home_first({ open, shot }) {
+    const p = await open({ width: 1440, height: 900 }), main = p.locator('#main'), first = main.locator('[data-role=first]'), title = first.locator('[data-role=film]'), making = main.locator('[data-role=making]'), primary = () => main.locator('.primary:visible').allInnerTexts();
+    await first.waitFor();
+    const out = { head: await first.locator('h2').innerText(), primary: await primary(), one: await title.innerText(), says: await first.innerText() };
+    await first.getByRole('button', { name: 'Another film' }).click();
+    await p.waitForFunction((x) => document.querySelector('[data-role=film]').textContent !== x, out.one);
+    out.two = await title.innerText();
+    await first.getByRole('button', { name: /^Re-clip/ }).click();
+    await making.waitFor();
+    out.bar = await making.locator('progress').count();
+    await shot(p, 'home-making');
+    await main.locator('[data-role=posting]').waitFor({ timeout: 15000 });
+    out.then = await primary();
+    return out;
+  },
+  async home_alone({ open, shot }) {
+    const p = await open({ width: 1440, height: 900 }), main = p.locator('#main'), stack = main.locator('[data-role=looking]');
+    await stack.waitFor();
+    const out = { early: await stack.innerText() };
+    await shot(p, 'home-early');
+    await p.evaluate(async () => { const n = await import('/js/net.js'); await n.call('POST', n.ws('do/viral.now'), {}); });
+    await main.locator('[data-role=making]').waitFor({ timeout: 20000 });
+    out.film = await main.locator('[data-role=film]').innerText();
+    await main.locator('[data-role=posting]').waitFor({ timeout: 20000 });
+    out.then = await main.locator('.primary:visible').allInnerTexts();
+    return out;
+  },
+  // the eye: every label leads to its list, none covers another, whichever way the Earth is turned
+  async home_world({ open, shot }) {
+    const wrong = [], seen = {}, out = {};
+    for (const [flat, width, height] of [['0', 1440, 900], ['0', 1280, 720], ['0', 1024, 768], ['0', 390, 844], ['1', 1440, 900], ['1', 390, 844]]) {
+      const name = `${flat === '1' ? 'map' : 'globe'} ${width}`, p = await open({ width, height });
+      await p.evaluate((x) => localStorage.setItem('attn:flat', x), flat); await p.reload();
+      await p.waitForFunction(() => document.querySelectorAll('#stage .pins a').length > 1 && [...document.querySelectorAll('#stage img')].every((x) => x.complete));
+      const look = () => p.evaluate(() => {
+        const s = document.querySelector('.eye').getBoundingClientRect(), l = [...document.querySelectorAll('#stage .pins > *, .eyebar > *')].filter((x) => x.getClientRects().length).map((x) => [x.textContent.slice(0, 24), x.getBoundingClientRect()]), bad = [];
+        for (const [i, [t, a]] of l.entries()) {
+          if (a.left < s.left - 1 || a.right > s.right + 1 || a.top < s.top - 1 || a.bottom > s.bottom + 1) bad.push(`${t} leaves the picture`);
+          for (const [u, b] of l.slice(i + 1)) if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push(`${t} lies on ${u}`);
+        }
+        return bad;
+      });
+      for (let i = 0; i < 7; i++) {
+        await p.waitForTimeout(120);
+        wrong.push(...(await look()).map((x) => `${name}, turn ${i}: ${x}`));
+        if (i === 0 && process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/eye-${name.replace(' ', '-')}.png` });
+        await p.getByRole('button', { name: 'Turn right' }).click();
+      }
+      seen[name] = await p.locator('#stage .pins a').evaluateAll((q) => q.map((a) => [new URLSearchParams(a.getAttribute('href').split('?')[1]).get('lang'), a.querySelector('strong').textContent]));
+      if (name === 'globe 1440') {
+        out.still = await p.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
+        const ko = p.locator('#stage .pins a[href$="lang=ko"]');
+        out.says = await ko.innerText();
+        await ko.click();
+        await p.locator('#main [data-role=viral]').first().waitFor();
+        await p.waitForFunction(() => { const l = [...document.querySelectorAll('[data-role=viral] h3 a')]; return l.length > 0 && l.every((a) => a.closest('h3').lang === 'ko'); });
+        out.at = await p.evaluate(() => location.hash); out.langs = [...new Set(await p.locator('[data-role=viral] h3').evaluateAll((q) => q.map((x) => x.lang)))];
+      }
+      await p.close();
+    }
+    return { ...out, wrong, seen };
+  },
   // five things in the menu, everything else behind one word
   async menu_five({ open, go, shot }) {
     const p = await open(), side = p.locator('nav.side'), more = side.getByRole('button', { name: /^More/ });

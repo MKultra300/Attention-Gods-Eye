@@ -330,9 +330,9 @@ def listing(core, ws: str, window: str = "day", platform: str = "", lang: str = 
 
 
 def in_short(core, ws: str) -> dict:
-    """For Home: the first three of each, who leads in every language, and when the lists were read."""
+    """For Home: the first three clips, the first three free films that nobody used yet, who leads in every language, and when the lists were read."""
     r = listing(core, ws, "day")
-    return {"viral": r["viral"][:3], "free": r["free"][:3], "world": r["world"], "at": max((p["at"] or 0 for p in r["places"]), default=0) or None}
+    return {"viral": r["viral"][:3], "free": [x for x in r["free"] if not x["film"]][:3], "world": r["world"], "at": max((p["at"] or 0 for p in r["places"]), default=0) or None}
 
 
 # from a line to clips --------------------------------------------------------------------------------------------------------------------------

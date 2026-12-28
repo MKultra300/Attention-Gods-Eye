@@ -122,6 +122,20 @@ class World(ViralCase):
             c.execute("UPDATE hot SET category='harm' WHERE id=?", (first["id"],))
         self.assertNotIn(first["id"], [x["id"] for x in self.world()])
 
+    def test_only_films_that_nobody_used_yet_are_offered(self):
+        self.read()
+        a, b, *_ = board.in_short(self.core, self.ws)["free"]
+        f = board.reclip(self.core, self.ws, self.owner, a["id"], sure=True)["film"]
+        s = board.in_short(self.core, self.ws)
+        self.assertEqual((s["free"][0]["id"], len(s["free"])), (b["id"], 3))
+        self.assertNotIn(f, [x["film"] for x in s["free"]])
+
+    def test_a_film_that_is_being_made_has_its_picture(self):
+        self.read()
+        a = next(x for x in board.in_short(self.core, self.ws)["free"] if x["picture"])
+        f = board.reclip(self.core, self.ws, self.owner, a["id"], sure=True)["film"]
+        self.assertEqual({x["id"]: x["hot"] for x in state.build(self.core, self.ws, None)["films"]}, {f: a["id"]})
+
     def test_old_numbers_are_not_kept_with_the_moments(self):
         self.read()
         state.remember(self.core)

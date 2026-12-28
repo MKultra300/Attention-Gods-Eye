@@ -525,14 +525,18 @@ class Post(Films):
                     hand.leave(self.core, c, self.ws, o[0], self.owner)
 
 
-class Viral(Seen):
-    """The first page of every day: what goes viral, what may be used, and one press from there to clips."""
-    READ = True
+class Lists(Seen):
+    """An app with the recorded lists of one day and a worker beside it. No tests of its own."""
+    READ, ALONE, FETCH = True, False, 0.0
 
     def setUp(self) -> None:
         super().setUp()
-        self.net = recorded(self)
-        self.net.films["*"] = lambda url, path: FILM if "wikimedia" in url else FILM + url.encode()  # every film is another one
+        self.net = recorded(self, self.ALONE)
+
+        def film(url, path):
+            time.sleep(self.FETCH)  # so that a person, or a test, can see that something is on its way
+            return FILM if "wikimedia" in url else FILM + url.encode()  # every film is another one
+        self.net.films["*"] = film
         self.cut = Cutter()
         self.cut.steps = [(0.4, "Listening")]
         p = mock.patch.object(studio, "worker", self.cut)
@@ -553,6 +557,10 @@ class Viral(Seen):
         t.start()
         self.addCleanup(t.join)
         self.addCleanup(self.end.set)
+
+
+class Viral(Lists):
+    """What goes viral, what may be used, and one press from there to clips."""
 
     def test_from_the_list_to_finished_clips(self):
         out = self.see("viral")
@@ -616,14 +624,121 @@ class Viral(Seen):
         self.assertIn("Your role is Read-only", out["off"][1])
 
 
-class ViralEarly(Viral):
+class ViralEarly(Lists):
     READ = False
-    test_from_the_list_to_finished_clips = test_the_filled_page_in_three_looks = test_a_clip_of_somebody_else = test_one_box_for_a_link_and_a_subject = test_the_owner_connects_youtube = test_somebody_who_may_only_look = None
 
     def test_before_the_first_reading(self):
         out = self.see("viral_early")
         self.assertIn("a few seconds", out["text"])
         self.assertEqual((out["box"], out["noise"]), (1, []))
+
+
+LOOKS = [{"name": "light", "width": 1440, "height": 900}, {"name": "dark", "width": 1280, "height": 720, "theme": "dark"}, {"name": "phone", "width": 390, "height": 844}, {"name": "narrow", "width": 320, "height": 640}]
+
+
+class Home(Films):
+    """The first page of every day: one film and one button, four answers, and the Earth."""
+
+    def alive(self) -> None:
+        for n in ("data", "media", "delivery"):
+            work.heartbeat(self.core, f"worker-{n}", "worker", {})
+
+    def test_one_film_and_one_button(self):
+        self.recording()
+        out = self.see("home_stack")
+        self.assertEqual(out["title"], "Why does nobody talk about this?")
+        self.assertEqual(out["primary"], ["Post on TikTok"], "one thing to press, and only one")
+        self.assertEqual(out["below"], [], "it is in sight without scrolling")
+        self.assertEqual(out["asked"], ["Is it up on TikTok?", ["Yes, next: Instagram"]])
+        self.assertEqual(out["next"], "I never trade before ten in the morning.")
+        self.assertEqual(out["noise"], [])
+
+    def test_four_answers(self):
+        self.recording()
+        out = self.see("home_answers")
+        self.assertEqual([x["q"] for x in out["answers"]], ["What is rising?", "What ships next?", "What needs a decision?", "How are audience and costs changing?"])
+        self.assertEqual([x["a"] for x in out["answers"]][1:3], ["2 clips wait for your press", "Only the finished clips"])
+        self.assertEqual([x["to"] for x in out["answers"]], ["#/rising", "#/post", "#/post", "#/money"])
+        with self.core.store.tx() as c:
+            self.core.incidents.report(c, self.ws, "provider:gdelt", "The source did not answer three times in a row.")
+        x = self.see("home_answers")["answers"][2]
+        self.assertEqual((x["a"], x["to"]), ("An outside service is not answering", "#/inbox"))
+
+    def test_one_line_says_how_the_app_is(self):
+        self.alive()
+        self.assertIn("Your work has no second copy yet", (out := self.see("home_health"))["line"])
+        self.assertEqual(out["press"], "Choose a backup folder")
+        with self.core.store.tx() as c:
+            for k, v in (("backup_folder", "/x"), ("backup_apart", "1")):
+                c.execute("INSERT INTO meta VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (k, v))
+            self.core.incidents.report(c, self.ws, "provider:one", "It did not answer.")
+        with self.core.store.tx() as c:
+            self.core.incidents.resolve(c, self.ws, "provider:one", "It answers again.", "system")
+        out = self.see("home_health")
+        self.assertEqual((out["line"], out["press"]), ("Everything runs. 1 thing repaired itself in the last 24 hours.", None))
+        with self.core.store.tx() as c:
+            self.core.incidents.report(c, self.ws, "provider:gdelt", "It did not answer three times in a row.")
+        out = self.see("home_health")
+        self.assertEqual((out["line"], out["press"], out["to"]), ("1 thing needs attention: An outside service is not answering", "Look", "#/health"))
+        self.clock.advance(5 * 60_000)
+        self.assertIn("does not answer", self.see("home_health")["line"], "nothing is claimed when a part of the app is silent")
+
+    def test_it_reads_well_in_every_look(self):
+        self.recording()
+        for k in LOOKS:
+            with self.subTest(look=k["name"]):
+                out = self.see("home_seen", look=k, of="posting")
+                self.assertEqual((out["found"], out["noise"]), ([], []))
+
+
+class HomeWorld(Lists):
+    FETCH = 1.0
+
+    def test_the_first_clips_by_one_press(self):
+        out = self.see("home_first")
+        self.assertEqual((out["head"], out["primary"]), ("Make your first clips", ["Re-clip this film"]))
+        self.assertRegex(out["says"], r"(NASA|Wikimedia Commons|Blender)")
+        self.assertNotEqual(out["one"], out["two"], "another film is one press away")
+        self.assertEqual(out["bar"], 1, "while it works it says what it does")
+        self.assertEqual(out["then"], ["Post on TikTok"], "the finished clip comes by itself")
+        self.assertEqual((self.core.store.val("SELECT count(*) FROM film"), out["noise"]), (1, []))
+
+    def test_the_eye_sees_the_world(self):
+        out = self.see("home_world")
+        want = [[x["for"], x["title"]] for x in board.in_short(self.core, self.ws)["world"]]
+        self.assertGreater(len(want), 2)
+        for k, v in out["seen"].items():
+            self.assertCountEqual(v, want, k)
+        self.assertEqual(out["wrong"], [], "no label lies on another one, on a button, or outside the picture")
+        self.assertEqual((out["at"], out["langs"]), ("#/viral?lang=ko", ["ko"]))
+        self.assertIn("No. 1 in Korean", out["says"])
+        self.assertEqual(out["still"], 0, "nothing moves by itself")
+        self.assertEqual(out["noise"], [])
+
+    def test_the_answer_to_what_is_rising(self):
+        out = self.see("home_answers")["answers"][0]
+        top = board.listing(self.core, self.ws, "day")["viral"][0]
+        self.assertEqual((out["a"], out["to"]), (top["title"], "#/viral"))
+        self.assertIn(top["platform_name"], out["sub"])
+
+    def test_it_reads_well_in_every_look(self):
+        for k in LOOKS:
+            with self.subTest(look=k["name"]):
+                out = self.see("home_seen", look=k, of="first")
+                self.assertEqual((out["found"], out["noise"]), ([], []))
+
+
+class HomeAlone(Lists):
+    """Nobody presses anything: the app reads the lists, takes the best free film and shows the finished clip."""
+    READ, ALONE, FETCH = False, True, 1.0
+
+    def test_the_first_clip_comes_by_itself(self):
+        out = self.see("home_alone")
+        self.assertIn("a few seconds", out["early"])
+        self.assertIn("own video", out["early"])
+        self.assertTrue(out["film"], "it says which film it works on")
+        self.assertEqual(out["then"], ["Post on TikTok"])
+        self.assertEqual(out["noise"], [])
 
 
 class Meanwhile(Seen):

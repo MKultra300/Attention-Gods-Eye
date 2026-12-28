@@ -1,13 +1,16 @@
 // The Earth with everything that has a verified place on it. Drawn only when something changes.
 // Two ways to draw the same picture: the turning globe, and a flat map for devices without 3D. Labels are ordinary buttons in both.
-import { fill, h, icon } from "./dom.js";
-import { countries, shade } from "./dayline.js";
+// Home shows it as the iris of an eye: there the page makes the labels itself (`hooks.pin`), and they stand in the white of the eye.
+import { $, fill, h, icon } from "./dom.js";
+import { countries, shade } from "./land.js";
 import { EDITION, SOURCE, subsolar, sunAltitude, time, toneOf } from "./fmt.js";
 
 const rad = Math.PI / 180, STACK = 10;
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const TONES = ["making", "review", "hold", "approved", "out", "failed", "off"];
+const LABEL = 236, LEAST = 150, dot = (x, y) => `M${(x - 4).toFixed(1)} ${y.toFixed(1)}a4 4 0 1 0 8 0a4 4 0 1 0-8 0`; // the labels of Home, in pixels: this wide at most, and with less room than that they stand in a list
+const byKeys = (e) => e.target.matches(":focus-visible"); // a press with the mouse gives the focus too, and nothing may move away under it
 
 /** Blocks of one market. One block is one edition; when there are too many, one block stands for several, and the legend says so. */
 export const perBlock = (markets) => Math.max(1, Math.ceil(Math.max(0, ...markets.map((m) => m.eds.length)) / STACK));
@@ -23,9 +26,10 @@ class Stage {
     this.canvas = h("canvas", { tabindex: 0, role: "img" });
     this.leads = h("svg:svg", { class: "leads", "aria-hidden": "true" });
     this.pins = h("div.pins");
-    root.replaceChildren(this.canvas, this.leads, this.pins);
-    this.watch = new ResizeObserver(() => { const b = root.getBoundingClientRect(); if (b.width && b.height) { this.size = [b.width, b.height]; this.resize(); this.draw(); } });
-    this.watch.observe(root);
+    this.lids = hooks.pin ? h("svg:svg", { class: "lids", "aria-hidden": "true" }) : null;
+    root.replaceChildren(h("div.sky", this.lids, this.canvas, this.leads, this.pins));
+    this.watch = new ResizeObserver(() => { const b = this.canvas.getBoundingClientRect(); if (b.width && b.height) { this.size = [b.width, b.height]; this.resize(); this.draw(); } });
+    this.watch.observe(this.canvas);
     this.keys = (e) => {
       const k = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, 10], ArrowDown: [0, -10] }[e.key];
       if (k) this.turn(...k); else if (e.key === "+" || e.key === "=") this.zoom(0.8); else if (e.key === "-") this.zoom(1.25); else if (e.key === "Home" || e.key === "0") this.all(); else return;
@@ -60,31 +64,37 @@ class Stage {
   /** Markets that would cover each other become one label. Zooming in separates them again. */
   groups() {
     const near = this.near(), out = [];
-    for (const m of this.pic.markets) { const g = out.find((x) => this.gap(m, x[0]) < near); g ? g.push(m) : out.push([m]); }
+    for (const m of this.pic.markets) { const g = !this.hooks.pin && out.find((x) => this.gap(m, x[0]) < near); g ? g.push(m) : out.push([m]); }
     this.clusters = out;
     this.build();
   }
 
   build() {
     const p = this.pic, now = p.now;
+    if (this.hooks.pin) {
+      fill(this.pins, this.clusters.map((g) => this.hooks.pin(g[0], { onfocus: (e) => byKeys(e) && this.reach(g) })));
+      this.nodes = this.clusters.map((g, i) => ({ g, at: g[0], el: this.pins.children[i] }));
+      return;
+    }
     const pin = (g) => {
       const eds = g.flatMap((m) => m.eds), n = {}, one = g.length === 1 ? g[0] : null;
       for (const e of eds) n[e.state] = (n[e.state] || 0) + 1;
       const bad = eds.some((e) => e.state === "held" || e.state === "failed"), on = g.some((m) => m.on);
-      return h("button.pin", { key: g.map((m) => m.id).join("+"), type: "button", class: `${on ? "on" : ""} ${bad ? "bad" : ""}`, "aria-pressed": String(!!on), onfocus: () => this.reach(g), onclick: () => (one ? this.hooks.pick("market", one.id) : this.near2(g)) },
+      return h("button.pin", { key: g.map((m) => m.id).join("+"), type: "button", class: `${on ? "on" : ""} ${bad ? "bad" : ""}`, "aria-pressed": String(!!on), onfocus: (e) => byKeys(e) && this.reach(g), onclick: () => (one ? this.hooks.pick("market", one.id) : this.near2(g)) },
         h("strong", g.map((m) => m.city).join(", ")), h("span.farside", "Far side"), one ? h("span.num.local", `${time(now, one.tz)}, ${sunAltitude(one.lat, one.lon, now) > 0 ? "day" : "night"}${one.quiet ? ", quiet hours" : ""}`) : h("span.local", "Zoom in to separate"),
         h("span.counts", Object.entries(n).map(([k, c]) => h("span", { class: "t-" + toneOf(EDITION, k) }, icon(EDITION[k]?.[1], 15), h("span.sr", `${EDITION[k]?.[0]}: `), c)), !eds.length && h("span", p.filtered ? "nothing fits the filter" : "no edition")));
     };
-    fill(this.pins, this.clusters.map(pin), p.sources.map((s) => h("button.pin.src", { key: "s:" + s.key, type: "button", class: `t-${toneOf(SOURCE, s.health)} ${s.on ? "on" : ""}`, "aria-pressed": String(!!s.sel), onfocus: () => this.reach([s]), onclick: () => this.hooks.pick("source", s.key) }, icon(s.kind === "satellite" ? "source" : "destination", 16), h("strong", s.name), h("span", icon(SOURCE[s.health]?.[1], 14), SOURCE[s.health]?.[0]))));
+    fill(this.pins, this.clusters.map(pin), p.sources.map((s) => h("button.pin.src", { key: "s:" + s.key, type: "button", class: `t-${toneOf(SOURCE, s.health)} ${s.on ? "on" : ""}`, "aria-pressed": String(!!s.sel), onfocus: (e) => byKeys(e) && this.reach([s]), onclick: () => this.hooks.pick("source", s.key) }, icon(s.kind === "satellite" ? "source" : "destination", 16), h("strong", s.name), h("span", icon(SOURCE[s.health]?.[1], 14), SOURCE[s.health]?.[0]))));
     this.nodes = [...this.clusters.map((g) => ({ g, at: g[0], tall: Math.min(STACK, Math.max(...g.map((m) => blocks(m, this.per).length))) })), ...p.sources.map((s) => ({ g: [s], at: s, src: true }))].map((x, i) => ({ ...x, el: this.pins.children[i] }));
   }
 
   /** Put every label beside its place: to the right if there is room, otherwise left, above or below, otherwise at the nearest free spot. Never over another one. */
   labels() {
     const [W, H] = this.size, used = [], over = (a, b, w, t, m = 4) => a < 4 || b < 4 || a + w > W - 4 || b + t > H - 4 || used.some((u) => a < u[2] + m && a + w > u[0] - m && b < u[3] + m && b + t > u[1] - m);
-    let lines = "", x0 = 4, y0 = H - 4, tall = 0;
+    let lines = "", dots = "", x0 = 4, y0 = H - 4, tall = 0;
     this.root.classList.toggle("narrow", W < 560);
-    for (const n of this.nodes) { const s = this.spot(n).seen; n.el.classList.toggle("far", !s); }
+    for (const n of this.nodes) { const s = this.spot(n); n.el.classList.toggle("far", !s.seen); if (s.seen && this.hooks.pin) dots += dot(s.x, s.y); }
+    if (this.hooks.pin && this.list(W < 700)) { this.lines("", dots); return; }
     const put = (n, a, b, w, t) => { used.push([a, b, a + w, b + t]); n.el.style.transform = `translate(${Math.round(a)}px, ${Math.round(b)}px)`; };
     const shelf = (n) => { // the places on the far side stand in rows at the bottom
       const w = n.el.offsetWidth, t = n.el.offsetHeight;
@@ -111,9 +121,12 @@ class Stage {
       const ex = Math.max(a, Math.min(a + w, x)), ey = Math.max(b, Math.min(b + t, y));
       lines += `M${x.toFixed(1)} ${y.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}`;
     }
-    this.leads.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    fill(this.leads, h("svg:path", { d: lines }));
+    this.lines(lines, dots);
   }
+  /** Leader lines and dots, over the picture. */
+  lines(lines, dots = "") { this.leads.setAttribute("viewBox", `0 0 ${this.size.join(" ")}`); fill(this.leads, this.hooks.pin && h("svg:path.halo", { key: "halo", d: lines }), h("svg:path", { key: "lines", d: lines }), dots && h("svg:path.dots", { key: "dots", d: dots })); }
+  /** With little room the labels stand below the picture, one under the other. */
+  list(yes) { this.root.classList.toggle("list", yes); if (yes) for (const n of this.nodes) n.el.style.transform = ""; return yes; }
 
   /** Something the server confirmed just now at this place. Nothing else ever moves by itself. */
   pulse(at, tone) { this.pulses.push({ ...at, tone, t0: performance.now(), ms: calm() ? 6000 : 1600 }); this.draw(); if (calm()) setTimeout(() => this.draw(), 6100); }
@@ -191,6 +204,44 @@ class Globe extends Stage {
     v.project(this.cam);
     return { x: (v.x + 1) / 2 * this.size[0], y: (1 - v.y) / 2 * this.size[1], seen };
   }
+  /** The Earth seen from here, as a radius on the screen. */
+  disc() { return Math.tan(Math.asin(1 / (this.dist * (this.fit || 1)))) / Math.tan(this.cam.fov / 2 * rad) * this.size[1] / 2; }
+
+  labels() { if (this.hooks.pin) this.sides(); else super.labels(); }
+  /** Home: the labels stand left and right of the Earth, each level with its place as far as there is room, and follow the round edge. */
+  sides() {
+    // Whether there is room follows from the window, never from the height of this picture: a list makes the picture lower, and it would change back and forth.
+    const [W, H] = this.size, cx = W / 2, cy = H / 2, room = cx - 0.393 * Math.max(240, Math.min(480, innerHeight * 0.44)) - 26, few = this.list(room < LEAST), wide = Math.min(LABEL, room), R = Math.min(this.disc() + 20, cx - wide - 4), out = [];
+    this.root.style.setProperty("--label", `${Math.floor(wide)}px`);
+    const all = this.nodes.map((n) => ({ n, ...this.spot(n), off: ((n.at.lon - this.lon + 540) % 360 + 360) % 360 - 180 })).sort((a, b) => a.off - b.off);
+    let lines = "";
+    for (const p of all) { p.n.el.classList.toggle("far", !p.seen); if (p.seen) out.push(dot(p.x, p.y)); }
+    const past = few ? 0 : Math.max(0, (1100 - W) * 0.25); // with less room the corners of the eye lie beyond the edge, so that the labels stay between the lids
+    this.eye(W, H, past);
+    if (!few) {
+      const half = all.length / 2, cut = Math.max(Math.floor(half), Math.min(Math.ceil(half), all.filter((p) => p.off < 0).length));
+      for (const [left, mine] of [[true, all.slice(0, cut)], [false, all.slice(cut)]]) {
+        mine.sort((a, b) => (a.seen ? a.y : H + a.off) - (b.seen ? b.y : H + b.off));
+        const tall = mine.map((p) => { p.n.el.classList.toggle("left", left); return p.n.el.offsetHeight; }), sum = tall.reduce((a, b) => a + b + 8, -8), most = Math.max(0, ...mine.map((p) => p.n.el.offsetWidth)), low = Math.max(4, Math.min(cy - this.half(cx - R - most + past, W + 2 * past, H) + 8, (H - sum) / 2)), top = [];
+        mine.forEach((p, i) => top.push(Math.max((p.seen ? p.y : H) - tall[i] / 2, i ? top[i - 1] + tall[i - 1] + 8 : low)));
+        for (let i = mine.length - 1, end = H - low; i >= 0; i--) { top[i] = Math.min(top[i], end - tall[i]); end = top[i] - 8; }
+        mine.forEach((p, i) => {
+          const el = p.n.el, w = el.offsetWidth, a = top[i], b = a + tall[i], dy = a <= cy && b >= cy ? 0 : Math.min(Math.abs(a - cy), Math.abs(b - cy)), dx = Math.sqrt(Math.max(0, R * R - dy * dy)), x = left ? cx - dx - w : cx + dx;
+          el.style.transform = `translate(${Math.round(x)}px, ${Math.round(a)}px)`;
+          if (p.seen) lines += `M${(left ? x + w + 3 : x - 3).toFixed(1)} ${(a + 11).toFixed(1)}L${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+        });
+      }
+    }
+    this.lines(lines, out.join(""));
+  }
+  /** How far the lids are from the middle line at this distance from the left corner. */
+  half(x, W, H) { let a = 0, b = 0.5; for (let i = 0; i < 18; i++) { const t = (a + b) / 2, u = 1 - t; if (3 * u * u * u + 3 * u * u * t * W * 0.23 + 3 * u * t * t * W * 0.77 + t * t * t * (W - 3) < x) a = t; else b = t; } return (H / 2 - 5) / 0.75 * 3 * a * (1 - a); }
+  /** The lids: two strokes that are thick in the middle and end in a point, and the white between them. */
+  eye(W, H, past) {
+    const y = H / 2, up = (y - 5) / 0.75, l = 3 - past, r = W - l, a = l + (r - l) * 0.23, b = r - (r - l) * 0.23, line = (k, back) => `C${back ? b : a} ${y - k} ${back ? a : b} ${y - k} ${back ? l : r} ${y}`;
+    this.lids.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    fill(this.lids, h("svg:path.white", { key: "w", d: `M${l} ${y}${line(up)}${line(-up, true)}Z` }), h("svg:path.lid", { key: "u", d: `M${l} ${y}${line(up)}${line(up - 10, true)}Z` }), h("svg:path.lid", { key: "l", d: `M${l} ${y}${line(-up)}${line(-up + 5, true)}Z` }));
+  }
   /** Can the camera see this point, or is the Earth in between? */
   over(v) { const c = this.cam.position, d = v.clone().sub(c), L = d.length(); d.divideScalar(L); const b = c.dot(d), disc = b * b - (c.lengthSq() - 0.985); return disc < 0 || -b - Math.sqrt(disc) > L - 0.02; }
   /** Columns stand up on the screen and lean a little outwards, so they never point straight at the eye. */
@@ -208,6 +259,7 @@ class Globe extends Stage {
     let n = 0; const lines = [], back = new T.Vector3(0, 0, 1).applyQuaternion(this.cam.quaternion).multiplyScalar(-0.004); this.hit = [];
     const put = (at, size, color, b) => { if (n >= 80) return; this.tiles.setMatrixAt(n, m.compose(at, this.cam.quaternion, size)); this.tiles.setColorAt(n, color); this.plates.setMatrixAt(n, m.compose(at.clone().add(back), this.cam.quaternion, size)); this.hit[n++] = b; };
     for (const g of this.clusters) {
+      if (this.hooks.pin) break;
       const base = new T.Vector3(...this.vec(g[0].lat, g[0].lon)), up = this.lift(base), bs = g.length === 1 ? blocks(g[0], this.per) : blocks({ eds: g.flatMap((x) => x.eds) }, Math.max(this.per, Math.ceil(g.flatMap((x) => x.eds).length / STACK)));
       const top = base.clone().addScaledVector(up, bs.length * 0.036 + 0.02); lines.push(...base.toArray(), ...top.toArray());
       bs.forEach((b, i) => put(one.copy(base).addScaledVector(up, 0.03 + i * 0.036), new T.Vector3().setScalar(b.on ? 1.22 : 1), b.dim ? this.soft : this.color[b.tone], b));
@@ -238,7 +290,7 @@ class Globe extends Stage {
     if (!vs.length) return;
     vs.forEach((v) => sum.add(v)); if (sum.length() < 0.25 * vs.length) sum.copy(vs[0]);
     sum.normalize(); const wide = Math.max(...vs.map((v) => v.angleTo(sum)));
-    this.to(Math.asin(sum.y) / rad - 6, Math.atan2(sum.x, sum.z) / rad, close ? Math.max(2.3, 2.2 + wide * 3) : Math.max(4, Math.min(5.6, 4 + wide)));
+    this.to(Math.asin(sum.y) / rad - 6, Math.atan2(sum.x, sum.z) / rad, this.hooks.pin ? this.dist : close ? Math.max(2.3, 2.2 + wide * 3) : Math.max(4, Math.min(5.6, 4 + wide)));
   }
   near2(g) { this.show(g, true); }
   reach(g) { const v = new this.T.Vector3(...this.vec(g[0].lat, g[0].lon)); if (!this.over(v) || !this.pins.contains(document.activeElement)) { if (!this.over(v)) this.show(g); } }
@@ -296,7 +348,7 @@ class Flat extends Stage {
     c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, w, t); c.fillStyle = css("--sea"); c.fillRect(0, 0, w, t);
     c.save(); c.translate(w / 2 - this.mid * FW * k, t / 2 - FH / 2 * k); c.scale(k, k); c.fillStyle = css("--land"); c.fill(this.land, "evenodd"); c.strokeStyle = css("--edge"); c.lineWidth = 0.6 / k; c.stroke(this.land); c.drawImage(this.dark, 0, 0, FW, FH); c.restore();
     for (const l of this.pic.links) { const a = this.xy(l.from.lat, l.from.lon), b = this.xy(l.to.lat, l.to.lon); c.beginPath(); c.moveTo(...a); c.quadraticCurveTo((a[0] + b[0]) / 2, Math.min(a[1], b[1]) - Math.abs(a[0] - b[0]) * 0.22, ...b); c.strokeStyle = l.tone ? css("--" + l.tone) : css(l.on ? "--ink" : "--edge"); c.lineWidth = l.on ? 2.2 : 1.2; c.stroke(); }
-    for (const g of this.clusters) { const [x, y] = this.xy(g[0].lat, g[0].lon), eds = g.flatMap((m) => m.eds), bs = blocks({ eds }, Math.max(this.per, Math.ceil(eds.length / STACK))); c.strokeStyle = css("--ink"); c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - bs.length * 11 - 4); c.stroke(); bs.forEach((b, i) => { c.fillStyle = css("--" + (b.dim ? "edge" : b.tone)); c.fillRect(x - (b.on ? 11 : 8), y - 13 - i * 11, b.on ? 22 : 16, 9); }); }
+    if (!this.hooks.pin) for (const g of this.clusters) { const [x, y] = this.xy(g[0].lat, g[0].lon), eds = g.flatMap((m) => m.eds), bs = blocks({ eds }, Math.max(this.per, Math.ceil(eds.length / STACK))); c.strokeStyle = css("--ink"); c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - bs.length * 11 - 4); c.stroke(); bs.forEach((b, i) => { c.fillStyle = css("--" + (b.dim ? "edge" : b.tone)); c.fillRect(x - (b.on ? 11 : 8), y - 13 - i * 11, b.on ? 22 : 16, 9); }); }
     for (const p of this.live()) { const [x, y] = this.xy(p.lat, p.lon), q = calm() ? 0.5 : (performance.now() - p.t0) / p.ms; c.globalAlpha = calm() ? 1 : 1 - q; c.strokeStyle = css("--" + p.tone); c.lineWidth = 3; c.beginPath(); c.arc(x, y, 8 + q * 26, 0, 7); c.stroke(); c.globalAlpha = 1; }
     return !calm() && this.pulses.length > 0;
   }
@@ -313,4 +365,22 @@ export async function openStage(root, hooks, flat = false) {
   const world = await countries();
   if (!flat && document.createElement("canvas").getContext("webgl2")) try { return new Globe(root, hooks, await import("/vendor/three.module.js"), world); } catch { /* no 3D here: the flat map shows the same */ }
   return new Flat(root, hooks, world);
+}
+
+/** Keeps one picture for one page: made when its place stands on the page, and thrown away with it. */
+export class Holder {
+  stage = null; busy = false;
+  /** Answers true when a new picture was made just now. */
+  async at(root, hooks, flat) {
+    if (!root || this.stage?.root === root || this.busy) return false;
+    this.close();
+    this.busy = true;
+    let s;
+    try { s = await openStage(root, hooks, flat); } catch { return false; } finally { this.busy = false; } // the next time the page is drawn tries again
+    if ($("#stage") !== root) { s.close(); return false; }
+    root.dataset.kind = s.kind;
+    this.stage = s;
+    return true;
+  }
+  close() { this.stage?.close(); this.stage = null; }
 }

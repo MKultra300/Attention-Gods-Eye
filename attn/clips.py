@@ -606,7 +606,8 @@ def in_short(c, ws: str) -> tuple[list[dict], list[dict]]:
     films = []
     for f in c.execute("SELECT id,title,state,done,step,why,lang,seconds,created_at FROM film WHERE workspace_id=? ORDER BY created_at DESC LIMIT 12", (ws,)):
         mine = [e["state"] for e in clips if e["film"] == f["id"]]
-        films.append({**dict(f), "ready": mine.count("review"), "making": sum(s in ("draft", "queued", "rendering") for s in mine), "clips": len(mine)})
+        pic = c.execute("SELECT id FROM hot WHERE film_id=? AND json_extract(picture,'$.sha') IS NOT NULL", (f["id"],)).fetchone()
+        films.append({**dict(f), "hot": pic["id"] if pic else "", "ready": mine.count("review"), "making": sum(s in ("draft", "queued", "rendering") for s in mine), "clips": len(mine)})
     return films, clips
 
 

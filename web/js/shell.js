@@ -18,7 +18,7 @@ export const PAGES = Object.fromEntries([
 ].map((p) => [p.key, p]));
 const MORE = [["work", "Stories and posts"], ["set", "Set up"], ["care", "Look after"]];
 
-const SMALL = matchMedia("(max-width: 900px)"); // the same width as in style.css: below it the menu is a bar at the bottom
+export const SMALL = matchMedia("(max-width: 900px)"); // the same width as in style.css: below it the menu is a bar at the bottom
 let nav = false; // the menu on a small screen
 let open = localStorage.getItem("attn:more") === "1", shut = null; // "More" on a large one: opened by hand it stays open; closed by hand on a page that stands in it, it stays closed there
 SMALL.addEventListener("change", () => { nav = false; store.tell("menu"); });

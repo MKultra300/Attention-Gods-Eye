@@ -1,11 +1,12 @@
 import { $, h, icon } from "../dom.js";
 import { ACCOUNT, EDITION, LANGS, MARKETS, OP, ORDER, SOURCE, ago, badge, lang, plural, quietNow, stamp, time, toneOf } from "../fmt.js";
 import { read, touch } from "../net.js";
-import { openStage } from "../scene.js";
+import { Holder } from "../scene.js";
 import { controls, side } from "../side.js";
 import { store } from "../store.js";
 
-let stage = null, opening = null, before = null, news = [], play = 0, flat = localStorage.getItem("attn:flat") === "1", measured = null;
+const earth = new Holder();
+let stage = null, before = null, news = [], play = 0, flat = false, measured = null;
 const pick = (kind, id) => (store.sel?.kind === kind && store.sel.id === id ? store.pick(null) : store.pick(kind, id));
 
 /** The picture of this moment, from the same filters and the same selection as the board. */
@@ -39,17 +40,13 @@ function changes(a, b) {
 }
 
 async function mount(ctx) {
-  const root = $("#stage");
-  if (!root || stage?.root === root || opening) return;
-  stage?.close(); stage = null;
-  opening = openStage(root, { pick, lost: () => { flat = true; stage?.close(); stage = null; ctx.redraw(); } }, flat);
-  try { stage = await opening; } finally { opening = null; }
-  if (!$("#stage") || $("#stage") !== root) { stage.close(); stage = null; return; }
-  root.dataset.kind = stage.kind;
+  if (!(await earth.at($("#stage"), { pick, lost: () => { flat = true; shut(); ctx.redraw(); } }, flat))) return;
+  stage = earth.stage;
   stage.update(picture()); look(false);
   if (ctx.query.measure) measure(ctx);
   ctx.redraw();
 }
+const shut = () => { earth.close(); stage = null; };
 const look = (soft) => { const r = store.related(), p = stage.pic; if (r) stage.show([...p.markets.filter((m) => r.markets.has(m.id)), ...(r.markets.size ? [] : p.sources.filter((s) => r.sources.has(s.key)))]); else if (soft) stage.all(); };
 
 async function measure(ctx) {
@@ -71,8 +68,8 @@ async function replay(ctx) {
 }
 
 export default {
-  enter(ctx) { ctx.moments = async () => { try { const m = await read("moments"); const k = Math.max(1, Math.floor(m.at.length / 60)); store.moments = m.at.filter((_, i) => i % k === 0).reverse(); ctx.redraw(); } catch { /* the list stays short */ } }; if (!store.moments.length) ctx.moments(); before = store.state; },
-  leave() { play = 0; stage?.close(); stage = null; before = null; },
+  enter(ctx) { flat = localStorage.getItem("attn:flat") === "1"; ctx.moments = async () => { try { const m = await read("moments"); const k = Math.max(1, Math.floor(m.at.length / 60)); store.moments = m.at.filter((_, i) => i % k === 0).reverse(); ctx.redraw(); } catch { /* the list stays short */ } }; if (!store.moments.length) ctx.moments(); before = store.state; },
+  leave() { play = 0; shut(); before = null; },
   picked(ctx, why) { if (why === "pick" && stage?.pic) { stage.update(picture()); look(true); } },
   view(ctx) {
     const st = store.state, now = store.at ?? store.now(), f = store.filter, eds = store.shown().flatMap((s) => Object.values(s.editions)).filter((e) => f.market === "*" || e.market === f.market), n = {}, list = [...store.moments].sort((a, b) => a - b);
@@ -86,7 +83,7 @@ export default {
             st.workspace.practice && h("span.tag", "Practice data"), old.length ? h("span.badge.t-hold", icon("clock", 16), `${plural(old.length, "source")} out of date`) : null, h("span.grow"),
             h("div.zoom", { role: "group", "aria-label": "Turn and zoom" }, [["Turn left", "left", () => stage?.turn(-25, 0)], ["Turn right", "right", () => stage?.turn(25, 0)], ["Turn north", "up", () => stage?.turn(0, 15)], ["Turn south", "down", () => stage?.turn(0, -15)], ["Closer", "plus", () => stage?.zoom(0.75)], ["Farther", "minus", () => stage?.zoom(1.33)]].map(([l, i, go]) => h("button.ghost", { type: "button", key: l, "aria-label": l, title: l, onclick: go }, icon(i, 18))), h("button.small", { type: "button", onclick: () => stage?.all() }, "Reset the view"))),
           h("div.stage", { key: "stage", id: "stage", keep: "stage" }),
-          stage?.kind === "flat" && h("p.sub", { key: "flat" }, flat && !ctx.lost ? "The flat map shows the same places, labels and actions. " : "This device cannot draw the globe. The flat map shows the same places, labels and actions. ", h("button.link", { type: "button", onclick: () => { flat = false; localStorage.removeItem("attn:flat"); stage.close(); stage = null; $("#stage").replaceChildren(); ctx.redraw(); } }, "Try the globe")),
+          stage?.kind === "flat" && h("p.sub", { key: "flat" }, flat && !ctx.lost ? "The flat map shows the same places, labels and actions. " : "This device cannot draw the globe. The flat map shows the same places, labels and actions. ", h("button.link", { type: "button", onclick: () => { flat = false; localStorage.removeItem("attn:flat"); shut(); $("#stage").replaceChildren(); ctx.redraw(); } }, "Try the globe")),
           measured && h("p", { key: "ms", role: "status" }, measured.done ? `${measured.list.filter((x) => x >= 30).length} of ${measured.list.length} seconds had 30 frames or more (${Math.round(measured.share * 100)} %). Lowest second: ${Math.min(...measured.list)} frames.` : `Counting frames, ${measured.left} seconds left. Keep this window in front.`),
           h("div.legend2", { key: "lg", role: "group", "aria-label": "Editions by state. Choose one to see only these." }, Object.entries(EDITION).filter(([k]) => n[k]).map(([k, v]) => h("button.small", { type: "button", key: k, "aria-pressed": String(f.state === k), class: "t-" + v[2], onclick: () => store.put({ filter: { ...f, state: f.state === k ? "*" : k } }) }, icon(v[1], 16), v[0], h("strong.num", n[k]))), stage?.per > 1 && h("span.sub", `One block stands for up to ${stage.per} editions.`), h("span.sub", store.related() ? "Lines join the sources and markets of your selection." : "Lines show sources and markets where something is stuck.")),
           h("div.timebar", { key: "tb" }, h("label.sr", { for: "when" }, "Look back in time"), h("input", { id: "when", type: "range", min: 0, max: list.length, step: 1, value: at < 0 ? list.length : at, "aria-valuetext": store.at ? stamp(store.at) : "Now", disabled: !list.length, onchange: (e) => { const i = Number(e.target.value); ctx.travel(i >= list.length ? null : list[i]); } }), h("strong.num", store.at ? stamp(store.at) : "Now"), h("button.small", { type: "button", disabled: !list.length, onclick: () => replay(ctx) }, icon(play ? "pause" : "play", 16), play ? "Stop the replay" : "Replay"), store.at != null && h("button.small", { type: "button", onclick: () => { play = 0; ctx.travel(null); } }, "Back to now")),

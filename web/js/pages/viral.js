@@ -1,10 +1,10 @@
 // Viral: what the world watches by hour, day, week and month, and what may be used. From here one press leads to finished clips.
 import { $, h, icon } from "../dom.js";
-import { LANGS, SOURCE, ago, badge, clip, count, lang, plural } from "../fmt.js";
+import { LANGS, SOURCE, ago, badge, count, lang, plural } from "../fmt.js";
 import { button, dialog, run, toast } from "../forms.js";
 import { ACCEPT, take } from "../film.js";
 import { read } from "../net.js";
-import { out, wait } from "../parts.js";
+import { out, thumb, wait } from "../parts.js";
 import { store } from "../store.js";
 
 const WINDOWS = { hour: "Hour", day: "Day", week: "Week", month: "Month" }, FEW = 12, ROWS = 20;
@@ -27,8 +27,6 @@ function choose(ctx, p) {
   rows = ROWS;
   ctx.reload();
 }
-
-const thumb = (x, w) => h("div.pic", x.picture ? h("img", { loading: "lazy", src: `/api/w/${store.ws}/viral/picture/${x.id}`, alt: "", width: 320, height: 180 }) : icon("clips", w), x.seconds > 0 && h("span.long", clip(x.seconds * 1000)));
 
 /** What the app is doing with a film, or the one thing to press. */
 function press(x) {
