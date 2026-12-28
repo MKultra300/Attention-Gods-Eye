@@ -383,7 +383,7 @@ class Faces(unittest.TestCase):
 
     def test_many_cuts_are_no_trouble_for_the_renderer(self):
         path = [{"n": 3, "x": 0.3 + 0.4 * (i % 2), **({"to": 0.5} if i % 5 == 0 else {})} for i in range(240)]
-        r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "gradients=s=320x180:r=30:d=24:c0=black:c1=white:x0=0:y0=0:x1=320:y1=0:speed=0.00001", "-vf",
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "gradients=s=320x180:r=30:d=24:c0=black:c1=white:x0=0:y0=0:x1=319:y1=0:speed=0.00001", "-vf",
                             f"crop=100:180:'{clip.where(path, lambda x: round(x * 320 - 50))}':0,scale=1:1", "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True)
         self.assertEqual(r.returncode, 0, r.stderr[-400:])
         g = np.frombuffer(r.stdout, np.uint8).astype(int)

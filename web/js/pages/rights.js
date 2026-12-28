@@ -19,7 +19,7 @@ export default {
     if (!d) return [head("Rights"), wait()];
     if (q === null) q = ctx.query.q || "";
     const state = (r) => ((r.expires_at && r.expires_at <= now) || (r.recheck_at && r.recheck_at <= now) ? "ended" : r.status === "conditional" && r.confirmed_by ? "confirmed" : r.status);
-    const title = (r) => { const [n, env] = r.subject.split("@"); return NAME[n] ? NAME[n] + (env === "test" ? " (practice)" : "") : store.source(r.subject)?.name || r.subject.replaceAll("_", " ").replace(/^\w/, (x) => x.toUpperCase()); };
+    const title = (r) => { const [n, env] = r.subject.split("@"); return NAME[n] ? NAME[n] + ({ test: " (practice)", hand: ", posted by you" }[env] || "") : store.source(r.subject)?.name || r.subject.replaceAll("_", " ").replace(/^\w/, (x) => x.toUpperCase()); };
     const rows = d.rights.filter((r) => (!q || `${r.subject} ${title(r)} ${USE[r.use]} ${r.conditions}`.toLowerCase().includes(q.toLowerCase())) && (!only || state(r) === only)), by = new Map();
     for (const r of rows) { const k = `${r.subject_kind}:${r.subject}`; if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
     return [head("Rights", "What the terms of each platform, source and work allow, separately for every use. What nobody has checked counts as not allowed.", button("right.set", {}, { label: "Record a permission", perm: "rights.write" })),

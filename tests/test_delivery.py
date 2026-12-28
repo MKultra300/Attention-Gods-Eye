@@ -390,6 +390,30 @@ class Gate(Platform):
         self.assertEqual(self.op(oid)["state"], "public")
         self.assertIsNotNone(self.core.store.val("SELECT resolved_at FROM inbox WHERE dedupe=?", f"op:{oid}"))
 
+    def test_an_approval_that_ran_out_is_renewed_with_one_press(self):
+        oid = self.refused("authority")
+        self.grant("publish", self.acc)
+        with self.core.store.tx() as c:
+            c.execute("UPDATE approval SET expires_at=?", (self.clock.now(),))  # it waited for three days
+            dispatch.retry(self.core, c, self.ws, oid, self.owner)
+        self.drain()
+        self.assertEqual((self.op(oid)["state"], [h["code"] for h in self.op(oid)["gate"]["hold"] if h["code"].startswith("approval")]), ("held", ["approval.expired"]))
+        o = self.approve(self.edition(), self.acc, "private")
+        self.assertEqual((o["id"], o["state"], o["visibility"]), (oid, "planned", "private"), "the delivery that waited is the one that goes, as it is approved now")
+        self.drain()
+        self.assertEqual((self.op(oid)["state"], len(self.videos()), self.core.store.val("SELECT count(*) FROM op")), ("private", 1, 1))
+        self.assertIn({"by": self.owner, "why": "Approved again"}, [h["detail"] for h in ops.history(self.core.store.c, oid)])
+
+    def test_approving_again_never_repeats_what_may_be_out(self):
+        self.grant("publish", self.acc)
+        oid = self.sent("public")
+        with self.core.store.tx() as c:
+            ops.move(self.core, c, oid, "dispatching", {"commit": "upload"})
+            ops.move(self.core, c, oid, "held", {"why": "nobody knows"})
+        with self.assertRaises(Conflict) as x:
+            self.approve(self.edition(), self.acc, "private")
+        self.assertEqual((x.exception.code, self.op(oid)["state"]), ("already_planned", "held"))
+
     def test_authority_limits(self):
         cases = {"wrong visibility": dict(visibility=["private"]), "wrong language": dict(languages=["ko"]), "wrong environment": dict(environment="live"), "not started": dict(starts_at=self.clock.now() + DAY)}
         for name, kw in cases.items():

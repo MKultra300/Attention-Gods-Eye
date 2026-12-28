@@ -122,9 +122,13 @@ def approve(core, c, ws: str, edition_id: str, digest: str, account_id: str, vis
         c.execute("UPDATE edition SET state='approved',hold_reason=NULL,version=version+1,updated_at=? WHERE id=?", (now, edition_id))
     audit.append(c, now, ws, actor, "edition.approved", edition_id, {"approval": ap, "digest": digest, "account": account_id, "visibility": visibility, "until": end, "policy": policy})
     events.emit(c, now, ws, "editions", edition_id, {"state": "approved", "lang": e["lang"]})
-    o = ops.plan(core, c, ws, c.execute("SELECT * FROM edition WHERE id=?", (edition_id,)).fetchone(), a, visibility, publish_at or now, actor, replaces=replaces, observed={"at_platform": True} if at_platform and publish_at else {})
-    if o["state"] == "held":
-        o = ops.move(core, c, o["id"], "planned", {"by": actor})
+    platform = {"at_platform": True} if at_platform and publish_at else {}
+    r = c.execute("SELECT id FROM op WHERE edition_id=? AND account_id=? AND kind='publish' AND state='held' AND provider_ref IS NULL", (edition_id, account_id)).fetchone()
+    if r and not ops.committed(c, r["id"]):  # it waited and was never sent: it goes on as it is approved now, instead of standing in its own way
+        old = ops.get(c, r["id"])["observed"]
+        o = ops.move(core, c, r["id"], "planned", {"by": actor, "why": "Approved again"}, digest=digest, visibility=visibility, publish_at=publish_at or now, observed={**{k: v for k, v in old.items() if k != "at_platform"}, **platform}, **({"replaces": replaces} if replaces else {}))
+    else:
+        o = ops.plan(core, c, ws, c.execute("SELECT * FROM edition WHERE id=?", (edition_id,)).fetchone(), a, visibility, publish_at or now, actor, replaces=replaces, observed=platform)
     ops.enqueue(core, c, o)
     return o
 
