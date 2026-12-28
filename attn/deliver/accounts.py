@@ -11,9 +11,11 @@ from ..kernel.db import J, bump, ins
 from ..kernel.errors import Conflict, Invalid, NotFound
 
 ADAPTERS = {"youtube": {"name": "YouTube Shorts", "live": "https://www.googleapis.com", "visibility": ["private", "unlisted", "public"]},
-            "export": {"name": "Download package", "live": "", "visibility": ["private"]}}
-NOT_BUILT = {"tiktok": "TikTok allows only private posts from apps it has not audited. Use the download package.", "instagram": "Needs a Meta app review and a professional account. Use the download package.",
-             "facebook": "Needs a Meta app review and a Page. Use the download package."}
+            "export": {"name": "Download package", "live": "", "visibility": ["private"]},
+            "hand": {"name": "Posted by you", "live": "", "visibility": ["public"]}}
+OWN = ("export", "hand")  # nothing leaves by itself: a person carries it out
+NOT_BUILT = {"tiktok": "TikTok allows only private posts from apps it has not audited. Post there yourself, from the page Post.", "instagram": "Needs a Meta app review and a professional account. Post there yourself, from the page Post.",
+             "facebook": "Needs a Meta app review and a Page. Post there yourself, from the page Post."}
 MODES = {"observe": "Find and rank stories. Make nothing.", "review": "Prepare previews and wait for a person.", "autopilot": "Verify, produce, schedule and post within a signed limit."}
 EDITABLE = {"label", "mode", "langs", "market", "tz", "quiet", "spacing_ms", "daily_cap", "visibility_max"}
 
@@ -85,8 +87,8 @@ def update(c, now: int, ws: str, actor: str, aid: str, expect: int, **f) -> int:
     if bad:
         raise Invalid(f"{sorted(bad)[0]} cannot be changed here.")
     clean(f)
-    if f.get("mode") == "autopilot" and get(c, ws, aid)["adapter"] == "export":
-        raise Invalid("A download package has nothing to post by itself.")
+    if f.get("mode") == "autopilot" and get(c, ws, aid)["adapter"] in OWN:
+        raise Invalid("Nothing goes out by itself here: you post it yourself.")
     v = bump(c, "account", ws, aid, expect, **{k: J(x) if isinstance(x, list) else x for k, x in f.items()})
     audit.append(c, now, ws, actor, "account.changed", aid, f)
     _ruled(c, now, ws, actor, "Changed on the Destinations page")

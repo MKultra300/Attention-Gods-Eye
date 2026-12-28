@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from . import flow, work
 from .data import assets, sources
-from .deliver import accounts
+from .deliver import accounts, hand
 from .data.rights import policy
 from .kernel.backup import mode, set_meta
 from .kernel.clock import DAY
@@ -23,6 +23,7 @@ def renew(core) -> int:
         every = [r[0] for r in c.execute("SELECT id FROM workspace").fetchall()]
         for ws in every:
             sources.seed(core, c, ws, renew=True)
+            hand.seed(c, core.clock.now(), ws)
             work.schedules(core, c, ws)
             core.jobs.enqueue(c, ws, "viral.hour", f"viral:{ws}:{catalogue()}", {}, priority=4)
         set_meta(c, "catalogue", catalogue())
@@ -34,6 +35,7 @@ def workspace(core, ws: str) -> dict:
         n, now = sources.seed(core, c, ws), core.clock.now()
         assets.seed(core, c, ws)
         accounts.seed_export(c, now, ws, ["en"])  # further languages are switched on one by one
+        hand.seed(c, now, ws)
         if c.execute("SELECT 1 FROM setting WHERE workspace_id=? AND k='flow'", (ws,)).fetchone() is None:
             core.store.put_setting(c, ws, "flow", flow.settings(c, ws), 0, "system")
         flow.begin(c, now, ws)

@@ -11,7 +11,6 @@ from ..kernel.incidents import close_item, open_item
 from . import ops
 
 ACTIVE = ("draft", "queued", "rendering", "held", "review", "approved")
-OUTSIDE = (*ops.OUT, "unknown", "dispatching")
 
 
 def dependents(c, ws: str, claims=(), assets=(), sources=(), story: str = "") -> list:
@@ -27,14 +26,14 @@ def dependents(c, ws: str, claims=(), assets=(), sources=(), story: str = "") ->
 
 
 def _ops(c, eid: str) -> list[dict]:
-    return [{"op": r["id"], "state": r["state"], "account": r["account_id"], "post": r["provider_ref"], "visibility": r["visibility"]} for r in c.execute("SELECT * FROM op WHERE edition_id=? AND kind='publish' ORDER BY created_at", (eid,))]
+    return [{"op": r["id"], "state": r["state"], "account": r["account_id"], "post": r["provider_ref"], "visibility": r["visibility"], "away": bool(r["away"])} for r in c.execute(f"SELECT *,{ops.AWAY} away FROM op WHERE edition_id=? AND kind='publish' ORDER BY created_at", (eid,))]
 
 
 def open_recall(core, c, ws: str, cause_kind: str, cause_ref: str, reason: str, actor: str, claims=(), assets=(), sources=(), story: str = "") -> dict:
     now, items = core.clock.now(), []
     for e in dependents(c, ws, claims, assets, sources, story):
         mine = _ops(c, e["id"])
-        if e["state"] not in ACTIVE and not any(o["state"] in OUTSIDE for o in mine):
+        if e["state"] not in ACTIVE and not any(o["away"] for o in mine):
             continue
         if e["state"] in ACTIVE:
             c.execute("UPDATE edition SET state='held',hold_reason=?,version=version+1,updated_at=? WHERE id=?", (reason[:400], now, e["id"]))
@@ -51,8 +50,9 @@ def open_recall(core, c, ws: str, cause_kind: str, cause_ref: str, reason: str, 
 
 
 def _status(i: dict) -> str:
-    out = [o for o in i["ops"] if o["state"] in OUTSIDE]
-    return "done" if not out else "in_progress" if i["action"] or all(o["state"] in ("dispatching", "unknown") for o in out) else "needs_action"
+    out = [o for o in i["ops"] if o["away"]]
+    asked = any(o["state"] == "ready" for o in out)  # a person has the film: only that person can say whether it is up
+    return "done" if not out else "needs_action" if asked else "in_progress" if i["action"] or all(o["state"] in ("dispatching", "unknown") for o in out) else "needs_action"
 
 
 def progress(core, c, ws: str) -> None:
@@ -67,7 +67,7 @@ def progress(core, c, ws: str) -> None:
             a = i["action"]
             if a and a["kind"] == "correct" and not a.get("withdrawing"):
                 fresh = c.execute("SELECT id FROM edition WHERE story_id=? AND lang=? AND revision>? ORDER BY revision DESC LIMIT 1", (i["story"], i["lang"], i["revision"])).fetchone()
-                ready = fresh and c.execute("SELECT 1 FROM op WHERE edition_id=? AND kind='publish' AND state=visibility", (fresh["id"],)).fetchone()
+                ready = fresh and c.execute("SELECT 1 FROM op WHERE edition_id=? AND kind='publish' AND (state=visibility OR state='told')", (fresh["id"],)).fetchone()
                 if ready:  # the corrected post is confirmed: only now take the old one down
                     a["withdrawing"], a["edition"] = True, fresh["id"]
                     for o in i["ops"]:
@@ -81,7 +81,7 @@ def progress(core, c, ws: str) -> None:
         c.execute("UPDATE recall SET items=?,closed_at=?,version=version+1 WHERE id=?", (J(items), now if done else None, r["id"]))
         key = f"recall:{r['id']}"
         if done:
-            if r["cause_kind"] == "source":  # the last post made from it is gone, so its film may go as well
+            if r["cause_kind"] == "source" or c.execute("SELECT 1 FROM asset WHERE workspace_id=? AND key=? AND kind='video'", (ws, r["cause_ref"])).fetchone():  # the last post made from it is gone, so its film may go as well
                 records.purge_films(core, c, ws, [i["edition"] for i in items], r["reason"])
             close_item(c, now, ws, key, f"All {len(items)} affected editions are frozen, corrected or withdrawn." if items else "No edition used it.", "system")
             audit.append(c, now, ws, "system", "recall.closed", r["id"], {"editions": len(items)})

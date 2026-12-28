@@ -47,7 +47,7 @@ def named(c, ws: str, kind: str, subject: str) -> str:
         r = c.execute("SELECT name FROM source WHERE workspace_id=? AND key=?" if kind == "source" else "SELECT title FROM asset WHERE workspace_id=? AND key=?", (ws, subject)).fetchone()
         return r[0] if r else subject
     name, _, env = subject.partition("@")
-    return {"youtube": "YouTube", "tiktok": "TikTok", "instagram": "Instagram", "facebook": "Facebook", "export": "The download package"}.get(name, name) + (" (practice)" if env == "test" else "")
+    return {"youtube": "YouTube", "tiktok": "TikTok", "instagram": "Instagram", "facebook": "Facebook", "export": "The download package"}.get(name, name) + {"test": " (practice)", "hand": " (posted by you)"}.get(env, "")
 
 
 def check(c, now: int, ws: str, kind: str, subject: str, use: str, account: str = "*", market: str = "*") -> tuple[bool, str]:

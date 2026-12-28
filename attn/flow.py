@@ -48,8 +48,13 @@ def settings(c, ws: str) -> dict:
                                          "langs": {"en": {"voice": assets.HOUSE_VOICE, "every": True}}, "dests": {}}
 
 
+def places(c, ws: str) -> list[dict]:
+    """The destinations these rules speak of. Where a person posts by hand, nothing runs by itself, so there is no rule to draw."""
+    return [a for a in accounts.listing(c, ws) if a["adapter"] != "hand"]
+
+
 def read(c, ws: str) -> dict:
-    s, acc = settings(c, ws), accounts.listing(c, ws)
+    s, acc = settings(c, ws), places(c, ws)
     here, mode = {a["id"] for a in acc}, {v: k for k, v in WHO.items()}
     return {"stories_per_day": s["stories_per_day"], "hours": s["hours"], "kinds": {k: {**v, "langs": sorted(v["langs"])} for k, v in s["kinds"].items()},
             "langs": {k: {**v, "to": sorted(a["id"] for a in acc if k in a["langs"])} for k, v in s["langs"].items()},
@@ -65,7 +70,7 @@ def write(core, c, ws: str, new: dict, by: str) -> list[str]:
     if v != s:
         r = c.execute("SELECT version FROM setting WHERE workspace_id=? AND k='flow'", (ws,)).fetchone()
         core.store.put_setting(c, ws, "flow", v, r[0] if r else 0, by)
-    for a in accounts.listing(c, ws):
+    for a in places(c, ws):
         d = new["dests"][a["id"]]
         f = {"mode": WHO[d["who"]], "langs": sorted(k for k, x in new["langs"].items() if a["id"] in x["to"]), "visibility_max": d["visibility"], "daily_cap": d["daily"], "spacing_ms": round(d["spacing_h"] * HOUR), "quiet": d["quiet"]}
         f = {k: x for k, x in f.items() if x != (sorted(a[k]) if k == "langs" else a[k])}
@@ -80,7 +85,7 @@ def write(core, c, ws: str, new: dict, by: str) -> list[str]:
 
 def taking(c, ws: str, r: dict) -> set[str]:
     """The connected destinations that something may be made for."""
-    return {a["id"] for a in accounts.listing(c, ws) if a["status"] == "connected" and r["dests"].get(a["id"], {}).get("who", "nobody") != "nobody"}
+    return {a["id"] for a in places(c, ws) if a["status"] == "connected" and r["dests"].get(a["id"], {}).get("who", "nobody") != "nobody"}
 
 
 def _num(x):
@@ -294,7 +299,7 @@ def usual(c, ws: str, account: dict, now: int) -> int:
 def waits_for(c, ws: str, e, account_id: str) -> list[dict]:
     """The destinations that get this film first and do not have it yet."""
     out, first = [], settings(c, ws)["dests"].get(account_id, {}).get("after", [])
-    for a in accounts.listing(c, ws) if first else []:
+    for a in places(c, ws) if first else []:
         if a["id"] in first and e["lang"] in a["langs"] and a["mode"] != "observe":
             if c.execute("SELECT 1 FROM op WHERE edition_id=? AND account_id=? AND kind='publish' AND state IN('private','unlisted','public')", (e["id"], a["id"])).fetchone() is None:
                 out.append(a)
@@ -346,7 +351,7 @@ class Flow:
 
     # what is wrong with rules that hold together as a drawing ---------------------------------------------------------------------------
     def problems(self, c, ws: str, r: dict) -> list[dict]:
-        out, now, acc = [], self.core.clock.now(), {a["id"]: a for a in accounts.listing(c, ws)}
+        out, now, acc = [], self.core.clock.now(), {a["id"]: a for a in places(c, ws)}
         no = lambda code, text, *at: out.append({"code": code, "text": text, "at": list(at)})
         for a in sorted({*r["dests"], *acc}):
             if a not in acc:
@@ -404,7 +409,7 @@ class Flow:
 
     # what a change means -----------------------------------------------------------------------------------------------------------------------
     def names(self, c, ws: str) -> dict:
-        return {a["id"]: a["label"] for a in accounts.listing(c, ws)}
+        return {a["id"]: a["label"] for a in places(c, ws)}
 
     def differences(self, c, ws: str, a: dict, b: dict) -> list[dict]:
         x, y, n = facts(a), facts(b), self.names(c, ws)
@@ -441,7 +446,7 @@ class Flow:
                     out["back"].append(row)
             elif not made(e["kind"], e["lang"]) and by is not None and by[0] == "system":  # what a person asked for stays
                 out["wait"].append(row)
-        for o in c.execute("SELECT o.*,e.lang,a.label,a.adapter,s.title FROM op o JOIN edition e ON e.id=o.edition_id JOIN story s ON s.id=e.story_id JOIN account a ON a.id=o.account_id WHERE o.workspace_id=? AND o.kind='publish' AND s.kind<>'clip' AND (o.state='planned' OR (o.state='held' AND o.hold_reason=?)) ORDER BY o.created_at", (ws, ASIDE_OP)).fetchall():
+        for o in c.execute("SELECT o.*,e.lang,a.label,a.adapter,s.title FROM op o JOIN edition e ON e.id=o.edition_id JOIN story s ON s.id=e.story_id JOIN account a ON a.id=o.account_id WHERE o.workspace_id=? AND o.kind='publish' AND s.kind<>'clip' AND a.adapter<>'hand' AND (o.state='planned' OR (o.state='held' AND o.hold_reason=?)) ORDER BY o.created_at", (ws, ASIDE_OP)).fetchall():
             d = r["dests"].get(o["account_id"], {"who": "nobody"})
             fits = d["who"] != "nobody" and (o["adapter"] == "export" or o["account_id"] in r["langs"].get(o["lang"], {}).get("to", ()))
             if fits == (o["state"] == "held") and not ops.committed(c, o["id"]):
@@ -449,7 +454,7 @@ class Flow:
         return out
 
     def effects(self, c, ws: str, old: dict, new: dict) -> dict:
-        now, svc, acc = self.core.clock.now(), self.core.auth.service(ws), {a["id"]: a for a in accounts.listing(c, ws)}
+        now, svc, acc = self.core.clock.now(), self.core.auth.service(ws), {a["id"]: a for a in places(c, ws)}
         t = self._touched(c, ws, new)
         a, b = facts(old), facts(new)
         most = lambda r: r["stories_per_day"] * max((sum(1 for x in v["langs"]) for v in r["kinds"].values()), default=0)
@@ -482,7 +487,7 @@ class Flow:
         made = {i: {**m, "langs": {k: t for k, t in m["langs"].items() if t < start}} for i, m in real.items() if m["at"] < start}
         ticks = sorted({t for v in past.values() for t, _ in v if t >= start} | {*range(now, start - 1, -HOUR)})  # each change of a story, and every hour as the producer looks
         open_, out = taking(c, ws, r), []
-        acc = {a["id"]: a for a in accounts.listing(c, ws)}
+        acc = {a["id"]: a for a in places(c, ws)}
         for t in ticks:
             live = []
             for i, s in story.items():

@@ -324,6 +324,43 @@ class Upgrade(CoreCase):
         self.assertEqual({x["k"] for x in st.all("SELECT k FROM setting WHERE workspace_id='ws_a'")}, {"flow", "staffing"})
         self.assertEqual(flow.settings(st.c, "ws_b"), flow.settings(st.c, "ws_never_seen"), "a workspace that had decided nothing gets the usual start")
 
+    def test_deliveries_learn_the_two_states_of_posting_by_hand_and_nothing_is_lost(self):
+        d = Path(tempfile.mkdtemp(prefix="attn-mig-"))
+        self.addCleanup(shutil.rmtree, d, True)
+        old = d / "old"
+        old.mkdir()
+        for n, p in Store.migrations():
+            if n < 9:
+                shutil.copy(p, old)
+        st = Store(d / "home" / "attention.db", self.clock)
+        self.addCleanup(st.close)
+        self.assertEqual(st.migrate(old)[-1], 8)
+        states = ("planned", "held", "dispatching", "unknown", "uploaded", "processing", "scheduled", "private", "unlisted", "public", "failed", "cancelled", "withdrawn")
+        with st.tx() as c:
+            c.execute("INSERT INTO workspace(id,name,tz,created_at) VALUES('ws_a','A','UTC',1)")
+            c.execute("INSERT INTO account(id,workspace_id,platform,label,environment,adapter,status,created_at) VALUES('ac_1','ws_a','youtube','Mine','live','youtube','connected',1)")
+            for i, s in enumerate(states):
+                c.execute("INSERT INTO op(id,workspace_id,kind,edition_id,digest,account_id,visibility,publish_at,state,hold_reason,attempts,provider_ref,observed,created_at,updated_at) VALUES(?,'ws_a','publish',?,'d','ac_1','private',5,?,?,?,?,?,1,?)",
+                          (f"op_{i}", f"ed_{i}", s, "why" if s == "held" else None, i, f"v{i}", json.dumps({"n": i}), i))
+                for k in range(3):
+                    c.execute("INSERT INTO op_event VALUES(?,?,?,'',?,?)", (f"op_{i}", k + 1, k, s, json.dumps({"k": k})))
+                c.execute("INSERT INTO receipt VALUES(?,'ws_a',?,?,'private','live','{}','h')", (f"rc_{i}", f"op_{i}", i))
+        kept = lambda: [[tuple(r) for r in st.all(f"SELECT rowid,* FROM {t} ORDER BY rowid")] for t in ("op", "op_event", "receipt")]
+        before = kept()
+        self.assertIn(9, st.migrate())
+        self.assertEqual(kept(), before, "every delivery, its history and its receipts are the same")
+        self.assertEqual(([tuple(r) for r in st.all("PRAGMA foreign_key_check")], st.val("SELECT count(*) FROM sqlite_master WHERE name GLOB '*_9'")), ([], 0))
+        new = "INSERT INTO op(id,workspace_id,kind,edition_id,digest,account_id,visibility,publish_at,state,created_at,updated_at) VALUES(?,'ws_a','publish',?,'d','ac_1','public',5,?,1,1)"
+        with st.tx() as c:
+            c.execute(new, ("op_r", "ed_r", "ready"))
+            c.execute(new, ("op_t", "ed_t", "told"))
+        for bad in (("op_x", "ed_x", "posted"), ("op_y", "ed_t", "planned")):  # a state nobody knows; a second delivery of the same film to the same place
+            with self.assertRaises(sqlite3.IntegrityError), st.tx() as c:
+                c.execute(new, bad)
+        for gone in ("DELETE FROM op WHERE id='op_0'", "DELETE FROM account"):  # the ties between the tables still hold
+            with self.assertRaises(sqlite3.IntegrityError), st.tx() as c:
+                c.execute(gone)
+
     def test_newer_data_is_refused_and_a_broken_step_changes_nothing(self):
         d = Path(tempfile.mkdtemp(prefix="attn-mig-"))
         self.addCleanup(shutil.rmtree, d, True)

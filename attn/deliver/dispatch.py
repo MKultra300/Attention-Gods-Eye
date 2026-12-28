@@ -52,8 +52,12 @@ def handle(core, job) -> dict:
     while steps < 12:
         steps += 1
         o, e, a, st = _load(core, op_id)
-        if o["state"] in ("held", *ops.DONE):
+        if o["state"] in ("held", "ready", "told", *ops.DONE):
             return {"state": o["state"]}
+        if a["adapter"] == "hand":
+            from . import hand
+            with core.store.tx() as c:
+                return {"state": hand.turn(core, c, ops.get(c, op_id))["state"]}
         try:
             r = withdraw(core, o, e, a) if o["kind"] == "withdraw" else export(core, o, e, a, st) if a["adapter"] == "export" else step(core, job, o, e, a)
         except Denied as x:
@@ -464,6 +468,8 @@ def ask_withdraw(core, c, ws: str, op_id: str, actor: str, why: str, delete: boo
         o = ops.move(core, c, o["id"], "planned" if o["state"] in ("held", "withdrawn") else o["state"], {"by": actor, "delete": want["delete"]}, observed={**o["observed"], **want})  # authority may have arrived since
     else:
         o = ops.plan(core, c, ws, e, a, "private", 0, actor, kind="withdraw", replaces=op_id, observed=want)
+    if a["adapter"] == "hand":  # the app has no key to that account: the person who posted takes it down
+        return ops.move(core, c, o["id"], "ready", {"by": actor}) if o["state"] == "planned" else o
     ops.enqueue(core, c, o)
     return o
 
@@ -517,7 +523,7 @@ def reconcile(core, job) -> dict:
     ws, seen, odd = job["workspace_id"], 0, 0
     for r in core.store.all("SELECT * FROM op WHERE workspace_id=? AND kind='publish' AND state IN('scheduled','private','unlisted','public') AND provider_ref IS NOT NULL AND json_extract(observed,'$.verified') ORDER BY confirmed_at DESC LIMIT 50", ws):
         a = accounts.get(core.store.c, ws, r["account_id"])
-        if a["adapter"] == "export" or a["status"] != "connected":
+        if a["adapter"] in accounts.OWN or a["status"] != "connected":
             continue
         o, v = ops.get(core.store.c, r["id"]), None
         try:

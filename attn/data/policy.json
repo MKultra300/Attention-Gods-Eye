@@ -370,6 +370,74 @@
     "publishing": "Leads only.",
     "analytics": "No access."
    }
+  },
+  "platform:tiktok@hand": {
+   "terms": "https://www.tiktok.com/legal/terms-of-service",
+   "basis": "own",
+   "checked": "2026-12-28",
+   "recheck_days": 365,
+   "note": "You post it yourself, signed in as yourself. The rules of the network for people apply to you; this app never signs in there.",
+   "allowed": [
+    "access",
+    "storage",
+    "analysis",
+    "rendering",
+    "scheduling",
+    "publishing",
+    "analytics"
+   ],
+   "denied": {}
+  },
+  "platform:instagram@hand": {
+   "terms": "https://help.instagram.com/581066165581870",
+   "basis": "own",
+   "checked": "2026-12-28",
+   "recheck_days": 365,
+   "note": "You post it yourself, signed in as yourself. The rules of the network for people apply to you; this app never signs in there.",
+   "allowed": [
+    "access",
+    "storage",
+    "analysis",
+    "rendering",
+    "scheduling",
+    "publishing",
+    "analytics"
+   ],
+   "denied": {}
+  },
+  "platform:youtube@hand": {
+   "terms": "https://www.youtube.com/t/terms",
+   "basis": "own",
+   "checked": "2026-12-28",
+   "recheck_days": 365,
+   "note": "You post it yourself, signed in as yourself. The rules of the network for people apply to you; this app never signs in there.",
+   "allowed": [
+    "access",
+    "storage",
+    "analysis",
+    "rendering",
+    "scheduling",
+    "publishing",
+    "analytics"
+   ],
+   "denied": {}
+  },
+  "platform:facebook@hand": {
+   "terms": "https://www.facebook.com/terms.php",
+   "basis": "own",
+   "checked": "2026-12-28",
+   "recheck_days": 365,
+   "note": "You post it yourself, signed in as yourself. The rules of the network for people apply to you; this app never signs in there.",
+   "allowed": [
+    "access",
+    "storage",
+    "analysis",
+    "rendering",
+    "scheduling",
+    "publishing",
+    "analytics"
+   ],
+   "denied": {}
   }
  }
 }

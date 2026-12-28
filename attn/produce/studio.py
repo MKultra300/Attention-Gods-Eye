@@ -165,7 +165,7 @@ def verify(core, c, e) -> str | None:
 
 def released(c, ws, lang, story_id, since) -> list[dict]:
     """Titles and covers already out in this language, to catch repetition."""
-    q = c.execute("SELECT DISTINCT e.id,e.meta,e.story_id FROM edition e JOIN op o ON o.edition_id=e.id WHERE e.workspace_id=? AND e.lang=? AND e.story_id<>? AND o.kind='publish' AND o.state IN ('scheduled','private','unlisted','public','uploaded','processing') AND o.created_at>?",
+    q = c.execute("SELECT DISTINCT e.id,e.meta,e.story_id FROM edition e JOIN op o ON o.edition_id=e.id WHERE e.workspace_id=? AND e.lang=? AND e.story_id<>? AND o.kind='publish' AND o.state IN ('scheduled','told','private','unlisted','public','uploaded','processing') AND o.created_at>?",
                   (ws, lang, story_id, since))
     return [{"story": r["story_id"], "title": json.loads(r["meta"]).get("title", ""), "cover": json.loads(r["meta"]).get("cover", "")} for r in q]
 

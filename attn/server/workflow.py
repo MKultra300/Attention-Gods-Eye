@@ -21,7 +21,7 @@ def whole(q: Ask) -> dict:
         x["by"] = who.get(x["by"], "Someone who left")
     say = lambda la: [{"value": a["key"], "label": a["title"], "why": (assets.problem(c, now, q.ws, a) or ("", ""))[1]} for a in assets.voices(c, q.ws, la)]
     return {**v, "kinds": flow.KINDS, "langs": NAMES, "need": flow.READERS, "readers": {la: flow.readers(c, q.ws, la) for la in NAMES}, "voices": {la: say(la) for la in NAMES}, "usual_gap_h": flow.GAP_H,
-            "dests": [{**{k: a[k] for k in ("id", "label", "environment", "adapter", "platform", "status", "tz", "version")}, "visibility": accounts.ADAPTERS[a["adapter"]]["visibility"]} for a in accounts.listing(c, q.ws)]}
+            "dests": [{**{k: a[k] for k in ("id", "label", "environment", "adapter", "platform", "status", "tz", "version")}, "visibility": accounts.ADAPTERS[a["adapter"]]["visibility"]} for a in flow.places(c, q.ws)]}
 
 
 def version(q: Ask) -> dict:

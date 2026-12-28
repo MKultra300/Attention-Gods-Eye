@@ -236,10 +236,18 @@ def _(q):
 def _targets(q: Ask) -> list[dict]:
     e, out = _ed(q), []
     for a in accounts.listing(q.core.store.c, q.ws):
-        why = "" if a["adapter"] == "export" or e["lang"] in a["langs"] else "Does not take this language."
+        why = "" if a["adapter"] in accounts.OWN or e["lang"] in a["langs"] else "Does not take this language."
         why = why or ("" if a["status"] == "connected" else f"Is {a['status'].replace('_', ' ')}.")
-        out.append({"value": a["id"], "label": f"{a['label']} ({'test' if a['environment'] == 'test' else 'live'})", "disabled": bool(why), "why": why, "visibility": [v for v in accounts.ADAPTERS[a["adapter"]]["visibility"] if v == "private" or desk.gate.LEVEL[v] <= desk.gate.LEVEL[a["visibility_max"]]]})
+        out.append({"value": a["id"], "label": f"{a['label']} ({'you post it' if a['adapter'] == 'hand' else 'test' if a['environment'] == 'test' else 'live'})", "disabled": bool(why), "why": why, "visibility": [v for v in accounts.ADAPTERS[a["adapter"]]["visibility"] if v == "private" or desk.gate.LEVEL[v] <= desk.gate.LEVEL[a["visibility_max"]]]})
     return out
+
+
+def _down(q: Ask) -> list[dict]:
+    o = ops.get(q.core.store.c, q.query.get("id", ""), q.ws)
+    why = F("why", "Why?", "longtext", max=300)
+    if accounts.get(q.core.store.c, q.ws, o["account_id"])["adapter"] == "hand":
+        return [why]  # how is decided there, by the person who takes it down
+    return [F("how", "How?", "choice", value="hide", options=O((("hide", "Make it private. It can be shown again."), ("delete", "Delete it for good at the platform.")))), why]
 
 
 @act("edition.approve", "Approve for a destination", "edition.approve", lambda q: [F("account", "Where should it go?", "choice", options=_targets(q)), F("visibility", "Who may see it?", "choice", options=O(VIS.items()), value="private"), F("publish_at", "When? Leave empty for the next free time.", "time", required=False)],
@@ -265,10 +273,10 @@ def _(q):
     return tx(q, lambda c: {"op": ops.cancel(q.core, c, q.ws, q.want("id"), q.actor)})
 
 
-@act("op.withdraw", "Take this post down", "recall.write", lambda q: [F("how", "How?", "choice", value="hide", options=O((("hide", "Make it private. It can be shown again."), ("delete", "Delete it for good at the platform.")))), F("why", "Why?", "longtext", max=300)],
+@act("op.withdraw", "Take this post down", "recall.write", _down,
      view="deliveries", ref=True, danger=True, words="remove delete hide unpublish recall", text="The post counts as withdrawn only when the platform confirms it.")
 def _(q):
-    return tx(q, lambda c: {"op": dispatch.ask_withdraw(q.core, c, q.ws, q.want("id"), q.actor, q.want("why", most=300), delete=q.want("how") == "delete")})
+    return tx(q, lambda c: {"op": dispatch.ask_withdraw(q.core, c, q.ws, q.want("id"), q.actor, q.want("why", most=300), delete=q.want("how", default="hide") == "delete")})
 
 
 @act("op.resend", "I checked the channel: no post is there", "resume", lambda q: [F("sure", "I opened the channel and looked for this video. It is not there.", "bool")], view="deliveries", ref=True, danger=True, words="unknown outcome send again", text="Only then is the same file sent once more.")
@@ -314,12 +322,16 @@ def _(q):
 
 def _acc_fields(q):
     a = accounts.get(q.core.store.c, q.ws, q.query.get("id", ""))
+    if a["adapter"] == "hand":
+        return [F("label", "Name", value=a["label"], max=80, hint="For example the name of your channel there.")]
     return [F("label", "Name", value=a["label"], max=80), F("mode", "How it works", "choice", options=O(MODES), value=a["mode"]), F("langs", "Languages it takes", "choices", options=MADE(q), value=a["langs"]), F("visibility_max", "Most visible post allowed", "choice", options=O(VIS.items()), value=a["visibility_max"]),
             F("daily_cap", "Most posts a day", "number", min=0, max=50, value=a["daily_cap"]), F("spacing_h", "Hours between posts", "number", min=0, max=168, value=a["spacing_ms"] // HOUR), F("quiet_from", "Quiet from", "clock", required=False, value=a["quiet"][0][0] if a["quiet"] else ""), F("quiet_to", "Quiet until", "clock", required=False, value=a["quiet"][0][1] if a["quiet"] else ""), F("tz", "Time zone", value=a["tz"])]
 
 
 @act("account.update", "Change the rules of this destination", "account.write", _acc_fields, view="destinations", ref=True, words="mode autopilot quiet hours limit spacing languages")
 def _(q):
+    if accounts.get(q.core.store.c, q.ws, q.want("id"))["adapter"] == "hand":
+        return tx(q, lambda c: {"version": accounts.update(c, q.core.clock.now(), q.ws, q.actor, q.want("id"), q.want("version", int), label=q.want("label", most=80))})
     f = {"label": q.want("label", most=80), "mode": q.want("mode"), "langs": _made(q), "visibility_max": q.want("visibility_max"), "daily_cap": q.want("daily_cap", int), "spacing_ms": q.want("spacing_h", int) * HOUR, "tz": q.want("tz")}
     a, b = q.want("quiet_from", default=""), q.want("quiet_to", default="")
     if bool(a) != bool(b):

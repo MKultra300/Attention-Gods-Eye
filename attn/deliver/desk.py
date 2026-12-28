@@ -18,19 +18,23 @@ APPROVAL_MS = 72 * HOUR
 def waiting(c, ws: str, now: int) -> list[dict]:
     """Finished videos nobody has decided on, one line per story, in the shape of an inbox line. It is worked out from the editions each time, so it cannot be older than they are."""
     from ..produce.studio import NAMES
+    from . import hand
     out: dict[str, list] = {}
-    for e in c.execute("SELECT e.id,e.lang,e.files,e.updated_at,s.id sid,s.title,s.expires_at,s.kind,s.angle FROM edition e JOIN story s ON s.id=e.story_id WHERE e.workspace_id=? AND e.state='review' AND s.state='verified' AND COALESCE(s.expires_at,?+1)>? ORDER BY e.updated_at", (ws, now, now)):
+    for e in c.execute("SELECT e.id,e.lang,e.files,e.updated_at,s.id sid,s.title,s.expires_at,s.kind,s.angle FROM edition e JOIN story s ON s.id=e.story_id WHERE e.workspace_id=? AND e.state='review' AND s.kind<>'clip' AND s.state='verified' AND COALESCE(s.expires_at,?+1)>? ORDER BY e.updated_at", (ws, now, now)):
         if json.loads(e["files"]).get("video"):
-            out.setdefault(json.loads(e["angle"])["film"] if e["kind"] == "clip" else e["sid"], []).append(e)
+            out.setdefault(e["sid"], []).append(e)
+    for e in hand.stack(c, ws):  # clips, and films that somebody has begun to post by hand
+        out.setdefault(json.loads(e["angle"]).get("film") or e["story_id"], []).append({"id": e["id"], "lang": e["lang"], "updated_at": e["updated_at"], "sid": e["story_id"], "title": e["stitle"], "expires_at": None, "kind": "clip" if e["kind"] == "clip" else "hand"})
     if not out:
         return []
     read = {x for r in c.execute("SELECT m.langs FROM membership m JOIN principal p ON p.id=m.principal_id WHERE m.workspace_id=? AND p.disabled_at IS NULL", (ws,)) for x in json.loads(r["langs"])}
     lines = []
     for sid, es in out.items():
-        if es[0]["kind"] == "clip":  # all clips of one recording are one line
-            n, of = len(es), c.execute("SELECT title FROM film WHERE id=?", (sid,)).fetchone()[0]
-            lines.append({"id": f"review:{sid}", "workspace_id": ws, "dedupe": f"review:{sid}", "kind": "review", "ref_kind": "film", "ref": sid, "title": f"{n} clip{'' if n == 1 else 's'} ready to post: {cut(of, 80)}",
-                          "cause": "Finished from your recording. Nothing goes out before you have watched it and pressed Post.", "impact": "Clips wait as long as you like. Other work continues.", "next_action": {"label": "Watch the clips", "view": "clips", "ref": sid, "needs": "operator"},
+        if es[0]["kind"] in ("clip", "hand"):  # all clips of one recording are one line
+            n, clip = len(es), es[0]["kind"] == "clip"
+            of = c.execute("SELECT title FROM film WHERE id=?", (sid,)).fetchone()[0] if clip else es[0]["title"]
+            lines.append({"id": f"review:{sid}", "workspace_id": ws, "dedupe": f"review:{sid}", "kind": "review", "ref_kind": "film" if clip else "story", "ref": sid, "title": f"{f'{n} clip' + ('' if n == 1 else 's') if clip else 'A film'} ready to post: {cut(of, 80)}",
+                          "cause": "Finished. Nothing goes out before you have watched it and pressed Post." if clip else "You said yes to it. It goes out when you post it.", "impact": "It waits as long as you like. Other work continues.", "next_action": {"label": "Watch and post", "view": "post", "ref": es[0]["id"], "needs": "operator"},
                           "severity": "normal", "deadline": None, "cost_micro": None, "opened_at": max(e["updated_at"] for e in es), "resolved_at": None, "resolution": None, "resolved_by": None, "editions": [e["id"] for e in es],
                           "making": c.execute("SELECT count(*) FROM edition e JOIN story s ON s.id=e.story_id WHERE s.kind='clip' AND s.workspace_id=? AND json_extract(s.angle,'$.film')=? AND e.state IN('draft','queued','rendering')", (ws, sid)).fetchone()[0]})
             continue
@@ -47,7 +51,8 @@ def waiting(c, ws: str, now: int) -> list[dict]:
 
 def inbox(c, ws: str, now: int) -> list[dict]:
     """Everything that needs a person, the most urgent first. The page, Home, and the alerts read this one list."""
-    box = [{**dict(r), "next_action": json.loads(r["next_action"])} for r in c.execute("SELECT * FROM inbox WHERE workspace_id=? AND resolved_at IS NULL", (ws,))] + waiting(c, ws, now)
+    from . import hand
+    box = [{**dict(r), "next_action": json.loads(r["next_action"])} for r in c.execute("SELECT * FROM inbox WHERE workspace_id=? AND resolved_at IS NULL", (ws,))] + waiting(c, ws, now) + hand.waiting(c, ws)
     return sorted(box, key=lambda x: (("critical", "high", "normal").index(x["severity"]) if x["severity"] in ("critical", "high", "normal") else 3, x["deadline"] or 9e18, x["opened_at"], x["id"]))
 
 
@@ -60,9 +65,9 @@ def _there(e) -> None:
 def review(core, c, ws: str, edition_id: str, digest: str, reviewer: str, verdict: str, scores: dict, note: str = "") -> str:
     """A person who reads this language has watched this exact file."""
     e, now = row(c, "edition", ws, edition_id), core.clock.now()
-    m = c.execute("SELECT langs FROM membership WHERE workspace_id=? AND principal_id=?", (ws, reviewer)).fetchone()
-    if m is None or e["lang"] not in json.loads(m["langs"]):
-        raise Denied("Only someone listed as a competent reader of this language can review it.", "language")
+    m = c.execute("SELECT langs,role FROM membership WHERE workspace_id=? AND principal_id=?", (ws, reviewer)).fetchone()
+    if m is None or e["lang"] not in json.loads(m["langs"]) and not gate.wordless(e):
+        raise Denied("Only someone listed as a competent reader of this language can review it.", "language", lang=e["lang"], own=bool(m) and m["role"] == "owner")
     if e["digest"] != digest:
         raise Conflict("This edition changed while you were reviewing. Watch the new version.", "changed", digest=e["digest"])
     if e["state"] not in ("review", "approved"):
@@ -70,9 +75,10 @@ def review(core, c, ws: str, edition_id: str, digest: str, reviewer: str, verdic
     _there(e)
     if verdict not in ("pass", "fail"):
         raise Invalid("Choose pass or send back.")
-    if set(scores) != set(SCORES) or not all(isinstance(v, int) and 1 <= v <= 5 for v in scores.values()):
+    plain = not scores and json.loads(e["script"]).get("kind") == "clip"  # people speak for themselves in a clip: whoever posts it has watched it, and there is no translation or computer voice to score
+    if not plain and (set(scores) != set(SCORES) or not all(isinstance(v, int) and 1 <= v <= 5 for v in scores.values())):
         raise Invalid("Score all eight points from 1 to 5.")
-    if verdict == "pass" and min(scores[k] for k in ("accuracy", "promise", "pronunciation", "readability")) < 3:
+    if verdict == "pass" and not plain and min(scores[k] for k in ("accuracy", "promise", "pronunciation", "readability")) < 3:
         raise Invalid("Accuracy, promise, pronunciation and readability need at least 3 to pass.")
     if verdict == "fail" and len(note.strip()) < 5:
         raise Invalid("Say what should change.")

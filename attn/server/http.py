@@ -12,7 +12,7 @@ import time
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.parse import parse_qsl, quote, unquote, urlsplit
 
 from ..kernel import events
 from ..kernel.errors import AttnError, Denied, Invalid
@@ -221,7 +221,8 @@ class Handler(BaseHTTPRequestHandler):
         b = min(size - 1 if b is None else b, size - 1)
         extra = {"Accept-Ranges": "bytes", **({"Content-Range": f"bytes {a}-{b}/{size}"} if status == 206 else {})}
         if f.download:
-            extra["Content-Disposition"] = f'attachment; filename="{re.sub(r"[^A-Za-z0-9._ -]", "_", f.name)}"'
+            plain = re.sub(r"[^A-Za-z0-9._ -]", "_", f.name)  # a name in any script goes along in the standard form beside the plain one
+            extra["Content-Disposition"] = f'attachment; filename="{plain}"' + ("" if plain == f.name else f"; filename*=UTF-8''{quote(f.name, safe='')}")
         self._head(status, f.kind, b - a + 1, extra, f.csp)
         with open(f.path, "rb") as h:
             h.seek(a)
@@ -283,9 +284,10 @@ class App(ThreadingHTTPServer):
         super().__init__((host, port), Handler)
         port = self.server_address[1]
         self.door = Door(core, {f"{n}:{p}" for n in ("127.0.0.1", "localhost") for p in {port, public}})
-        from . import actions, changes, clips, updates, views, viral, workflow  # noqa: F401  updates only adds buttons
+        from . import actions, changes, clips, post, updates, views, viral, workflow  # noqa: F401  updates only adds buttons
         views.register(self.door)
         clips.register(self.door)
+        post.register(self.door)
         viral.register(self.door)
         changes.register(self.door)
         workflow.register(self.door)

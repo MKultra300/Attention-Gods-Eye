@@ -86,7 +86,7 @@ def _follow(core, c, ws: str, sid: str, changed: list[str], state: str) -> dict:
     from ..produce import studio
     texts = [r[0] for r in c.execute(f"SELECT text FROM claim WHERE id IN({','.join('?' * len(changed))})", changed)]
     reason = "Corrected by the source: " + "; ".join(texts)[:300]
-    remade, out = [], [e for e in recall.dependents(c, ws, claims=changed) if any(o["state"] in recall.OUTSIDE for o in recall._ops(c, e["id"]))]
+    remade, out = [], [e for e in recall.dependents(c, ws, claims=changed) if any(o["away"] for o in recall._ops(c, e["id"]))]
     r = recall.open_recall(core, c, ws, "claim", ",".join(changed)[:200], reason, "system", claims=changed)["id"] if out else None
     for e in c.execute("SELECT e.* FROM edition e WHERE e.story_id=? AND e.revision=(SELECT MAX(revision) FROM edition x WHERE x.story_id=e.story_id AND x.lang=e.lang)", (sid,)).fetchall():
         if e["state"] not in studio.LIVE_STATES or e["id"] in {x["id"] for x in out} or e["hold_reason"] == flow.ASIDE:
@@ -110,7 +110,7 @@ def expire(core, c, ws: str, sid: str) -> dict:
     n = 0
     for e in c.execute("SELECT id,state FROM edition WHERE story_id=? AND state IN('draft','queued','rendering','held','review','approved')", (sid,)).fetchall():
         n += ops.release_edition(core, c, ws, e["id"], "The story is over.", "system")
-        if not c.execute(f"SELECT 1 FROM op WHERE edition_id=? AND state IN({','.join(repr(x) for x in recall.OUTSIDE)})", (e["id"],)).fetchone():
+        if not c.execute(f"SELECT 1 FROM op WHERE edition_id=? AND {ops.AWAY}", (e["id"],)).fetchone():
             c.execute("UPDATE edition SET state='withdrawn',hold_reason='The story ended before this was sent.',version=version+1,updated_at=? WHERE id=?", (now, e["id"]))
     close_item(c, now, ws, f"story:{sid}", "The story is over.", "system")
     audit.append(c, now, ws, "system", "story.expired", sid, {"cancelled": n})

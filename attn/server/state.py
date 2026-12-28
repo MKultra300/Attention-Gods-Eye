@@ -20,8 +20,6 @@ from ..viral import board
 EVERY, KEEP = 10 * MINUTE, 7 * DAY
 WHERE = {"noaa_swpc": {"lat": 40.0, "lon": -105.3, "place": "Boulder, Colorado", "kind": "station"}, "noaa_goes": {"lat": 0.0, "lon": -75.2, "place": "GOES-19, 35,786 km above the equator", "kind": "satellite"},
          "gdelt": {"lat": None, "lon": None, "place": "News sites worldwide", "kind": "network"}, "sky": {"lat": None, "lon": None, "place": "Calculated on this computer", "kind": "local"}}
-SENT = ("uploaded", "processing", "scheduled", "private", "unlisted", "public")
-MOVING = ("planned", "dispatching", "uploaded", "processing", "unknown")
 
 
 def workers(core) -> list[dict]:
@@ -51,7 +49,7 @@ def editions(c, ws: str, story_ids: list[str]) -> dict[str, dict]:
 
 
 def ops_of(c, ws: str, since: int) -> list[dict]:
-    q = c.execute("SELECT o.*,e.lang,e.story_id,e.meta,a.label,a.environment,a.adapter,a.platform FROM op o JOIN edition e ON e.id=o.edition_id JOIN account a ON a.id=o.account_id WHERE o.workspace_id=? AND (o.updated_at>? OR o.state IN('planned','held','dispatching','unknown','uploaded','processing','scheduled')) ORDER BY o.publish_at DESC LIMIT 400", (ws, since))
+    q = c.execute("SELECT o.*,e.lang,e.story_id,e.meta,a.label,a.environment,a.adapter,a.platform FROM op o JOIN edition e ON e.id=o.edition_id JOIN account a ON a.id=o.account_id WHERE o.workspace_id=? AND (o.updated_at>? OR o.state IN('planned','held','ready','dispatching','unknown','uploaded','processing','scheduled')) ORDER BY o.publish_at DESC LIMIT 400", (ws, since))
     return [{"id": o["id"], "kind": o["kind"], "edition": o["edition_id"], "story": o["story_id"], "lang": o["lang"], "account": o["account_id"], "to": o["label"], "environment": o["environment"], "adapter": o["adapter"], "platform": o["platform"], "state": o["state"], "visibility": o["visibility"],
              "publish_at": o["publish_at"], "why": o["hold_reason"] or "", "title": json.loads(o["meta"]).get("title", ""), "post": o["provider_ref"], "confirmed_at": o["confirmed_at"], "updated_at": o["updated_at"]} for o in q]
 
@@ -141,7 +139,7 @@ def home(core, s: dict) -> dict:
              "note": f"{len(held)} edition{'s are' if len(held) != 1 else ' is'} on hold." if held else ""}
     d = s["inbox"]
     decide = {"title": d[0]["title"] if d else "Nothing needs a decision", "n": len(d), "ids": [x["id"] for x in d], "deadline": d[0]["deadline"] if d else None, "text": d[0]["cause"] if d else "You can close the app. Work continues without it.", "note": f"{len(d) - 1} more in the inbox." if len(d) > 1 else ""}
-    live = [a for a in s["accounts"] if a["environment"] == "live" and a["status"] == "connected" and a["adapter"] != "export"]
+    live = [a for a in s["accounts"] if a["environment"] == "live" and a["status"] == "connected" and a["adapter"] not in accounts.OWN]
     m, spent = s["money"], sum(b["spent"] for b in s["money"]["budgets"])
     views = core.store.one("SELECT COUNT(*) n, MAX(arrived_at) at FROM metric WHERE workspace_id=? AND mode='live'", s["workspace"]["id"])
     audience = "No audience numbers yet, because no live channel is connected." if not live else "No audience numbers have arrived yet." if not views["n"] else "Audience numbers are in."

@@ -16,7 +16,7 @@ J = json.loads
 RAW = {"Content-Type": "application/octet-stream"}
 
 
-class Films(Served):
+class Recordings(Served):
     def setUp(self) -> None:
         super().setUp()
         self.cut = Cutter()
@@ -40,6 +40,8 @@ class Films(Served):
         self.assertEqual(s, 200, b)
         return b["films"]
 
+
+class Films(Recordings):
     def test_from_the_file_to_the_finished_clips(self):
         f = self.film()
         x = self.clips()[0]

@@ -380,7 +380,8 @@ class Leaving(ClipCase):
         self.assertEqual((box[0]["id"], len(box[0]["editions"])), (f"review:{f}", 2))
         self.assertIn("2 clips", box[0]["title"])
         self.assertIn("My surf trip", box[0]["title"])
-        self.assertEqual((box[0]["next_action"]["view"], box[0]["next_action"]["ref"]), ("clips", f))
+        a = box[0]["next_action"]
+        self.assertEqual((a["view"], a["ref"] in {e["id"] for e in es}), ("post", True))
 
     def test_a_person_decides_about_every_clip(self):
         """No standing permission covers a recording nobody has looked at."""

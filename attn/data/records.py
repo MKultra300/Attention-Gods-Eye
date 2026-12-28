@@ -102,7 +102,7 @@ def rekey(core, c) -> int:
         if not core.vault.has(s["vault_key"]):
             n += c.execute("UPDATE record SET sealed=NULL,mac='',purged_at=?,purge_reason='Its key was lost with the old computer.' WHERE purged_at IS NULL AND source_id=?", (now, s["id"])).rowcount
             core.vault.new_key(s["vault_key"])
-    c.execute("UPDATE account SET status='not_connected',status_detail='Sign in again: the stored sign-in was lost with the old computer.',version=version+1 WHERE status='connected' AND adapter<>'export'")
+    c.execute("UPDATE account SET status='not_connected',status_detail='Sign in again: the stored sign-in was lost with the old computer.',version=version+1 WHERE status='connected' AND adapter NOT IN('export','hand')")
     return n
 
 
@@ -149,11 +149,11 @@ def revoke_source(core, ws: str, source_key: str, actor: str, reason: str) -> di
 
 def purge_films(core, c, ws: str, editions: list[str], reason: str) -> int:
     """Delete the files of these editions, unless the post is still out: then they stay until its withdrawal is confirmed. What was checked and signed stays on record."""
-    from ..deliver.recall import OUTSIDE
+    from ..deliver.ops import AWAY
     now, n = core.clock.now(), 0
     for eid in editions:
         e = c.execute("SELECT * FROM edition WHERE id=? AND workspace_id=? AND files<>'{}'", (eid, ws)).fetchone()
-        if e is None or c.execute(f"SELECT 1 FROM op WHERE edition_id=? AND kind='publish' AND state IN({','.join('?' * len(OUTSIDE))})", (eid, *OUTSIDE)).fetchone():
+        if e is None or c.execute(f"SELECT 1 FROM op WHERE edition_id=? AND kind='publish' AND {AWAY}", (eid,)).fetchone():
             continue
         for v in json.loads(e["files"]).values():
             ins(c, "tombstone", id=new_id("tb"), workspace_id=ws, kind="file", ref=v["sha256"], vault_key=None, reason=reason, at=now)

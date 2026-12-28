@@ -10,16 +10,19 @@ from ..kernel.db import J, ins
 from ..kernel.errors import Conflict, Invalid, NotFound
 
 DONE = ("failed", "cancelled", "withdrawn")
-OUT = ("uploaded", "processing", "scheduled", "private", "unlisted", "public")
+OUT = ("uploaded", "processing", "scheduled", "told", "private", "unlisted", "public")
+AWAY = f"(state IN{(*OUT, 'unknown', 'dispatching')} OR (state='ready' AND dispatched_at IS NOT NULL))"  # is, or may be, outside this computer
 SEEN = {"uploaded", "processing", "scheduled", "private", "unlisted", "public", "withdrawn", "failed"}
-FLOW = {"planned": {"held", "dispatching", "cancelled"},
+FLOW = {"planned": {"held", "dispatching", "cancelled", "ready"},
         "held": {"planned", "cancelled"} | SEEN,
+        "ready": {"planned", "held", "cancelled", "told", "withdrawn"},  # by hand: the person's turn
+        "told": {"ready", "withdrawn"},  # a person said so; back when it was a slip
         "dispatching": {"held", "unknown", "cancelled", "planned"} | SEEN,  # back to planned only while nothing was sent
         "unknown": {"dispatching", "held"} | SEEN,
         "uploaded": {"unknown", "held"} | SEEN, "processing": {"unknown", "held"} | SEEN, "scheduled": {"unknown", "held"} | SEEN,
         "private": {"unknown"} | SEEN, "unlisted": {"unknown"} | SEEN, "public": {"unknown"} | SEEN,
         "failed": set(), "cancelled": set(), "withdrawn": set()}
-SAY = {"planned": "Planned", "held": "On hold", "dispatching": "Sending", "unknown": "Unknown: checking with the platform", "uploaded": "Uploaded", "processing": "Processing at the platform",
+SAY = {"planned": "Planned", "held": "On hold", "ready": "Ready for you to post", "told": "Posted by you", "dispatching": "Sending", "unknown": "Unknown: checking with the platform", "uploaded": "Uploaded", "processing": "Processing at the platform",
        "scheduled": "Scheduled at the platform", "private": "Private", "unlisted": "Unlisted", "public": "Public", "failed": "Failed", "cancelled": "Cancelled", "withdrawn": "Withdrawn"}
 
 
@@ -111,9 +114,9 @@ def enqueue(core, c, o: dict, not_before: int = 0) -> str:
 def release_edition(core, c, ws: str, edition_id: str, why: str, actor: str) -> int:
     """An edition was replaced, recalled or withdrawn: nothing planned for it may go out."""
     n = 0
-    for r in c.execute("SELECT id,state FROM op WHERE workspace_id=? AND edition_id=? AND kind='publish' AND state IN('planned','held')", (ws, edition_id)).fetchall():
-        if committed(c, r["id"]):
-            continue  # the last bytes may have arrived: only the platform can say, so it stays visible
+    for r in c.execute("SELECT id,state,dispatched_at FROM op WHERE workspace_id=? AND edition_id=? AND kind='publish' AND state IN('planned','held','ready')", (ws, edition_id)).fetchall():
+        if committed(c, r["id"]) or r["state"] == "ready" and r["dispatched_at"]:
+            continue  # the last bytes may have arrived, or a person has the film: only the platform or that person can say, so it stays visible
         move(core, c, r["id"], "cancelled", {"why": why, "by": actor})
         n += 1
     return n
@@ -121,12 +124,12 @@ def release_edition(core, c, ws: str, edition_id: str, why: str, actor: str) -> 
 
 def cancel(core, c, ws: str, op_id: str, actor: str, why: str = "Cancelled by a person") -> dict:
     o = get(c, op_id, ws)
-    if o["state"] not in ("planned", "held"):
+    if o["state"] not in ("planned", "held", "ready"):
         raise Conflict(f"This delivery is {SAY[o['state']].lower()} and can no longer be cancelled here. Withdraw it instead.", "too_late")
     return move(core, c, op_id, "cancelled", {"why": why, "by": actor})
 
 
 def in_flight(c, ws: str, account: str | None = None) -> list[dict]:
-    """What a stop cannot call back by itself: bytes on the way, unknown outcomes, posts the platform will publish on its own."""
-    q = "SELECT * FROM op WHERE workspace_id=? AND state IN('dispatching','unknown','uploaded','processing','scheduled')" + (" AND account_id=?" if account else "")
-    return [{"op": r["id"], "state": r["state"], "say": SAY[r["state"]], "account": r["account_id"], "edition": r["edition_id"], "publish_at": r["publish_at"], "post": r["provider_ref"]} for r in c.execute(q, (ws, account) if account else (ws,))]
+    """What a stop cannot call back by itself: bytes on the way, unknown outcomes, posts the platform will publish on its own, films a person has in hand."""
+    q = "SELECT * FROM op WHERE workspace_id=? AND (state IN('dispatching','unknown','uploaded','processing','scheduled') OR (kind='publish' AND state='ready' AND dispatched_at IS NOT NULL))" + (" AND account_id=?" if account else "")
+    return [{"op": r["id"], "state": r["state"], "say": "Opened by you, not confirmed" if r["state"] == "ready" else SAY[r["state"]], "account": r["account_id"], "edition": r["edition_id"], "publish_at": r["publish_at"], "post": r["provider_ref"]} for r in c.execute(q, (ws, account) if account else (ws,))]

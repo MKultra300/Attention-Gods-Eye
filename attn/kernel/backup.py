@@ -590,6 +590,7 @@ def _settle(core, last: dict | None, info: dict, skipped: list[str], rehearsal: 
                 c.execute("UPDATE op SET state=?,hold_reason=?,updated_at=? WHERE id=?", (to, why, now, o["id"]))
                 n = c.execute("SELECT COALESCE(max(seq),0)+1 FROM op_event WHERE op_id=?", (o["id"],)).fetchone()[0]
                 c.execute("INSERT INTO op_event VALUES(?,?,?,?,?,?)", (o["id"], n, now, o["state"], to, J({"why": why, "codes": ["restored"]})))
+        c.execute("UPDATE op SET dispatched_at=COALESCE(dispatched_at,updated_at) WHERE state='ready' AND kind='publish'")  # by hand: it may have been posted since this copy was made, so the person is asked and nothing is offered twice
         set_meta(c, "mode", "recovering")
         c.execute("DELETE FROM meta WHERE k='release_standing'")  # what was allowed in advance on the old computer is asked again on this one
         c.execute("DELETE FROM heartbeat")

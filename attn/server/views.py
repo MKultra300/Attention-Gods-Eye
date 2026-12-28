@@ -161,11 +161,11 @@ def op(q: Ask) -> dict:
     who = names(q.core, q.ws)
     rec = [{**dict(r), "body": json.loads(r["body"])} for r in c.execute("SELECT id,at,kind,environment,body,sha256 FROM receipt WHERE op_id=? ORDER BY at", (o["id"],))]
     seen = {r["kind"] for r in rec}
-    need = {"accepted": "The platform’s answer that it took the file", **({o["visibility"]: f"The platform’s own word that it is {o['visibility']}"} if a["adapter"] != "export" else {})}
+    need = {**({"told": "Your word that it is up"} if a["adapter"] == "hand" else {"accepted": "The platform’s answer that it took the file"}), **({o["visibility"]: f"The platform’s own word that it is {o['visibility']}"} if a["adapter"] != "export" else {})}
     return {**{k: o[k] for k in ("id", "kind", "state", "visibility", "publish_at", "hold_reason", "attempts", "provider_ref", "created_at", "updated_at", "dispatched_at", "confirmed_at", "replaces", "digest")}, "gate": o["gate"], "observed": o["observed"],
             "account": {k: a[k] for k in ("id", "label", "environment", "platform", "adapter", "status", "external_id")}, "edition": {"id": e["id"], "lang": e["lang"], "story": e["story_id"], "title": json.loads(e["meta"]).get("title", "")},
             "now": _now(q, o, a), "history": ops.history(c, o["id"]), "receipts": rec, "missing": [v for k, v in need.items() if k not in seen], "actors": who,
-            "proves": "A post that viewers can see." if o["state"] == "public" else "Only that the platform holds it privately." if o["state"] in ("private", "uploaded", "processing") else "Nothing about a post yet."}
+            "proves": "A post that viewers can see." if o["state"] == "public" else "Only that a person said so." if o["state"] == "told" else "Only that the platform holds it privately." if o["state"] in ("private", "uploaded", "processing") else "Nothing about a post yet."}
 
 
 def _now(q: Ask, o: dict, a: dict) -> dict | None:
@@ -187,7 +187,7 @@ def destinations(q: Ask) -> dict:
     grants = [{**{k: g[k] for k in ("id", "principal_id", "action", "account_id", "starts_at", "expires_at", "issued_at", "revoked_at", "revoke_reason")}, "doc": json.loads(g["doc"]), "who": who.get(g["principal_id"], g["principal_id"]),
                "state": "revoked" if g["revoked_at"] else "expired" if g["expires_at"] <= now else "suspended" if g["epoch"] < ep else "future" if g["starts_at"] > now else "active" if q.core.auth.verify(c, q.ws, json.loads(g["doc"]), json.loads(g["signature"])) else "broken"} for g in c.execute("SELECT * FROM grant_ WHERE workspace_id=? ORDER BY issued_at DESC LIMIT 200", (q.ws,))]
     for a in accounts.listing(c, q.ws):
-        r = [dict(x) for x in c.execute("SELECT use,status,conditions,terms_url,checked_at,recheck_at,expires_at,confirmed_by FROM right_ WHERE workspace_id=? AND subject_kind='platform' AND subject=? ORDER BY use", (q.ws, f"{a['platform']}@{a['environment']}"))]
+        r = [dict(x) for x in c.execute("SELECT use,status,conditions,terms_url,checked_at,recheck_at,expires_at,confirmed_by FROM right_ WHERE workspace_id=? AND subject_kind='platform' AND subject=? ORDER BY use", (q.ws, f"{a['platform']}@{'hand' if a['adapter'] == 'hand' else a['environment']}"))]
         a.pop("secret", None)
         out.append({**a, "rights": r, "grants": [g for g in grants if g["account_id"] == a["id"]], "sent_today": c.execute("SELECT count(*) FROM op WHERE account_id=? AND kind='publish' AND dispatched_at>=?", (a["id"], gate.day_start(now, a["tz"]))).fetchone()[0]})
     return {"accounts": out, "adapters": {k: {"name": v["name"], "visibility": v["visibility"]} for k, v in accounts.ADAPTERS.items()}, "not_built": accounts.NOT_BUILT, "service": q.core.auth.service(q.ws),

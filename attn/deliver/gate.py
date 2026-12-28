@@ -13,10 +13,11 @@ from ..data import assets, rights
 from ..kernel.backup import mode
 from ..kernel.clock import DAY, HOUR, MINUTE, iso
 from ..story import claims as C
+from .accounts import OWN
 
 VERSION = "attn.gate.v1"
 LEVEL = {"private": 0, "unlisted": 1, "public": 2}
-SENT = "('dispatching','unknown','uploaded','processing','scheduled','private','unlisted','public')"
+SENT = "('dispatching','unknown','uploaded','processing','scheduled','told','private','unlisted','public')"
 PROJECT_DAY = "America/Los_Angeles"  # YouTube resets its daily quotas at midnight Pacific time
 PROJECT_CAP = 90                     # of the 100 uploads a day a project gets by default
 
@@ -43,10 +44,16 @@ def quiet_until(now: int, tz: str, quiet: list) -> int | None:
     return None
 
 
+def wordless(e) -> bool:
+    """A clip in which nobody says anything: there is no language to judge."""
+    s = json.loads(e["script"])
+    return s.get("kind") == "clip" and not s.get("said", "?").strip()
+
+
 def language_reviewed(c, ws: str, e) -> dict | None:
     """A competent person passed this exact file. A review of an earlier version does not count."""
     for r in c.execute("SELECT r.*,m.langs,m.role FROM review r JOIN membership m ON m.principal_id=r.reviewer AND m.workspace_id=r.workspace_id WHERE r.workspace_id=? AND r.edition_id=? AND r.digest=? AND r.reviewer_kind='human' ORDER BY r.at DESC", (ws, e["id"], e["digest"])):
-        if e["lang"] in json.loads(r["langs"]):
+        if e["lang"] in json.loads(r["langs"]) or wordless(e):
             return dict(r) if r["verdict"] == "pass" else None
     return None
 
@@ -61,7 +68,7 @@ def check(core, c, *, ws: str, e, account: dict, visibility: str, publish_at: in
             hold.append({"code": code, "text": text, "fix": fix or {}})
 
     aid = account["id"]
-    test, export = account["environment"] == "test", account["adapter"] == "export"
+    test, export, own = account["environment"] == "test", account["adapter"] == "export", account["adapter"] in OWN
     out = {"version": VERSION, "at": now, "phase": phase, "principal": None, "grant_id": None}
     # 1. Stop, and whether we can trust our own memory
     blocked, why, epochs = core.stop.blocked(c, ws, aid)
@@ -74,20 +81,20 @@ def check(core, c, *, ws: str, e, account: dict, visibility: str, publish_at: in
     if mode(c) != "normal":
         no("recovering", "This installation was brought back from a backup and is read-only until the owner finishes the recovery.", {"label": "Open recovery", "view": "recovery"})
     s = core.backup.standing()
-    if s and not export:
+    if s and not own:
         no(s["code"], s["text"], s["fix"])
     # 2. The destination
     if account["status"] != "connected":
         no("account.status", f"{account['label']} is {account['status'].replace('_', ' ')}. {account['status_detail']}".strip(), {"label": "Connect the account", "view": "destinations"})
     if LEVEL[visibility] > LEVEL[account["visibility_max"]]:
         no("account.visibility", f"{account['label']} may only receive {account['visibility_max']} posts.", {"label": "Change the limit", "view": "destinations"})
-    if e["lang"] not in account["langs"] and not export:  # a package may hold any language a person asked for
+    if e["lang"] not in account["langs"] and not own:  # a person may take any language along
         no("account.language", f"{account['label']} does not take this language.", {"label": "Connect the language", "view": "workflows"})
     if account["mode"] == "observe":
         no("account.mode", f"{account['label']} is set to Observe, which never posts.", {"label": "Switch to Review", "view": "destinations"})
-    if account["daily_cap"] <= 0 and not export:
+    if account["daily_cap"] <= 0 and not own:
         no("account.cap", f"{account['label']} is set to zero posts a day.", {"label": "Change the limit", "view": "destinations"})
-    ok, why = rights.check(c, now, ws, "platform", f"{account['platform']}@{account['environment']}", "publishing", aid, account["market"])
+    ok, why = rights.check(c, now, ws, "platform", f"{account['platform']}@{'hand' if account['adapter'] == 'hand' else account['environment']}", "publishing", aid, account["market"])
     if not ok:
         no("rights.platform", why, {"label": "Review the platform terms", "view": "rights"})
     # 3. The exact file
@@ -174,8 +181,8 @@ def check(core, c, *, ws: str, e, account: dict, visibility: str, publish_at: in
     if principal or phase == "preview":
         who = principal or service
         d = core.auth.check(c, ws=ws, principal=who, action="publish", account=aid, environment=account["environment"], visibility=visibility, lang=e["lang"])
-        if export and principal and not d.ok:
-            pass  # a package stays on this computer; approving it is enough
+        if own and principal and not d.ok:
+            pass  # the app itself does nothing outside this computer; a person's yes is enough
         elif phase == "preview":
             out["authority"] = d.reasons
         elif not d.ok:
@@ -201,7 +208,7 @@ def check(core, c, *, ws: str, e, account: dict, visibility: str, publish_at: in
         for a in flow.waits_for(c, ws, e, aid):
             later(now + 10 * MINUTE, f"Waits until this film is out at “{a['label']}”.")
         t = wait or now
-        if not export:
+        if not own:
             q = quiet_until(t, account["tz"], account["quiet"])
             if q:
                 later(q, "Quiet hours at this destination.")
