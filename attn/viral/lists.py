@@ -54,6 +54,8 @@ SPEECH = {k: set(v.split()) for k, v in {
     "es": "el los las una del de y con para que en se su es al lo por más la fue así", "pt": "o os as uma do da dos das de para com não que em é um na no", "it": "il lo gli di che per con una del della dei è la nel sono", "de": "der die das und ist nicht mit für von den dem ein eine auf im zu aus sind",
     "id": "yang dan di untuk dengan ini dari itu bikin tidak ke", "tr": "ve bir bu için ile çok nasıl", "nl": "de het een van en is op voor met niet zijn", "pl": "w z na i nie się jest do że"}.items()}
 
+OWN = (("pt", "ãõ"), ("de", "äöß"), ("es", "ñ¿¡"), ("tr", "ğış"), ("pl", "łąęż"), ("fr", "êèàùœîûç"))  # letters that give a language away
+
 
 def tongue(title: str, said: str) -> str:
     """Many people leave their channel on English. A title that is plainly written in something else is believed more than the label."""
@@ -65,7 +67,11 @@ def tongue(title: str, said: str) -> str:
             return la
     seen = set(re.findall(r"[^\W\d_]+", title.lower()))
     most = max(SPEECH, key=lambda la: (len(seen & SPEECH[la]), la == "en"))
-    return most if len(seen & SPEECH[most]) >= 2 else said
+    if len(seen & SPEECH[most]) >= 2:
+        return most
+    if not seen & SPEECH["en"] and len([x for x in letters if x > "\x7f"]) >= 2:  # not one English small word, and accents all over
+        return next((la for la, own in OWN if len(re.findall(f"[{own}]", title.lower())) >= (2 if la == "fr" else 1)), said)
+    return said
 
 
 def dailymotion(ask: Ask, now: int, langs: list[str], full: bool) -> dict:

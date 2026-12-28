@@ -10,7 +10,7 @@ from unittest import mock
 
 import numpy as np
 
-from attn.produce import clip
+from attn.produce import clip, faces
 
 HZ = clip.HZ
 
@@ -281,6 +281,116 @@ class Aim(unittest.TestCase):
         self.assertAlmostEqual(a[0]["x"], 0.5, delta=0.02)
 
 
+def picture(name: str) -> np.ndarray:
+    """A still of the free film Spring, 320 pictures points wide, blue green red."""
+    import skia
+    im = skia.Image.open(str(Path(__file__).with_name("data") / name))
+    return np.asarray(im.toarray(colorType=skia.kBGRA_8888_ColorType))[::2, ::2, :3]
+
+
+class Faces(unittest.TestCase):
+    """Whoever is in the picture stays whole."""
+
+    def one(self, x, h=0.2, y=0.3, sure=0.9):
+        """A face whose middle is at x, as the finder reports it."""
+        return (sure, x - h * 0.2, y, h * 0.4, h)
+
+    def shots(self, *kw):
+        return [{"n": n, "x": x, "sure": 0.5} for n, x in kw]
+
+    def whole(self, path, k, face, share=0.316):
+        """Is this face inside the picture at frame k?"""
+        at = 0
+        for q in path:
+            if k < at + q["n"]:
+                p = (k - at) / q["n"]
+                x = q["x"] + (q.get("to", q["x"]) - q["x"]) * p * p * (3 - 2 * p)
+                return x - share / 2 <= face[1] and face[1] + face[3] <= x + share / 2
+            at += q["n"]
+
+    def test_a_face_is_found_where_it_is_and_none_where_there_is_none(self):
+        got = faces.Faces().find(np.stack([picture("spring-face.jpg"), picture("spring-forest.jpg")]))
+        self.assertEqual([len(x) for x in got], [1, 0])
+        sure, x, y, w, h = got[0][0]
+        self.assertGreater(sure, 0.85)
+        self.assertAlmostEqual(x + w / 2, 0.48, delta=0.03)
+        self.assertAlmostEqual(y + h / 2, 0.46, delta=0.06)
+        self.assertTrue(0.12 < w < 0.24 and 0.35 < h < 0.7, got)
+
+    def test_every_picture_shape_is_read(self):
+        p = picture("spring-face.jpg")
+        for q in (p[:, 60:240], np.pad(p, ((40, 41), (0, 7), (0, 0)))):
+            self.assertEqual(len(faces.Faces().find(q[None])[0]), 1, q.shape)
+        self.assertEqual(faces.Faces().find(np.zeros((0, 90, 160, 3), np.uint8)), [])
+
+    def test_a_face_beats_what_moves(self):
+        f = self.one(0.15)
+        a = clip.follow(self.shots((60, 0.8), (60, 0.7)), [15, 45, 75, 105], [[f], [f], [], []], 0.316, 30)
+        self.assertTrue(self.whole(a, 30, f), a)
+        self.assertEqual(a[-1]["x"], 0.7)  # nobody there: what moves decides
+        self.assertEqual(sum(q["n"] for q in a), 120)
+
+    def test_two_people_who_fit_are_both_shown_and_otherwise_the_larger_one(self):
+        a, b, c = self.one(0.42), self.one(0.58), self.one(0.9, h=0.3)
+        for k in (a, b):
+            self.assertTrue(self.whole(clip.follow(self.shots((60, 0.2)), [15, 45], [[a, b], [a, b]], 0.316, 30), 30, k))
+        p = clip.follow(self.shots((60, 0.2)), [15, 45], [[a, c], [a, c]], 0.316, 30)
+        self.assertTrue(self.whole(p, 30, c))
+
+    def test_somebody_who_walks_is_followed_without_a_jump(self):
+        walk = [self.one(0.2 + 0.06 * i) for i in range(11)]
+        seen = [15 + 30 * i for i in range(11)]
+        p = clip.follow(self.shots((330, 0.5)), seen, [[f] for f in walk], 0.316, 30)
+        for k, f in zip(seen, walk):
+            self.assertTrue(self.whole(p, k, f), (k, f, p))
+        for q, r in zip(p, p[1:]):
+            self.assertAlmostEqual(q.get("to", q["x"]), r["x"], places=6)
+        self.assertEqual(sum(q["n"] for q in p), 330)
+
+    def test_somebody_who_stands_still_is_not_followed(self):
+        r = np.random.default_rng(5)
+        f = [[self.one(0.4 + 0.02 * r.standard_normal())] for _ in range(20)]
+        p = clip.follow(self.shots((600, 0.5)), [15 + 30 * i for i in range(20)], f, 0.316, 30)
+        self.assertEqual(len(p), 1)
+        self.assertNotIn("to", p[0])
+        self.assertAlmostEqual(p[0]["x"], 0.4, delta=0.03)
+
+    def test_the_other_side_of_a_wide_talk_is_a_cut_and_not_a_race(self):
+        a, b = self.one(0.12, h=0.4), self.one(0.88, h=0.4)
+        seen = [15 + 30 * i for i in range(12)]
+        p = clip.follow(self.shots((360, 0.5)), seen, [[a]] * 6 + [[b]] * 6, 0.316, 30)
+        self.assertFalse([q for q in p if "to" in q], p)
+        self.assertTrue(self.whole(p, 100, a) and self.whole(p, 300, b), p)
+
+    def test_the_picture_for_the_cover_has_a_face_before_sharp_ground(self):
+        face, rough = picture("spring-face.jpg"), np.random.default_rng(2).integers(40, 200, (134, 320, 3)).astype(np.uint8)
+        pics = np.stack([rough, picture("spring-forest.jpg"), face, rough])
+        self.assertEqual(clip.striking(pics, faces.Faces().find(pics), [0.5] * 4, 0.24), 2)
+        self.assertEqual(clip.striking(np.stack([np.zeros_like(rough), rough, np.zeros_like(rough)]), [[], [], []], [0.5] * 3, 0.24), 1)
+
+    def test_a_sharp_face_beats_a_blurred_one(self):
+        import skia
+        sharp = picture("spring-face.jpg")
+        soft = skia.Surface(320, 134)
+        soft.getCanvas().drawImage(skia.Image.fromarray(np.dstack([sharp, np.full(sharp.shape[:2], 255, np.uint8)]).copy(), skia.kBGRA_8888_ColorType), 0, 0, skia.SamplingOptions(), skia.Paint(ImageFilter=skia.ImageFilters.Blur(5, 0)))
+        soft = np.asarray(soft.makeImageSnapshot().toarray(colorType=skia.kBGRA_8888_ColorType))[..., :3].copy()
+        ground = np.random.default_rng(4).integers(60, 160, (134, 70, 3))
+        soft[:, 60:115] = soft[:, 190:245] = ground[:, :55]  # rough ground beside it must not make up for the blur
+        pics = np.stack([soft, sharp])
+        found = faces.Faces().find(pics)
+        self.assertEqual([len(f) for f in found], [1, 1])
+        self.assertEqual(clip.striking(pics, found, [0.48] * 2, 0.6), 1)
+
+    def test_many_cuts_are_no_trouble_for_the_renderer(self):
+        path = [{"n": 3, "x": 0.3 + 0.4 * (i % 2), **({"to": 0.5} if i % 5 == 0 else {})} for i in range(240)]
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "gradients=s=320x180:r=30:d=24:c0=black:c1=white:x0=0:y0=0:x1=320:y1=0:speed=0.00001", "-vf",
+                            f"crop=100:180:'{clip.where(path, lambda x: round(x * 320 - 50))}':0,scale=1:1", "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stderr[-400:])
+        g = np.frombuffer(r.stdout, np.uint8).astype(int)
+        self.assertEqual(len(g), 720)
+        self.assertGreater(g[16] - g[13], 40)  # the fifth cut looks to the left, the sixth to the right
+
+
 class Film(unittest.TestCase):
     """A made recording: a flash and a beep at the same moment every two seconds, silence between."""
 
@@ -334,6 +444,27 @@ class Film(unittest.TestCase):
         out = self.d / "mute"
         clip.render(self.plan(words=[], sentences=[], hook="", cover="", frame="fill", pieces=[[0.0, 9.0]]), out, workers=4)
         self.assertEqual([x for x in clip.inspect(out)["findings"] if x["level"] == "critical" or x["code"].split(".")[0] in ("cover", "text", "sound")], [])
+
+    def test_the_cover_shows_the_face_and_its_title_leaves_it_free(self):
+        here, film = Path(__file__).with_name("data"), self.d / "girl.mp4"
+        r = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-loop", "1", "-t", "4", "-i", str(here / "spring-forest.jpg"), "-loop", "1", "-t", "4", "-i", str(here / "spring-face.jpg"), "-filter_complex",
+                            "[0:v]scale=1600:670,setsar=1,fps=30[a];[1:v]scale=1600:670,setsar=1,fps=30,pad=1600:670[b];[a][b]concat=n=2:v=1[v]", "-map", "[v]", "-c:v", "libx264", "-preset", "ultrafast", str(film)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr[-300:])
+        for name, line in (("short", "Spring"), ("tall", "She hears it before she sees it and then runs away")):
+            out = self.d / name
+            rec = clip.render(self.plan(file=str(film), frame="fill", pieces=[[0.0, 8.0]], words=[], sentences=[], hook="", cover=line), out, workers=4)
+            import skia
+            a = np.asarray(skia.Image.open(str(out / "cover.jpg")).toarray(colorType=skia.kBGRA_8888_ColorType))[::4, ::4, :3]
+            got = faces.Faces().find(a[None])[0]
+            self.assertEqual(len(got), 1, name)
+            self.assertAlmostEqual(got[0][1] + got[0][3] / 2, 0.5, delta=0.08)
+            _, _, y, _, h = faces.Faces().find(picture("spring-face.jpg")[None])[0][0]  # the cover shows the film from top to bottom
+            for b in rec["cover_layout"]["boxes"]:
+                _, by, _, bh = b["box"]
+                self.assertTrue(by + bh <= (y + 0.3 * h) * 1920 or by >= (y + 0.9 * h) * 1920, (name, b["box"], y, h))  # eyes and mouth stay visible
+            film_ = picture("spring-face.jpg")[int((y + 0.4 * h) * 134):int((y + 0.9 * h) * 134), 134:174]
+            self.assertGreater(a[int((y + 0.4 * h) * 480):int((y + 0.9 * h) * 480), 70:200].mean(), 1.05 * film_.mean(), name)  # a night scene is lifted a little; the shadow behind the words ends before the face
+            self.assertTrue(all(q["x"] < 0.6 for q in rec["shots"][-1:]), rec["shots"])
 
     def test_a_long_hook_is_still_large_enough(self):
         out = self.d / "long"

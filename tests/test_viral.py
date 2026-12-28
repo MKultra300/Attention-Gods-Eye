@@ -166,6 +166,7 @@ class Lists(unittest.TestCase):
         """Many people leave the language of their channel on English. These are real titles."""
         for title, said, true in (("Ce que David Lisnard envisage pour le calendrier scolaire", "en", "fr"), ("Paiement en espèces : le montant maximum en France et en Europe en 2027", "en", "fr"), ("Taxe foncière : David Lisnard veut l'augmenter «de manière considérable»", "en", "fr"),
                                   ("Así fue el gol de la victoria en el último minuto", "en", "es"), ("Das sind die schönsten Momente aus dem Stadion", "en", "de"), ("제설차 300대 투입해도 역부족...미국서 벌어진 악몽", "en", "ko"), ("Обращение к народу", "en", "ru"),
+                                  ("Arrêt maladie longue durée : finalement, vos indemnités journalières seront imposées", "en", "fr"), ("Alucinação Trailer Legendado", "en", "pt"), ("Radomir Saičić claims decisive election victory", "en", "en"), ("Beyoncé – Déjà Vu", "en", "en"),
                                   ("Arsenal v Real Madrid | Match Highlights | UEFA Champions League", "en", "en"), ("Cats Turning Christmas Into Complete Chaos", "en", "en"), ("Prince William waves to well-wishers on Christmas Day", "en", "en"), ("La La Land in one minute", "en", "en"),
                                   ("Darren Star", "en", "en"), ("Salaar Part 1 Full Movie Scene", "hi", "hi"), ("NewJeans 'Ditto' MV", "ko", "ko")):
             self.assertEqual(lists.tongue(title, said), true, title)

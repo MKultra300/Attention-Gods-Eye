@@ -25,7 +25,7 @@ from .produce import spoken as S
 from .story.numbers import NAMES
 
 SOUND = (".mp3", ".m4a", ".wav", ".aac", ".flac", ".ogg", ".opus")
-PICTURE = (".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi", ".mpg", ".mpeg", ".mts", ".m2ts", ".3gp")
+PICTURE = (".mp4", ".mov", ".m4v", ".webm", ".mkv", ".ogv", ".avi", ".mpg", ".mpeg", ".mts", ".m2ts", ".3gp")
 KEEP, LONGEST, SHORTEST = 30 * DAY, 180.0, 3.0  # three minutes is what YouTube Shorts and Instagram Reels take
 MINE = "This is my own recording, or its maker gave me permission. Everyone who can be recognised in it agreed."
 FRAMES = {"fill": "Fill the screen", "square": "Square, with a soft background", "whole": "The whole picture, with a soft background"}
@@ -397,7 +397,7 @@ def build(core, c, e, st) -> tuple[dict, list[dict]]:
     hook = ed.get("hook", hook)
     shape = ed.get("frame", "square" if spoken or h["source"].get("h", 0) < 600 else "fill")
     tags, about = ed.get("tags", json.loads(f["want"]).get("tags", [])), ed.get("about", "")
-    by = credit["attribution"] if credit["origin"] == "original" else (f"Cut from “{f['title']}” by {credit['attribution']} ({credit['licence_url']}). Shortened, framed and captioned." + (" This clip carries the same licence." if "BY-SA" in credit["licence"] else "")
+    by = credit["attribution"] if credit["origin"] == "original" else (f"Cut from “{f['title']}” by {credit['attribution']} ({credit['licence_url']}). {'Shortened, framed and captioned.' if words else 'Shortened and framed.'}" + (" This clip carries the same licence." if "BY-SA" in credit["licence"] else "")
                                                                       + (" NASA does not endorse this channel." if credit["creator"].startswith("NASA") else "") + (f"\nOriginal: {f['url']}" if f["url"] else ""))
     plan = {"schema": "attn.clip.v1", "lang": la, "file": path(core, f).name, "fps": h["source"]["fps"] or 30, "t0": t0, "t1": t1, "tight": ed.get("tight", spoken), "speech": [q for q in h["speech"] if q[1] > t0 and q[0] < t1],
             "loud": h.get("loud", [])[int(t0 * 10):int(t1 * 10) + 2], "words": words, "sentences": sent, "hook": hook, "cover": ed.get("cover") or hook or (title if spoken or "title" in ed and S.writes(title) else ""), "credit": credit["attribution"], "frame": shape,

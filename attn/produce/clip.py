@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import skia
 
-from . import qc, scenes, sound, speech
+from . import faces, qc, scenes, sound, speech
 from .draw import H, W, Pen, Type
 from .spoken import BACK, LANGS, clean, has, headline, opening, short, swears  # noqa: F401
 
@@ -434,6 +434,94 @@ def aim(f: np.ndarray, share: float) -> list[dict]:
     return out
 
 
+def stills(shots: list[dict], total: int, fps: int) -> list[int]:
+    """Which pictures are looked at closely: about one in a second, and one of every shot at least."""
+    step, out, at = max(fps, total / 45), set(), 0
+    for q in shots or [{"n": total}]:
+        k = max(1, round(q["n"] / step))
+        out |= {at + int((i + 0.5) * q["n"] / k) for i in range(k)}
+        at += q["n"]
+    return sorted(i for i in out if i < total)
+
+
+def _inside(x: float, f: tuple, share: float) -> bool:
+    """Is this face whole in a picture that looks at x? A little air on both sides belongs to it, except when it fills everything."""
+    return abs(f[1] + f[3] / 2 - x) + f[3] / 2 <= share / 2 - min(0.12 * f[3], max(0.0, (share - f[3]) / 4)) or f[3] > 0.8 * share and abs(f[1] + f[3] / 2 - x) < 0.1 * share
+
+
+def follow(shots: list[dict], seen: list[int], found: list[list], share: float, fps: int) -> list[dict]:
+    """Faces come before movement. The view of a shot stays where most of the faces are, the largest first; somebody who walks out of it is followed, and the far side of a wide picture is reached by a cut."""
+    fit, mid, weight = lambda x: min(1 - share / 2, max(share / 2, x)), lambda f: f[1] + f[3] / 2, lambda f: f[0] * f[3] * f[4]
+    out, at = [], 0
+    for q in shots:
+        mine = [(i - at, f) for i, f in zip(seen, found) if at <= i < at + q["n"] and f]
+        at += q["n"]
+        if not mine:
+            out.append(q)
+            continue
+        every = [f for _, fs in mine for f in fs]
+        spots = {round(fit(mid(f)), 3) for f in every} | {round(fit((mid(a) + mid(b)) / 2), 3) for _, fs in mine for a in fs for b in fs}
+        x = max(sorted(spots), key=lambda x: sum(weight(f) for f in every if _inside(x, f, share)))
+        there = [f for f in every if _inside(x, f, share)]
+        if there and (y := fit((min(f[1] for f in there) + max(f[1] + f[3] for f in there)) / 2)) and all(_inside(y, f, share) for f in there):
+            x = y
+        if sum(_inside(x, max(fs, key=weight), share) for _, fs in mine) >= 0.75 * len(mine):
+            out.append({**q, "x": round(x, 4), "sure": 1.0})
+            continue
+        way, one, k0 = [], None, 0  # the view as a line in time: it rests until the face leaves it
+        for k, fs in mine:
+            f = max(fs, key=lambda f: weight(f) * (1.6 if one is not None and abs(mid(f) - one) < 0.15 else 1))
+            one = mid(f)
+            if not way:
+                way = [(0, fit(one))]
+            elif not _inside(way[-1][1], f, share):
+                far = abs(fit(one) - way[-1][1]) > 0.9 * share
+                way += [((k0 + k) // 2, way[-1][1]), ((k0 + k) // 2, fit(one))] if far else [(k0, way[-1][1]), (k, fit(one))]
+            k0 = k
+        way.append((q["n"], way[-1][1]))
+        for (a, x), (b, y) in zip(way, way[1:]):
+            if b > a:
+                out.append({"n": b - a, "x": round(x, 4), "sure": 1.0, **({"to": round(y, 4)} if abs(x - y) > 0.002 else {})})
+    return out
+
+
+def view(shots: list[dict], k: int) -> float:
+    """Where the clip looks at picture k."""
+    for q in shots:
+        if k < q["n"]:
+            s = k / q["n"]
+            return q["x"] + (q.get("to", q["x"]) - q["x"]) * s * s * (3 - 2 * s)
+        k -= q["n"]
+    return shots[-1]["x"] if shots else 0.5
+
+
+def where(shots: list[dict], px) -> str:
+    """The view as a formula of the picture number. A sum instead of nested conditions: a film may have hundreds of cuts."""
+    at, out = 0, []
+    for k, q in enumerate(shots):
+        a, b, last = px(q["x"]), px(q.get("to", q["x"])), k == len(shots) - 1
+        go = f"({a}+{b - a}*pow((n-{at})/{q['n']},2)*(3-2*(n-{at})/{q['n']}))" if a != b else str(a)
+        out.append(f"{f'gte(n,{at})' if last else f'between(n,{at},{at + q["n"] - 1})'}*{go}")
+        at += q["n"]
+    return "+".join(out)
+
+
+def striking(pics: np.ndarray, found: list[list], look: list[float], share: float) -> int:
+    """Which of these pictures makes somebody stop? A large face before everything else; then light, colour, contrast and sharpness, of which a little is enough."""
+    (_, h, w, _), v = pics.shape, []
+    for g, fs, x in zip(pics, found, look):
+        a = max(0, min(w - round(share * w), round((x - share / 2) * w)))
+        k = g[:, a:a + max(8, round(share * w))].astype(np.float32)
+        y, rg, yb = k.mean(2), k[..., 2] - k[..., 1], (k[..., 2] + k[..., 1]) / 2 - k[..., 0]
+        face, f = max(((f[0] * min(1.0, f[4] / 0.25), f) for f in fs if _inside(x, f, share)), default=(0.0, None))
+        z = g[max(0, int(f[2] * h)):int((f[2] + f[4]) * h) + 2, max(0, int(f[1] * w)):int((f[1] + f[3]) * w) + 2].astype(np.float32).mean(2) if f else y  # of a person, the face has to be sharp
+        sharp, light = float(np.abs(np.diff(z, axis=0)).mean() + np.abs(np.diff(z, axis=1)).mean()), min(1.0, float(y.mean()) / 60) * min(1.0, (255 - float(y.mean())) / 40)
+        colour, deep = min(1.0, float(np.hypot(rg.std(), yb.std()) + 0.3 * np.hypot(rg.mean(), yb.mean())) / 45), min(1.0, float(y.std()) / 50)
+        good = sharp / (sharp + 4) * light * (0.5 + 0.5 * colour) * (0.5 + 0.5 * deep) * (1 - 0.15 * len(v) / len(pics))
+        v.append(good * (1 + face) + 1.5 * face)
+    return int(np.argmax(v))
+
+
 def pieces(plan: dict) -> dict:
     """A plan that names only where the moment begins and ends gets its cuts here."""
     if "pieces" in plan:
@@ -455,9 +543,23 @@ def _grid(plan: dict) -> tuple[float, float, list[tuple[int, int]], int]:
     return a0, p[-1][1] - a0, n, sum(b - a for a, b in n)
 
 
-def _pictures(plan: dict, size: tuple[int, int]) -> np.ndarray:
+def _at(n: list[tuple[int, int]], only: list[int]) -> list[int]:
+    """Where the pictures of the finished clip stand in the stretch that is read."""
+    out, k = [], 0
+    for a, b in n:
+        out += [a + i - k for i in only if k <= i < k + b - a]
+        k += b - a
+    return out
+
+
+def _pictures(plan: dict, size: tuple[int, int], only: list[int] | None = None, tone: str = "") -> np.ndarray:
+    """The pictures of the clip, small: all of them in grey, or only some of them in colour."""
     a0, d, n, total = _grid(plan)
     sel = "+".join(f"between(n,{a},{b - 1})" for a, b in n)
+    if only is not None:
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-ss", f"{a0:.4f}", "-t", f"{d + 0.5:.3f}", *FILE, plan["file"], "-map", "0:v:0", "-vf",
+                            f"fps={plan['fps']}:start_time=0,select='{'+'.join(f'eq(n,{k})' for k in _at(n, only))}',{tone}scale={size[0]}:{size[1]}:flags=area,format=bgr24", "-fps_mode", "passthrough", "-f", "rawvideo", "-"], capture_output=True)
+        return np.frombuffer(r.stdout, np.uint8)[: len(r.stdout) // (size[0] * size[1] * 3) * size[0] * size[1] * 3].reshape(-1, size[1], size[0], 3)
     r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-ss", f"{a0:.4f}", "-t", f"{d + 0.5:.3f}", *FILE, plan["file"], "-map", "0:v:0", "-vf", f"fps={plan['fps']}:start_time=0,select='{sel}',scale={size[0]}:{size[1]}:flags=area,format=gray",
                         "-fps_mode", "passthrough", "-f", "rawvideo", "-"], capture_output=True)
     return np.frombuffer(r.stdout, np.uint8)[: len(r.stdout) // (size[0] * size[1]) * size[0] * size[1]].reshape(-1, size[1], size[0])
@@ -540,49 +642,44 @@ def captions(plan: dict) -> tuple[list[dict], list[dict]]:
     return caps, spoken
 
 
-def cover(plan: dict, words: Words, path: Path, shots: list[dict], src: dict) -> dict:
-    """A sharp picture from the first half, cut to the phone's shape, with the promise on it."""
-    lang, a0 = plan["lang"], _grid(plan)
+def cover(plan: dict, words: Words, path: Path, shots: list[dict], src: dict, seen: list[int], pics: np.ndarray, found: list[list]) -> dict:
+    """The most striking picture of the clip, cut to the phone's shape, with the promise on it. The words stay off the eyes and the mouth."""
+    lang, fps, (a0, _, n, _), face = plan["lang"], plan["fps"], _grid(plan), None
     words.canvas.clear(0xFF0B1630)
-    if src["picture"]:
-        share = min(1.0, src["h"] * 9 / 16 / src["w"])
-        best, seen = None, 0
-        size = (320, max(2, round(320 * src["h"] / src["w"])))
-        pics = _pictures(plan, size)
-        for i in range(len(pics) // 20, max(1, int(len(pics) * 0.55)), max(1, len(pics) // 28)):
-            g = pics[i].astype(np.float32)
-            v = float(np.abs(np.diff(g, axis=0)).mean() + np.abs(np.diff(g, axis=1)).mean()) * (0.3 if g.mean() < 28 or g.mean() > 236 else 1)
-            best = (v, i) if best is None or v > best[0] else best
-        i = best[1] if best else 0
-        for q in shots:
-            if i < seen + q["n"]:
-                break
-            seen += q["n"]
-        x, at = (shots or [{"x": 0.5}])[min(len(shots) - 1, shots.index(q) if shots else 0)]["x"] if shots else 0.5, 0
-        for a, b in a0[2]:
-            if i < at + b - a:
-                t = plan["pieces"][0][0] + (a + i - at) / plan["fps"]
-                break
-            at += b - a
-        png = path.with_suffix(".png")
-        cw = 2 * round(src["w"] * share / 2)
+    if len(seen):
+        share, k = min(1.0, src["h"] * 9 / 16 / src["w"]), min(max(W / src["w"], H / src["h"]) if src["h"] * 9 < src["w"] * 16 else W / src["w"], 40)
+        fit, big = lambda x: min(1 - share / 2, max(share / 2, x)), lambda f: f[0] * f[3] * f[4]
+        look = [view(shots, i) if plan.get("x") is not None or not f else fit(max(f, key=big)[1] + max(f, key=big)[3] / 2) for i, f in zip(seen, found)]
+        i = striking(pics, found, look, share)
+        x, t = look[i], a0 + _at(n, [seen[i]])[0] / fps
+        dim = float(pics[i][:, int(max(0, x - share / 2) * pics.shape[2]):max(1, int((x + share / 2) * pics.shape[2]))].mean())
+        lift = min(1.6, max(1.0, np.log(max(dim, 8) / 255) / np.log(85 / 255)))  # among other covers a night scene is only a dark patch
+        png, cw = path.with_suffix(".png"), 2 * round(src["w"] * share / 2)
         subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-ss", f"{t:.3f}", *FILE, plan["file"], "-map", "0:v:0", "-frames:v", "1", "-vf",
-                        f"{_tone(src)}scale={src['w']}:{src['h']},setsar=1,crop={cw}:{src['h']}:{round(min(max(0, x * src['w'] - cw / 2), src['w'] - cw))}:0,scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H}", str(png)], capture_output=True)
+                        f"{_tone(src)}scale={src['w']}:{src['h']},setsar=1,crop={cw}:{src['h']}:{round(min(max(0, x * src['w'] - cw / 2), src['w'] - cw))}:0,scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},eq=gamma={lift:.2f}:saturation={1 + 0.25 * (lift - 1):.2f}", str(png)], capture_output=True)
         im = skia.Image.open(str(png)) if png.exists() else None
         png.unlink(missing_ok=True)
         if im is not None:
             words.canvas.drawImage(im, 0, 0)
-    p = skia.Paint()
-    p.setShader(skia.GradientShader.MakeLinear([skia.Point(0, 0), skia.Point(0, 1150)], [0xEE050912, 0xB8050912, 0x00050912], [0, 0.55, 1]))
-    words.canvas.drawRect(skia.Rect.MakeWH(W, 1150), p)
+            if there := [f for f in found[i] if _inside(x, f, share)]:
+                f, k = max(there, key=big), max(H / src["h"], W / cw)
+                face = [(f[2] + f[4] * s) * src["h"] * k - (src["h"] * k - H) / 2 for s in (0.28, 0.92)]  # from the eyes to the mouth
     words.pen.probe, words.pen.boxes, words.pen.beat = True, [], "cover"
-    size = {"en": 150, "vi": 130, "ko": 156, "ja": 146, "hi": 132}[lang]
-    line = clean(short(plan["cover"], lang), lang)
-    if line:
-        words.pen.text([(line, "white", "display")], 72, 262, 936, size, "cover", "left", 4, 1.0, ls=-2 if lang in ("en", "vi") else 0, min_size=96)
+    size, ls = {"en": 150, "vi": 130, "ko": 156, "ja": 146, "hi": 132}[lang], -2 if lang in ("en", "vi") else 0
+    if line := clean(short(plan["cover"], lang), lang):
+        runs, fits = [(line, "white", "display")], []
+        for s in (size, 0.86 * size, 0.74 * size, 96):
+            tall = words.pen.fit(runs, s, 936, 4, "left", 1.0, 96, ls)[0].Height
+            fits += [(round(max(0.0, min(y + tall, face[1]) - max(y, face[0]))) if face else 0, len(fits) // 2, y, s, tall) for y in (262, 1650 - tall)]
+        _, _, y, size, tall = min(fits, key=lambda q: q[:2])
+        low, p = y != 262, skia.Paint()
+        dark = (H - y if low else y + tall) / 0.62  # the shadow reaches as far as the words, and fades
+        p.setShader(skia.GradientShader.MakeLinear([skia.Point(0, H if low else 0), skia.Point(0, H - dark if low else dark)], [0xEE050912, 0xB8050912, 0x00050912], [0, 0.6, 1]))
+        words.canvas.drawRect(skia.Rect.MakeXYWH(0, H - dark if low else 0, W, dark), p)
+        words.pen.text(runs, 72, y, 936, size, "cover", "left", 4, 1.0, ls=ls, min_size=96)
     words.pen.probe = False
     words.surface.makeImageSnapshot().save(str(path), skia.kJPEG, 92)
-    return {"boxes": words.pen.boxes, "text": line}
+    return {"boxes": words.pen.boxes, "text": line, "face": face is not None}
 
 
 def _tone(src: dict) -> str:
@@ -606,18 +703,22 @@ def render(plan: dict, out: Path, workers: int = 4) -> dict:
     if frame == "fill" and cw > src["w"]:
         cw, ch = src["w"], 2 * round(src["w"] * 8 / 9)
     cw, ch = min(cw, src["w"]) // 2 * 2, min(ch, src["h"]) // 2 * 2
-    shots = aim(_pictures(plan, (96, 54)), min(1.0, cw / src["w"])) if src["picture"] and cw < src["w"] else []
+    share, seen, pics, found = min(1.0, cw / src["w"]), [], None, []
+    shots = aim(_pictures(plan, (96, 54)), share) if src["picture"] and cw < src["w"] else []
+    if src["picture"]:
+        k = 320 / max(src["w"], src["h"])
+        pics = _pictures(plan, (2 * round(src["w"] * k / 2), 2 * round(src["h"] * k / 2)), stills(shots, total, fps), _tone(src))
+        seen, found = stills(shots, total, fps)[:len(pics)], faces.Faces().find(pics)
     if plan.get("x") is not None:  # a person has chosen where to look
         shots = [{"n": total, "x": float(plan["x"]), "sure": 1.0}]
+    elif shots:
+        shots = follow(shots, seen, found, share, fps)
+    marks["look"] = time.time() - t_
     tall = 2 * round(W * ch / cw / 2) if frame in ("square", "whole") else H if frame == "fill" else 0
     top = 0 if frame in ("fill", "sound") else max(400, 930 - tall // 2)
     boxes = pen.top(plan.get("hook", ""), plan.get("credit", ""), frame, 1500 if frame in ("fill", "sound") else min(1500, top + tall + 14), out / "top.png")
     px = lambda x: round(min(max(0, x * src["w"] - cw / 2), src["w"] - cw))
-    at, where = 0, ""
-    for q in shots[:-1]:
-        at += q["n"]
-        where += f"if(lt(n,{at}),{px(q['x'])},"
-    where += str(px(shots[-1]["x"]) if shots else (src["w"] - cw) // 2) + ")" * max(0, len(shots) - 1)
+    left = where(shots, px) if shots else str((src["w"] - cw) // 2)
     sel = "+".join(f"between(n,{a},{b - 1})" for a, b in n)
     base = f"fps={fps}:start_time=0,select='{sel}',setpts=N/({fps}*TB),{_tone(src)}scale={src['w']}:{src['h']},setsar=1"
     blur = f"scale=162:288:force_original_aspect_ratio=increase,crop=162:288,gblur=sigma=7,eq=brightness=-0.14:saturation=0.85,scale={W}:{H}:flags=bicubic"
@@ -625,9 +726,9 @@ def render(plan: dict, out: Path, workers: int = 4) -> dict:
     if frame == "sound":
         graph = (f"[0:a]aresample=44100,showwaves=s={W}x360:mode=cline:rate={fps}:colors=0xF4C95D|0x8FB8DE:scale=sqrt[w];color=c=0x0B1630:s={W}x{H}:r={fps}[c];[c][w]overlay=0:760[a]")
     elif frame == "fill":
-        graph = f"[0:v]{base},crop={cw}:{ch}:'{where}':{(src['h'] - ch) // 2},scale={W}:{H}:flags=lanczos[a]"
+        graph = f"[0:v]{base},crop={cw}:{ch}:'{left}':{(src['h'] - ch) // 2},scale={W}:{H}:flags=lanczos[a]"
     else:
-        graph = f"[0:v]{base},split=2[p][q];[p]{blur}[b];[q]crop={cw}:{ch}:'{where}':{(src['h'] - ch) // 2},scale={W}:{tall}:flags=lanczos[f];[b][f]overlay=0:{top}[a]"
+        graph = f"[0:v]{base},split=2[p][q];[p]{blur}[b];[q]crop={cw}:{ch}:'{left}':{(src['h'] - ch) // 2},scale={W}:{tall}:flags=lanczos[f];[b][f]overlay=0:{top}[a]"
     graph += f";[a][2:v]overlay=0:0:{shown}[c1];[c1][1:v]overlay=0:{BAND[0]}:alpha=premultiplied:eof_action=pass,format=yuv420p[v]"
     first = ["-i", str(out / "audio.m4a")] if frame == "sound" else ["-ss", f"{a0:.4f}", "-t", f"{d + 0.5:.3f}", *FILE, plan["file"]]
     p = subprocess.Popen(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y", *first, "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{BAND[1]}", "-r", str(fps), "-i", "pipe:0", "-loop", "1", "-r", str(fps), "-i", str(out / "top.png"),
@@ -662,7 +763,7 @@ def render(plan: dict, out: Path, workers: int = 4) -> dict:
         scenes.captions(pen.stage, (q["t0"] + q["t1"]) / 2, [q])
     boxes += pen.pen.boxes
     pen.pen.probe = False
-    cov = cover(plan, pen, out / "cover.jpg", shots, src)
+    cov = cover(plan, pen, out / "cover.jpg", shots, src, seen, pics, found)
     tl = {"lang": lang, "duration": total / fps, "beats": [{"id": "clip", "t0": 0.0, "t1": total / fps}], "captions": caps, "spoken": spoken}
     (out / "subtitles.srt").write_text(_srt(tl), "utf-8")
     (out / "timeline.json").write_text(json.dumps(tl, ensure_ascii=False))

@@ -466,7 +466,7 @@ class ViralEarly(Viral):
 
     def test_before_the_first_reading(self):
         out = self.see("viral_early")
-        self.assertIn("half a minute", out["text"])
+        self.assertIn("a few seconds", out["text"])
         self.assertEqual((out["box"], out["noise"]), (1, []))
 
 

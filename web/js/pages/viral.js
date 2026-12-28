@@ -130,7 +130,7 @@ export default {
     const d = ctx.data, top = h("div.head", { key: "h" }, h("h1", "Viral"), h("p", "What people watch right now, and what you may use."));
     if (!d) return [top, wait()];
     const order = ["youtube", "tiktok", "instagram", "facebook", "dailymotion", "commons", "nasa", "blender"], none = !d.places.some((p) => p.at);
-    return [top, store.can("story.write") && box(ctx), none && h("p.notice", { key: "none", role: "status" }, icon("clock", 18), "The lists are being read for the first time. This takes about half a minute, and the page fills by itself."),
+    return [top, store.can("story.write") && box(ctx), none && h("p.notice", { key: "none", role: "status" }, icon("clock", 18), "The lists are being read for the first time. The first ones are here in a few seconds, and the page fills by itself."),
       (!none || d.find) && films(d, ctx), (!none || d.viral.length > 0) && leads(d, ctx),
       h("section", { key: "places", "aria-labelledby": "places" }, h("div.row-top.spaced", h("h2#places.grow", "Where this comes from"), button("viral.now", {}, { label: "Read the lists now", ic: "make", cls: "small", perm: "source.run" })),
         h("ul.list", [...d.places].sort((a, b) => order.indexOf(a.platform) - order.indexOf(b.platform)).map(place)), h("p.sub", "The lists are read every hour, in English, Korean, Vietnamese, Japanese and Hindi. They are a part of the world, not all of it."))];

@@ -292,6 +292,13 @@ class Wordless(ClipCase):
         self.assertEqual([J(e["meta"])["title"] for e in es], ["Spring (scene 3)", "Spring (scene 1)", "Spring (scene 2)"])
         self.assertEqual({(p["hook"], p["cover"], p["frame"], p["tight"]) for p in plans}, {("Spring", "Spring", "fill", False)}, "the picture fills the phone, and nothing is cut out of a scene")
 
+    def test_the_credit_says_what_was_done_to_it(self):
+        self.assertIn("Shortened and framed.", J(self.film_of("Spring")[0][0]["meta"])["description"])
+
+    def test_the_credit_of_a_scene_with_words_speaks_of_captions(self):
+        with mock.patch.dict(self.SCENES[0], {"t0": 10.0, "t1": 14.0}):
+            self.assertIn("Shortened, framed and captioned.", J(self.film_of("Spring", 1, lines=True)[0][0]["meta"])["description"])
+
     def test_one_scene_needs_no_number(self):
         es, _ = self.film_of("Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film", 1)
         self.assertEqual(J(es[0]["meta"])["title"], "Big Buck Bunny")
