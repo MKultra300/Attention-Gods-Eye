@@ -20,6 +20,7 @@ from ..kernel.vault import Vault
 
 LIMIT = 900.0  # seconds for everything together
 SLOWER, SLOWER_MS = 1.5, 150  # more than half as slow again, and noticeably so, stops an update
+AGAIN = 2  # how often both versions are measured once more before one of them is called slower
 LARGE = {"event", "topic_hour", "coverage_hour", "fetch", "heartbeat", "moment"}  # only counted: they grow every minute and can be made again
 KEEP = "grant_ audit op op_event receipt approval review money reservation budget consent right_ tombstone claim edition story account job proposal feature_kv".split()  # a lost row here is a loss for good
 PROTECTED = ["test_kernel_core.AuthorityTests", "test_kernel_safety", "test_delivery.Working", "test_delivery.Faults", "test_delivery.StopNow", "test_delivery.Gate", "test_delivery.Recall", "test_server.Roles", "test_server.Attacks", "test_package", "test_releases"]
@@ -206,20 +207,28 @@ class Rehearsal:
         self.say("protected", "It passes the safety tests of the version you have", r.returncode == 0, said, ms)
 
     def same_work(self) -> None:
-        """Both versions do the same frozen cases in turn, each case several times. For the time the quickest try counts: a busy moment of the computer says nothing about a version."""
-        got = []
-        for f in (self.old, self.new):
+        """Both versions do the same frozen cases in turn. For the time the quickest try of each case counts, and what looks slower is measured again: a busy computer calms down, a slow version stays slow."""
+        def cases(f: Path) -> dict:
             r = self.run(f, "-P", str(self.old / "attn/change/cases.py"), most=120, ATTN_HOME="")
             try:
-                got.append(json.loads(r.stdout))
+                return json.loads(r.stdout)
             except ValueError:
                 self.say("cases.same", "It does the same work the same way", False, _last(r.stderr) or "The cases could not be run.")
                 raise Over from None
-        a, b = got
+        a, b = cases(self.old), cases(self.new)
+        times = lambda: {g: (sum(a[k]["ms"] for k in a if a[k]["group"] == g), sum(b[k]["ms"] for k in a if a[k]["group"] == g and k in b)) for g in {x["group"] for x in a.values()}}
+        slower = lambda t: [g for g, (x, y) in t.items() if y > SLOWER * x and y - x > SLOWER_MS]
+        for _ in range(AGAIN):
+            if not slower(times()):
+                break
+            for best, f in ((a, self.old), (b, self.new)):
+                for k, x in cases(f).items():
+                    if k in best and not x.get("error"):
+                        best[k]["ms"] = min(best[k]["ms"], x["ms"])
         changed = sorted(k for k in a if a[k]["core"] != b.get(k, {}).get("core") or not a[k]["core"])
         worded = sorted(k for k in a if k not in changed and a[k]["digest"] != b[k]["digest"])
-        t = {g: (sum(a[k]["ms"] for k in a if a[k]["group"] == g), sum(b[k]["ms"] for k in a if a[k]["group"] == g and k in b)) for g in {x["group"] for x in a.values()}}
-        slow = [g for g, (x, y) in t.items() if y > SLOWER * x and y - x > SLOWER_MS]
+        t = times()
+        slow = slower(t)
         self.cases = {"n": len(a), "same": len(a) - len(changed) - len(worded), "changed": changed, "worded": worded, "ms": {g: [round(x, 1), round(y, 1)] for g, (x, y) in sorted(t.items())}, "limit": SLOWER}
         why = "; ".join(f"{k}: {b[k]['error']}" if b.get(k, {}).get("error") else k for k in changed[:6])
         self.say("cases.same", "It does the same work the same way", not changed, f"Other facts, numbers or decisions in {len(changed)} of {len(a)} cases: {why}." if changed else f"{len(a)} cases, no other number, fact or decision.")

@@ -40,7 +40,7 @@ class UpdateCase(CoreCase):
         self.pub = PUB
         self.dir = Path(tempfile.mkdtemp(prefix="attn-new-", dir=self.home))
         f = self.rel.folder(self.rel.state()["active"])
-        self.files = {n: (f / n).read_bytes() for n in ("attn/kernel/stop.py", "attn/story/numbers.py", "attn/story/write.py")}
+        self.files = {n: (f / n).read_bytes() for n in ("attn/kernel/budget.py", "attn/kernel/stop.py", "attn/story/numbers.py", "attn/story/write.py")}
 
     def trust(self, who: str = "maker", key: Key | None = None) -> None:
         self.up.trust(self.sess["token"], PASS, self.ws, who, "Maker", (key or self.pub).public.hex(), 90)
@@ -252,6 +252,16 @@ class Rehearsing(UpdateCase):
         once = self.dir / "once"
         slow = self.files["attn/story/write.py"].decode().replace("def build(", f"def build(*a, **k):\n    import os, sys, time\n    if 'cases.py' in sys.argv[0] and not os.path.exists({str(once)!r}):\n        open({str(once)!r}, 'w').close()\n        time.sleep(1)\n    return _build(*a, **k)\n\n\ndef _build(", 1)
         cid = self.rehearsed(change={"attn/story/write.py": slow.encode()})
+        self.assertTrue(once.exists())
+        self.assertEqual((self.row(cid)["state"], self.results(cid)["cases.time"]), ("rehearsed", "pass"))
+
+    def test_a_busy_minute_does_not_count_either(self):
+        """The cases about safety run once in each round, so nothing in the same round can make up for a disturbance."""
+        once = self.dir / "once"
+        src = self.files["attn/kernel/budget.py"].decode()
+        slow = src.replace("    def reserve(", f"    def reserve(self, *a, **k):\n        import os, sys, time\n        if 'cases.py' in sys.argv[0] and not os.path.exists({str(once)!r}):\n            open({str(once)!r}, 'w').close()\n            time.sleep(0.7)\n        return self._reserve(*a, **k)\n\n    def _reserve(", 1)
+        self.assertNotEqual(src, slow)
+        cid = self.rehearsed(change={"attn/kernel/budget.py": slow.encode()})
         self.assertTrue(once.exists())
         self.assertEqual((self.row(cid)["state"], self.results(cid)["cases.time"]), ("rehearsed", "pass"))
 
