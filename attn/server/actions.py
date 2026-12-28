@@ -5,6 +5,7 @@ every action by its plain words."""
 from __future__ import annotations
 
 import json
+import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -189,6 +190,12 @@ def _text_fields(q: Ask) -> list[dict]:
     return text_fields(TEXTS.get(s.get("kind"), {}).get(e["lang"], {}), s.get("edits", {}), [b["id"] for b in s.get("beats", [])])
 
 
+def _new(q: Ask, e, **why) -> dict:
+    """Another version of a film. The page goes on to it at once."""
+    eid = tx(q, lambda c: studio.create(q.core, c, q.ws, e["story_id"], e["lang"], q.actor, expect=q.want("version", int), of=e["id"], priority=30, **why))
+    return {"edition": eid, "go": f"#/edition/{eid}", "said": "The new version is being made. You see it here as soon as it is ready."}
+
+
 @act("edition.edit", "Change the text", "edition.write", _text_fields, view="board", ref=True, words="correct script title caption wording",
      text="Words in {braces} are verified facts and are filled in for you. A changed text makes a new version, which has to be reviewed again. Other languages stay as they are.")
 def _(q):
@@ -198,7 +205,7 @@ def _(q):
     ed = typed(TEXTS[k["kind"]][e["lang"]], k.get("edits", {}), q.body)
     if ed == k.get("edits", {}):
         raise Invalid("Nothing was changed.")
-    return tx(q, lambda c: {"edition": studio.create(q.core, c, q.ws, e["story_id"], e["lang"], q.actor, edits=ed, reason="text changed", expect=q.want("version", int), of=e["id"], priority=30)})
+    return _new(q, e, edits=ed, reason="text changed")
 
 
 @act("edition.voice", "Choose another voice", "edition.write", lambda q: [F("voice", "Voice", "choice", options=[{"value": v["key"], "label": v["title"], "disabled": bool(p := assets.problem(q.core.store.c, q.core.clock.now(), q.ws, v)), "why": p[1] if p else v["conditions"]} for v in assets.voices(q.core.store.c, q.ws, _ed(q)["lang"])])],
@@ -209,13 +216,13 @@ def _(q):
     p = a and assets.problem(q.core.store.c, q.core.clock.now(), q.ws, a)
     if p:
         raise Invalid(p[1], p[0])
-    return tx(q, lambda c: {"edition": studio.create(q.core, c, q.ws, e["story_id"], e["lang"], q.actor, voice=v, reason="another voice", expect=q.want("version", int), of=e["id"], priority=30)})
+    return _new(q, e, voice=v, reason="another voice")
 
 
 @act("edition.redo", "Make it again", "edition.write", view="board", ref=True, words="render reproduce retry rebuild")
 def _(q):
     e = _ed(q)
-    return tx(q, lambda c: {"edition": studio.create(q.core, c, q.ws, e["story_id"], e["lang"], q.actor, reason="made again", expect=q.want("version", int), of=e["id"], priority=30)})
+    return _new(q, e, reason="made again")
 
 
 @act("edition.start", "Make this language", "edition.write", view="board", ref=True, words="add language translate produce")
@@ -230,7 +237,8 @@ SCORE_WORDS = {"originality": "Original", "accuracy": "Accurate", "promise": "Th
      view="board", ref=True, words="watch check language approve pass fail quality", text="Watch the whole video with sound first. Your scores count for this exact file only.")
 def _(q):
     s = {k: q.want(f"score.{k}", int) for k in desk.SCORES}
-    return tx(q, lambda c: {"review": desk.review(q.core, c, q.ws, q.want("id"), q.want("digest"), q.actor, q.want("verdict"), s, q.want("note", default="", most=1000))})
+    good = q.want("verdict") == "pass"
+    return tx(q, lambda c: {"review": desk.review(q.core, c, q.ws, q.want("id"), q.want("digest"), q.actor, q.want("verdict"), s, q.want("note", default="", most=1000)), "said": "Written down. Next you say where it goes." if good else "Sent back."})
 
 
 def _targets(q: Ask) -> list[dict]:
@@ -438,14 +446,19 @@ def _(q):
     return tx(q, lambda c: q.core.budget.set_limit(c, q.ws, q.want("id"), micro(q.body.get("amount")), q.want("version", int), q.actor, unfreeze=q.want("unfreeze", bool, default=False)) or {"ok": True})
 
 
-@act("money.add", "Record income or a cost", "money.write", lambda q: [F("kind", "What is it?", "choice", options=O((("revenue", "Income"), ("actual", "A bill"), ("late_bill", "A late bill"), ("credit", "Money back"), ("shared", "A cost shared by several videos"), ("overhead", "Overhead")))), F("amount", "Amount", "money"), F("currency", "Currency", value="USD", max=3), F("note", "What for?", max=200), F("number", "Invoice or statement number", max=80)],
+@act("money.add", "Record income or a cost", "money.write", lambda q: [F("kind", "What is it?", "choice", options=O((("revenue", "Income"), ("actual", "A bill"), ("late_bill", "A late bill"), ("credit", "Money back"), ("shared", "A cost shared by several videos"), ("overhead", "Overhead")))), F("amount", "Amount", "money"), F("currency", "Currency", value="USD", max=3), F("note", "What for?", max=200), F("number", "Invoice or statement number", max=80), F("day", "Which day does it belong to?", "time", required=False, more=True, hint="Leave it empty for today.")],
      view="money", words="revenue invoice expense bill profit", text="The number keeps the same bill from being counted twice.")
 def _(q):
     m = micro(q.body.get("amount"))
     if m <= 0:
         raise Invalid("Write the amount without a minus sign.")
-    k, now = q.want("kind"), q.core.clock.now()
-    ok = tx(q, lambda c: q.core.budget.money(c, q.ws, f"hand:{k}:{q.want('number', most=80).strip().lower()}", k, m, q.want("currency", most=3).upper(), "manual", q.want("number", most=80), now, note=q.want("note", most=200)))
+    k, now, cur = q.want("kind"), q.core.clock.now(), q.want("currency", most=3).upper()
+    day = q.want("day", int, default=now)
+    if not re.fullmatch(r"[A-Z]{3}", cur):
+        raise Invalid("Write the currency with three letters, such as USD.", field="currency")
+    if not now - 3 * 366 * DAY < day <= now + HOUR:
+        raise Invalid("Choose a day that has already been.", field="day")
+    ok = tx(q, lambda c: q.core.budget.money(c, q.ws, f"hand:{k}:{q.want('number', most=80).strip().lower()}", k, m, cur, "manual", q.want("number", most=80), day, note=q.want("note", most=200)))
     return {"recorded": ok is not False, "said": "Recorded." if ok is not False else "This number was already recorded. Nothing changed."}
 
 

@@ -132,7 +132,7 @@ def logic(folder: Path) -> list[str]:
     x = both(talk(13, 5, 0.5))
     speech.write_wav(folder / "a.wav", x)
     m = sound.loudness(folder / "a.wav")
-    ok("our own meter agrees with the reference", (sound.level(x), m["lufs"]), lambda q: abs(q[0] - q[1]) < 0.15)
+    ok("our own meter agrees with the reference", (sound.level(sound.weight(x)), m["lufs"]), lambda q: abs(q[0] - q[1]) < 0.15)
     ok("so do the peaks", (20 * np.log10(sound.peaks(x).max()), m["true_peak"]), lambda q: abs(q[0] - q[1]) < 0.3)
     y = sound.limit(x, sound.peaks(x), 4.0, 0.5)
     ok("nothing above the ceiling, nothing cut flat", (np.abs(y).max(), qc.flat_tops(y[:, 0]), qc.flat_tops(np.clip(x[:, 0] * 4, -0.5, 0.5))), lambda q: q[0] <= 0.505 and q[1] < 2 < q[2])
@@ -144,6 +144,13 @@ def logic(folder: Path) -> list[str]:
         r = sound.master(both(talk(6, 4, 0.0)), folder / "a.wav", folder / "a.m4a")
     finally:
         sound.limit, sound.loudness = was_limit, was
+    weighed, was = [], sound._weigh
+    sound._weigh = lambda x: weighed.append(1) or was(x)
+    try:
+        sound.master(both(talk(6, 6, 0.0)), folder / "a.wav", folder / "a.m4a")
+    finally:
+        sound._weigh = was
+    ok("the whole sound is weighed once, however long the search takes", len(weighed), lambda n: n == 1)
     ok("the encoder lifts a peak twice", (sorted(set(ceilings), reverse=True), r["true_peak"]), lambda q: len(q[0]) == 3 and ceilings == sorted(ceilings, reverse=True) and q[1] == -1.35)
     return bad
 

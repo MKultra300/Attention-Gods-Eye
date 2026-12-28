@@ -262,7 +262,7 @@ class Installed(KeeperCase):
 
 
 class Update(KeeperCase):
-    def test_a_good_update(self):
+    def test_a_good_update_takes_over_and_keeps_the_work(self):
         k = self.run_it()
         self.db("INSERT INTO note VALUES('before')")
         d = self.plan(plan={"schema": 4}, migrations=[{"n": 4, "undo": "code"}])

@@ -16,6 +16,7 @@ from attn.change.center import Center
 from attn.change.updates import ROOT, Updates
 from attn.data import sources
 from attn.deliver import accounts, hand
+from attn.discover import hourly, rank
 from attn.kernel.authority import ALL_PERMS, ROLES, STEP_UP
 from attn.kernel.clock import DAY, MINUTE, new_id
 from attn.kernel.db import ins
@@ -23,6 +24,7 @@ from attn.produce import studio
 from attn.server import actions, state, views
 from attn.server.door import OPEN, SIGNED_IN, Door
 from attn.server.http import App
+from attn.story import stories
 from attn.viral import board, lists
 from gateway.releases import Releases
 from tests.clip_support import Cutter
@@ -594,12 +596,42 @@ class Screens(Served):
         self.assertIn("does not measure the whole world", r["note"])
         self.assertTrue(r["not_read"], "platforms we may not read are listed as gaps")
 
+    def test_the_picture_says_what_the_person_who_looks_may_do(self):
+        me = lambda web: web.get(f"{self.W}/state")[1]["me"]
+        self.person("reviewer")
+        r = self.browser("reviewer")
+        self.assertEqual((me(r)["role"], me(r)["langs"], me(r)["can"]), ("reviewer", ["en"], sorted(ROLES["reviewer"])))
+        self.assertEqual(self.do("member.langs", {"langs": ["en", "ko"]}, r)[0], 200)
+        self.assertEqual((me(r)["langs"], "ko" in me(self.web)["langs"]), (["en", "ko"], False), "without signing in again, and only for them")
+        state.remember(self.core)
+        at = self.web.get(f"{self.W}/moments")[1]["at"]
+        self.assertIsNone(self.web.get(f"{self.W}/state?at={at[0]}")[1]["me"], "a stored picture gives nobody anything")
+
+    def test_a_rising_topic_leads_to_the_story_made_of_it(self):
+        now, get = self.clock.now(), lambda: {x["key"].split(".")[1]: x["story"] for x in self.web.get(f"{self.W}/rising?window=day&lang=vi")[1]["items"]}
+        up = hourly.primary_events(self.core, self.ws, now)
+        with self.core.store.tx() as c:
+            rank.official(self.core, c, self.ws, "official", "NOAA", now, up["official"])
+            rank.official(self.core, c, self.ws, "sky", "Computed", now, up["sky"])
+        self.assertEqual(set(get().values()), {None}, "nothing is made of it yet")
+        self.refresh()
+        s = self.story("storm")
+        self.assertEqual(get()["watch"], {"id": s["id"], "title": s["title"], "state": "verified"})
+        self.assertEqual(get()["moon"]["id"], self.story("moon")["id"])
+        with self.core.store.tx() as c:
+            c.execute("UPDATE opportunity SET event_at=event_at-? WHERE key LIKE 'noaa.watch.%'", (30 * DAY,))
+        self.assertIsNone(get()["watch"], "a storm of last month is another storm")
+        with self.core.store.tx() as c:
+            stories.withdraw(self.core, c, self.ws, self.story("moon")["id"], self.owner, "Not for us.")
+        self.assertIsNone(get()["moon"], "a story that was dropped is not offered")
+
 
 class Buttons(Served):
     def test_every_button_has_a_form_the_page_can_draw(self):
         e = self.make()
         exp = self.core.store.val("SELECT id FROM account WHERE workspace_id=? AND adapter='export'", self.ws)
         pick = {"edition": f"id={e['id']}", "account": f"id={exp}", "grant": f"id={exp}", "right": "id=" + self.core.store.val("SELECT id FROM right_ LIMIT 1"), "budget": "id=" + self.core.store.val("SELECT id FROM budget LIMIT 1"), "workflow": "kind=storm&lang=en"}
+        pick["proof"] = "ref=A06.f"
         pick["change"] = "id=" + Center(self.core).ask(self.ws, self.owner, "Show me how many editions there are for each language.")
         with self.core.store.tx() as c:
             pick["proposal"] = "id=" + ins(c, "proposal", id=new_id("pr"), workspace_id=self.ws, feature_id="tally", edition_id=e["id"], edition_version=e["version"], edits={"title": "Another title"}, reason="Shorter", state="open", created_at=self.clock.now())

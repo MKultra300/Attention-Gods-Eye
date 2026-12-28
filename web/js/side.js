@@ -44,7 +44,8 @@ function accountPanel(a) {
 
 function marketPanel(m) {
   const c = MARKETS[m], eds = store.editions().filter((e) => e.market === m), now = store.now();
-  return [h("p.sub", "Market"), h("h2", c.name), h("p", `It is ${time(now, c.tz)} in ${c.city}.`), h("ul.list", eds.map((e) => h("li", h("div.grow", pick("edition", e.id, h("span", { lang: e.lang }, e.title || store.story(e.story)?.title)), e.why && h("div.sub", e.why)), badge(EDITION, e.state)))), !eds.length && h("p.sub", "No edition for this market yet.")];
+  return [h("p.sub", "Market"), h("h2", c.name), h("p", `It is ${time(now, c.tz)} in ${c.city}.`), h("ul.list", eds.map((e) => h("li", h("div.grow", pick("edition", e.id, h("span", { lang: e.lang }, e.title || store.story(e.story)?.title)), e.why && h("div.sub", e.why)), badge(EDITION, e.state)))), !eds.length && h("p.sub", "No edition for this market yet."),
+    h("div.actions", h("a.btn", { href: `#/rising?market=${m}` }, icon("rising", 18), "What is rising here"))];
 }
 
 function causePanel(c) {

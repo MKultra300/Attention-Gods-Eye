@@ -150,7 +150,7 @@ class Switch(ReleaseCase):
 
 
 class Back(ReleaseCase):
-    def test_back_and_forth(self):
+    def test_a_version_can_be_taken_back_and_used_again(self):
         a = self.r.state()["active"]
         d = self.r.add(self.package())["digest"]
         self.r.allow(d, self.approve(d))

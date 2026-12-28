@@ -105,7 +105,7 @@ class Case(unittest.TestCase):
 
 
 class Lay(Case):
-    def test_the_first_time(self):
+    def test_the_first_installation_starts_the_app(self):
         r = self.make().go()
         self.assertEqual((r["version"], r["url"]), ("1.0.0", f"http://127.0.0.1:{self.p.port}/"))
         app = self.p.app.resolve()
@@ -224,7 +224,7 @@ class Lay(Case):
         self.make().go()
         self.assertEqual(self.p.port, was)
 
-    def test_two_at_once(self):
+    def test_two_installations_at_once_do_not_mix(self):
         a = self.make()
         with a.alone(), self.assertRaisesRegex(parts.Bad, "already"):
             self.make().go()
@@ -234,7 +234,7 @@ class Lay(Case):
             self.make().go()
         self.assertFalse(self.p.root.exists())
 
-    def test_too_little_space(self):
+    def test_too_little_space_is_said_before_anything_changes(self):
         with mock.patch.object(I.shutil, "disk_usage", return_value=mock.Mock(free=10 ** 9)), self.assertRaisesRegex(parts.Bad, "free"):
             self.make().go()
 
@@ -296,7 +296,7 @@ class Ways(Case):
         s.put()
         return s
 
-    def test_mac(self):
+    def test_it_starts_by_itself_on_a_mac(self):
         s = self.svc_(I.Mac)
         agent = plistlib.loads((self.me / f"Library/LaunchAgents/{SLUG}.plist").read_bytes())
         self.assertEqual(agent["ProgramArguments"], [str(self.p.start)])
@@ -325,7 +325,7 @@ class Ways(Case):
         c.read(f, "utf-8")
         return c
 
-    def test_linux_with_systemd(self):
+    def test_it_starts_by_itself_on_linux_with_systemd(self):
         s = self.svc_(I.Systemd)
         u = self.ini(self.me / f".config/systemd/user/{SLUG}.service")
         self.assertEqual(u["Service"]["ExecStart"], '/bin/sh "' + str(self.p.start).replace("$", "$$") + '"', "systemd reads a dollar sign as a variable, and turns two back into one only behind the program")
@@ -357,7 +357,7 @@ class Ways(Case):
             except subprocess.TimeoutExpired:
                 self.assertFalse(ours, "another program that got the number later is left alone")
 
-    def test_linux_without_systemd(self):
+    def test_it_starts_by_itself_on_linux_without_systemd(self):
         self.svc_(I.Plain)
         self.icon()
         self.assertEqual(self.command(self.ini(self.me / f".config/autostart/{SLUG}.desktop")["Desktop Entry"]["Exec"]), [str(self.p.start)])
@@ -391,7 +391,7 @@ class Icons(unittest.TestCase):
         self.assertEqual((b[:8], b[12:16], b[24:26]), (b"\x89PNG\r\n\x1a\n", b"IHDR", b"\x08\x06"), "eight bits for each colour, and transparency")
         return struct.unpack(">II", b[16:24])
 
-    def test_mac(self):
+    def test_the_icon_for_a_mac_has_every_size(self):
         b = (ROOT / "packaging/icon.icns").read_bytes()
         self.assertEqual((b[:4], struct.unpack(">I", b[4:8])[0]), (b"icns", len(b)))
         at, seen = 8, {}
@@ -400,7 +400,7 @@ class Icons(unittest.TestCase):
             seen[kind], at = self.png(b[at + 8:at + n])[0], at + n
         self.assertEqual(seen, {"ic11": 32, "ic12": 64, "ic07": 128, "ic13": 256, "ic08": 256, "ic14": 512, "ic09": 512, "ic10": 1024})
 
-    def test_linux(self):
+    def test_the_icon_for_linux_has_the_right_size(self):
         self.assertEqual(self.png((ROOT / "packaging/icon.png").read_bytes()), (512, 512))
 
 

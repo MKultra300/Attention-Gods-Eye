@@ -4,7 +4,7 @@ import { LANGS, SOURCE, ago, badge, count, lang, plural } from "../fmt.js";
 import { button, dialog, run, toast } from "../forms.js";
 import { ACCEPT, take } from "../film.js";
 import { read } from "../net.js";
-import { out, thumb, wait } from "../parts.js";
+import { choose, copy, out, thumb, wait } from "../parts.js";
 import { store } from "../store.js";
 
 const WINDOWS = { hour: "Hour", day: "Day", week: "Week", month: "Month" }, FEW = 12, ROWS = 20;
@@ -19,14 +19,8 @@ const OWN = {
 };
 let all = false, rows = ROWS, typed = "", wrong = "", looking = false;
 
-/** The choice stands in the address, so a reload or a saved link brings it back. The page itself stays where it is. */
-function choose(ctx, p) {
-  const q = Object.fromEntries(Object.entries({ ...ctx.query, ...p }).filter(([, v]) => v));
-  history.replaceState(null, "", `#/viral${Object.keys(q).length ? `?${new URLSearchParams(q)}` : ""}`);
-  Object.assign(ctx, { query: q, at: location.hash });
-  rows = ROWS;
-  ctx.reload();
-}
+/** Another choice: the list starts from its top. */
+function look(ctx, p) { rows = ROWS; choose(ctx, p); ctx.reload(); }
 
 /** What the app is doing with a film, or the one thing to press. */
 function press(x) {
@@ -73,8 +67,8 @@ function use(x) {
     let m;
     try { m = await read(`viral/ask/${x.id}`); } catch (e) { toast(e.message, { tone: "bad" }); return; }
     const t = h("textarea", { rows: 9, readonly: true, lang: m.lang, "aria-label": "The message", value: m.text }), to = m.creator_url || m.url;
-    const copy = async () => { try { await navigator.clipboard.writeText(m.text); toast("Copied. Paste it in a message to the maker."); } catch { t.select(); toast("Press Ctrl or Cmd and C to copy the marked text."); } };
-    ask.replaceChildren(t, h("div.actions", h("button.primary", { type: "button", onclick: copy }, "Copy the message"), h("a.btn", { href: to, target: "_blank", rel: "noopener noreferrer" }, m.creator_url ? "Open the maker’s page" : "Open the clip", icon("external", 14))));
+    const give = async () => { const ok = await copy(m.text); if (!ok) t.select(); toast(ok ? "Copied. Paste it in a message to the maker." : "Press Ctrl or Cmd and C to copy the marked text."); };
+    ask.replaceChildren(t, h("div.actions", h("button.primary", { type: "button", onclick: give }, "Copy the message"), h("a.btn", { href: to, target: "_blank", rel: "noopener noreferrer" }, m.creator_url ? "Open the maker’s page" : "Open the clip", icon("external", 14))));
     t.focus();
   }
 }
@@ -88,7 +82,7 @@ function box(ctx) {
     looking = true; wrong = ""; ctx.redraw();
     try {
       const r = await run("viral.look", { text });
-      if (r?.words) choose(ctx, { find: r.words }); else if (r) { $("#look").value = typed = ""; choose(ctx, { platform: "", lang: "" }); }
+      if (r?.words) look(ctx, { find: r.words }); else if (r) { $("#look").value = typed = ""; look(ctx, { platform: "", lang: "" }); }
     } catch (x) { wrong = x.message; } finally { looking = false; ctx.redraw(); }
   };
   return h("form.look", { key: "look", onsubmit: go }, h("label", { for: "look" }, "Paste a link, or type a subject"),
@@ -98,20 +92,20 @@ function box(ctx) {
 
 function films(d, ctx) {
   const find = d.find, q = find ? d.found || [] : d.free, few = all || find ? q : q.slice(0, FEW), day = ["no film", "one film a day", "two films a day", "three films a day"][d.auto] || `${d.auto} films a day`;
-  return h("section", { key: "free", "aria-labelledby": "free" }, h("div.row-top", h("h2#free.grow", find ? `Free films about “${find}”` : "Free to re-clip now"), find ? h("button.small", { type: "button", onclick: () => { typed = ""; choose(ctx, { find: "" }); } }, "Back to all free films") : q.length > FEW && h("button.small", { type: "button", onclick: () => { all = !all; ctx.redraw(); } }, all ? "Show fewer" : `Show all ${q.length}`)),
+  return h("section", { key: "free", "aria-labelledby": "free" }, h("div.row-top", h("h2#free.grow", find ? `Free films about “${find}”` : "Free to re-clip now"), find ? h("button.small", { type: "button", onclick: () => { typed = ""; look(ctx, { find: "" }); } }, "Back to all free films") : q.length > FEW && h("button.small", { type: "button", onclick: () => { all = !all; ctx.redraw(); } }, all ? "Show fewer" : `Show all ${q.length}`)),
     h("p.sub", "One press: the app fetches the film, cuts its best moments and names the maker for you."),
     q.length ? h("ul.strip", { class: all || find ? "all" : "scroll" }, few.map(film)) : h("p.empty", find ? "Nothing free was found. Try one plain English word." : "Nothing free is on the lists right now."),
     !find && h("p.sub.auto", `The app takes ${day} by itself.${d.auto ? " The clips wait for your look." : ""}`, button("viral.auto", {}, { label: "Change", cls: "link small", perm: "workflow.write" })));
 }
 
 function leads(d, ctx) {
-  const from = d.places.filter((p) => ["youtube", "dailymotion"].includes(p.platform) && p.at), at = Math.max(0, ...from.map((p) => p.at)), pick = (k, label, any, list) => h("label", label, h("select", { name: k, value: ctx.query[k] || "", onchange: (e) => choose(ctx, { [k]: e.target.value }) }, h("option", { value: "" }, any), list.map(([v, t]) => h("option", { value: v, selected: ctx.query[k] === v }, t))));
+  const from = d.places.filter((p) => ["youtube", "dailymotion"].includes(p.platform) && p.at), at = Math.max(0, ...from.map((p) => p.at)), pick = (k, label, any, list) => h("label", label, h("select", { name: k, value: ctx.query[k] || "", onchange: (e) => look(ctx, { [k]: e.target.value }) }, h("option", { value: "" }, any), list.map(([v, t]) => h("option", { value: v, selected: ctx.query[k] === v }, t))));
   return h("section", { key: "viral", "aria-labelledby": "going" }, h("h2#going", "Going viral"), h("p.sub", `These clips belong to other people. “Use it” shows what you may do with each.${at ? ` Read ${ago(at, store.now())}.` : ""}`),
-    h("div.filters#viral-filters", h("div.tabs", { role: "group", "aria-label": "How far back" }, Object.entries(WINDOWS).map(([k, t]) => h("button", { type: "button", key: k, "aria-pressed": String(d.window === k), onclick: () => choose(ctx, { window: k === "day" ? "" : k }) }, t))),
+    h("div.filters#viral-filters", h("div.tabs", { role: "group", "aria-label": "How far back" }, Object.entries(WINDOWS).map(([k, t]) => h("button", { type: "button", key: k, "aria-pressed": String(d.window === k), onclick: () => look(ctx, { window: k === "day" ? "" : k }) }, t))),
       from.length > 1 && pick("platform", "Place", "All places", from.map((p) => [p.platform, p.platform_name])), pick("lang", "Language", "All five", Object.entries(LANGS).map(([k, v]) => [k, v[0]]))),
     d.viral.length ? h("ol.hotlist", d.viral.slice(0, rows).map((x) => line(x, d))) : h("p.empty", "Nothing is on this list right now. Try a longer time or another language."),
     h("div.actions", d.viral.length > rows && h("button", { type: "button", onclick: () => { rows = 999; ctx.redraw(); } }, `Show ${d.viral.length - rows} more`)),
-    (d.left_out > 0 || ctx.query.calm) && h("p.sub", ctx.query.calm ? "Clips about tragedies and politics are on the list as well. " : `${plural(d.left_out, "clip")} about tragedies and politics ${d.left_out === 1 ? "is" : "are"} left out. `, h("button.link.small", { type: "button", onclick: () => choose(ctx, { calm: ctx.query.calm ? "" : "0" }) }, ctx.query.calm ? "Leave them out" : "Show them")));
+    (d.left_out > 0 || ctx.query.calm) && h("p.sub", ctx.query.calm ? "Clips about tragedies and politics are on the list as well. " : `${plural(d.left_out, "clip")} about tragedies and politics ${d.left_out === 1 ? "is" : "are"} left out. `, h("button.link.small", { type: "button", onclick: () => look(ctx, { calm: ctx.query.calm ? "" : "0" }) }, ctx.query.calm ? "Leave them out" : "Show them")));
 }
 
 function place(p) {

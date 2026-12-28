@@ -174,7 +174,7 @@ class Through(GateCase):
         self.assertEqual(self.ask("POST", "/x", Transfer_Encoding="chunked")[0], 411)
         self.assertEqual(self.up.seen, [])
 
-    def test_without_the_app(self):
+    def test_the_address_answers_without_the_app(self):
         self.up.shutdown()
         self.up.server_close()
         s, b, _ = self.ask("GET", "/")
@@ -246,7 +246,7 @@ class Recovery(GateCase):
         self.assertEqual(self.keeper.calls, [])
         self.assertIn(b"five minutes", self.ask("GET", "/recovery")[1])
 
-    def test_the_other_buttons(self):
+    def test_restart_and_safe_start_work_from_the_recovery_page(self):
         for do, call in (("restart", ("restart",)), ("plain", ("safe", True)), ("full", ("safe", False))):
             self.keeper.calls.clear()
             self.form(do)
@@ -296,7 +296,7 @@ class Telling(unittest.TestCase):
     def serve(self, **kw):
         return receiver.serve(self, **kw)
 
-    def test_a_message_arrives(self):
+    def test_a_message_arrives_at_the_address_of_the_owner(self):
         u, got = self.serve()
         self.assertEqual(tell.send({"kind": "web", "url": u, "authorized": True}, "Test Desk", "A worker stopped", "Open the app."), "")
         self.assertEqual(got[0][1]["title"], "A worker stopped")
@@ -312,7 +312,7 @@ class Telling(unittest.TestCase):
             self.assertEqual((path, m), ("/", {"topic": "secret-name-of-this-phone", "title": "A worker stopped", "message": "Open the app.", "priority": want}))
             self.assertNotIn("secret-name", json.dumps(head))
 
-    def test_what_is_refused(self):
+    def test_messages_go_only_where_the_owner_allowed(self):
         u, got = self.serve(status=302, to="https://localhost:1/other")
         self.assertIn("302", tell.send({"kind": "web", "url": u, "authorized": True}, "a", "b", "c"))
         for r in ({"kind": "web", "url": "http://localhost/x", "authorized": True}, {"kind": "web", "url": u}, {"kind": "web", "url": "file:///etc/passwd", "authorized": True}, {"kind": "carrier pigeon", "authorized": True}):

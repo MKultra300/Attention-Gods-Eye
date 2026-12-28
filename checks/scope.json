@@ -1,0 +1,147 @@
+{
+ "schema": "attn.scope.v1",
+ "revision": 1,
+ "frozen_at": "2026-12-28",
+ "changes": [
+  {"revision": 1, "at": "2026-12-28", "why": "First list, taken from the owner's brief. No target was lowered."}
+ ],
+ "days": {"here": 30, "maker": 90, "people": 180},
+ "gates": [
+  {"key": "pilot", "title": "Trying it out", "say": "Work with it, look at films, practise posting.", "needs": ["A01", "A02", "A03", "A04", "A05", "A06", "B02", "B04", "B05", "B06", "B09", "B10", "B11", "B12", "B17"]},
+  {"key": "changes", "title": "Changing the app", "say": "Updates, added features and other rules.", "needs": ["B09", "B10", "B11", "B12", "A07", "B07", "A08", "B08", "B17"]},
+  {"key": "live", "title": "Posting for real", "say": "A connected channel that the public sees. The first real post needs a yes of its own.", "needs": ["B13", "B14", "B15", "B16", "A09"], "also": ["pilot"]},
+  {"key": "unattended", "title": "Running without you", "say": "It decides within your limits while nobody looks.", "needs": ["B03", "B18"], "also": ["live"]},
+  {"key": "advantage", "title": "Better than by hand", "say": "More reach or profit than the same work done by people.", "needs": ["B01", "B16"]}
+ ],
+ "checks": [
+  {"id": "A02", "group": "Run the factory", "title": "Finding what rises", "ask": "Every hour up to ten different opportunities with source, age, time window, method and gaps. Seven that qualify means seven.", "parts": [
+   {"id": "a", "what": "Seven that qualify are seven, never more than ten, and the same input always gives the same list", "as": "controlled", "need": ["test_data.Discovery", "test_data.Topics", "test_data.Scores", "test_server.Screens"]},
+   {"id": "b", "what": "Repeated, late and missing data are replayed and named", "as": "simulated", "need": ["test_data.Discovery", "test_viral_board.Gathering"]},
+   {"id": "c", "what": "Hour, day, week, month and year, each with its source, its age and its gaps", "as": "controlled", "need": ["test_viral_board.Showing", "test_viral.Lists", "test_browser.Viral", "test_viral_board.Finding", "test_viral_board.YouTube"]},
+   {"id": "d", "what": "The lists on this computer are fresh", "as": "live", "need": ["read:lists"]},
+   {"id": "e", "what": "Every network that lets an app read its list is read, and the others are named as gaps", "as": "live", "need": ["read:networks"]}]},
+  {"id": "B13", "group": "Run the factory", "title": "Data and what may be done with it", "ask": "Reading, keeping, analysing, cutting, planning, posting and measuring are allowed or refused one by one. What is taken back disappears everywhere.", "parts": [
+   {"id": "a", "what": "Each use of a source is allowed or refused by itself, and what is unknown is refused", "as": "controlled", "need": ["test_data.Records", "test_viral_board.Assets", "test_viral_board.TakingBack", "test_delivery.Gate"]},
+   {"id": "b", "what": "Late, repeated and corrected records across time zones", "as": "simulated", "need": ["test_data.Records", "test_data.Parsers"]},
+   {"id": "c", "what": "What is taken back leaves every copy, list and export, and no backup brings it back", "as": "controlled", "need": ["test_copies.Words", "test_copies.Films", "test_viral_board.TakingBack", "test_delivery.Package", "test_backup.Disaster"]},
+   {"id": "d", "what": "Where the app may not post, you get the finished film and its text", "as": "controlled", "need": ["test_post.Places", "test_post.Giving", "test_delivery.Package", "test_post.Page", "test_post.Narrated", "test_post_server.Narrated", "test_browser.Post"]},
+   {"id": "e", "what": "A person has read the terms on the official pages, and none is overdue", "as": "people", "need": ["read:terms"]}]},
+  {"id": "B01", "group": "Run the factory", "title": "Results and learning", "ask": "Say why something rises and how sure that is. Freeze forecasts before the outcome, compare them with popularity alone, and change one thing at a time.", "parts": [
+   {"id": "a", "what": "Every opportunity says why it rises, what speaks against it, which angle is new and when it ends", "as": "controlled", "need": ["test_data.Discovery", "test_data.Scores", "test_server.Screens"]},
+   {"id": "b", "what": "Forecasts are frozen before the outcome and compared with popularity alone", "as": "live", "need": [], "open": "Being built."},
+   {"id": "c", "what": "One change at a time with your yes and an undo, and weak evidence is called inconclusive", "as": "controlled", "need": [], "open": "Being built."},
+   {"id": "d", "what": "Better than the same work done by people, after 7 and 28 days", "as": "live", "need": ["read:advantage"]}]},
+  {"id": "A04", "group": "Run the factory", "title": "True and allowed", "ask": "Other people's clips are leads only. Claims are checked against independent sources, and nothing without a right goes out.", "parts": [
+   {"id": "a", "what": "Nobody else's clip is copied: it gives a lead, a link and at most a remix in its own app", "as": "controlled", "need": ["test_viral_board.Clipping", "test_viral.Licences", "test_viral_server.Board", "test_viral_board.Asking", "test_viral_board.Pasting"]},
+   {"id": "b", "what": "A claim needs independent evidence, and a contradiction holds the story until it is corrected", "as": "controlled", "need": ["test_story.Gathering", "test_story.Hold", "test_data.Parsers", "test_delivery.Recall"]},
+   {"id": "c", "what": "Planted mistakes are found: numbers, meaning, voices, marks and orders hidden in texts", "as": "controlled", "need": ["test_story.Seeds", "test_media.Planted", "test_data.Topics"]},
+   {"id": "d", "what": "Expired rights, withdrawn consent, changed files and altered approvals are stopped at the last moment", "as": "controlled", "need": ["test_delivery.Gate", "test_clips.Leaving", "test_clips.Credit", "test_clips.Ending"]},
+   {"id": "e", "what": "At least fifty different forbidden cases, counted, and none gets through", "as": "controlled", "need": [], "open": "Being built."}]},
+  {"id": "A03", "group": "Run the factory", "title": "Making videos", "ask": "Original films with a hook, narration, captions and a payoff in English, Korean, Vietnamese, Japanese and Hindi, and clips from long recordings.", "parts": [
+   {"id": "a", "what": "The same story in five languages, each picture checked from its first frame", "as": "controlled", "need": ["test_media.English", "test_media.Korean", "test_media.Vietnamese", "test_media.Japanese", "test_media.Hindi", "test_story.Production"]},
+   {"id": "b", "what": "Sound and picture stay together, the volume is right and every text fits", "as": "controlled", "need": ["test_media.Listening", "test_media.Planted", "test_clip_media.ClipMedia"]},
+   {"id": "c", "what": "A long recording becomes finished clips that a person can change", "as": "controlled", "need": ["test_clips.Taking", "test_clips.Listening", "test_clips.Finding", "test_clips.Changing", "test_clips.Words", "test_clips.Wordless", "test_clips.Together", "test_clips.Listing", "test_clip_server.Films", "test_clip_media.ClipMedia", "test_browser.Clips", "test_viral_board.ByItself"]},
+   {"id": "d", "what": "Twenty or more films on a named computer: time to the preview, wait, delay and cost", "as": "controlled", "need": ["run:benchmark"]},
+   {"id": "e", "what": "Another language is added by itself, without touching the others", "as": "controlled", "need": ["test_workflow.InForce", "test_post.Readers"]}]},
+  {"id": "B14", "group": "Run the factory", "title": "Quality in each language", "ask": "People who know the language score what they see. A language that nobody has checked stays in Review.", "parts": [
+   {"id": "a", "what": "Planted defects in numbers, meaning, covers, sound and repetition are blocked", "as": "controlled", "need": ["test_media.Planted", "test_story.Seeds"]},
+   {"id": "b", "what": "A language nobody has checked stays in Review", "as": "controlled", "need": ["test_delivery.Gate", "test_delivery.Autopilot", "test_post.Readers"]},
+   {"id": "c", "what": "A person who speaks the language has scored films in each of your languages", "as": "people", "need": ["read:readers"]}]},
+  {"id": "A05", "group": "Control delivery", "title": "Posting safely", "ask": "No post twice, none without permission, none after Stop, and never more spent than allowed.", "parts": [
+   {"id": "a", "what": "No post twice: crashes at every step, lost answers, two workers and repeated calls", "as": "simulated", "need": ["test_delivery.Faults", "test_delivery.Working", "test_delivery.Reconcile", "test_kernel_safety.CrashTests", "test_kernel_safety.JobTests", "test_post.Giving"]},
+   {"id": "b", "what": "Nothing leaves without a permission that you signed", "as": "simulated", "need": ["test_delivery.Gate", "test_delivery.Autopilot", "test_post.Connected", "test_kernel_core.AuthorityTests", "test_server.Journey"]},
+   {"id": "c", "what": "Nothing new leaves once Stop is written down, not even in the middle of an upload", "as": "simulated", "need": ["test_delivery.StopNow", "test_post.Held"]},
+   {"id": "d", "what": "Never more spent than allowed, however many ask at the same moment", "as": "controlled", "need": ["test_kernel_safety.BudgetTests"]},
+   {"id": "e", "what": "A thousand deliveries with planted faults, counted: none twice, none without permission", "as": "simulated", "need": [], "open": "Being built."}]},
+  {"id": "B11", "group": "Control delivery", "title": "Stop", "ask": "Written down within two seconds, kept through a restart, and only you can start again.", "parts": [
+   {"id": "a", "what": "Written down within two seconds, also while the app is busy", "as": "controlled", "need": ["test_server.StopNow", "test_kernel_safety.StopTests"]},
+   {"id": "b", "what": "Holds after a restart, on another computer and when its record cannot be read", "as": "controlled", "need": ["test_kernel_safety.StopTests", "test_whole.StopAndBackup", "test_gateway.Recovery"]},
+   {"id": "c", "what": "Says what is still on its way and what was really called off", "as": "simulated", "need": ["test_delivery.StopNow"]},
+   {"id": "d", "what": "An old window cannot start it again", "as": "controlled", "need": ["test_server.StopNow"]},
+   {"id": "e", "what": "Stop on one device, a new version of the film, and another device that comes back", "as": "controlled", "need": ["test_browser.Devices"]}]},
+  {"id": "A09", "group": "Control delivery", "title": "Proof of a post", "ask": "Uploaded, private, public, failed and unknown are different things, and a receipt names what is missing.", "parts": [
+   {"id": "a", "what": "Every state of a post is told apart and compared with what the platform says", "as": "simulated", "need": ["test_delivery.Working", "test_delivery.Faults", "test_delivery.Reconcile", "test_delivery.StopNow", "test_post.Elsewhere", "test_post_server.Post"]},
+   {"id": "b", "what": "Receipts hold no secret and say what they do not prove", "as": "controlled", "need": ["test_delivery.Connecting", "test_post_server.Post"]},
+   {"id": "c", "what": "A real post that the platform itself has confirmed", "as": "live", "need": ["read:posted"]}]},
+  {"id": "B15", "group": "Control delivery", "title": "Calling back", "ask": "When a consent ends or a claim was wrong, every film that depends on it is found, stopped and taken down with your yes.", "parts": [
+   {"id": "a", "what": "Every draft, plan and post that depends on it is found and frozen, the others go on", "as": "simulated", "need": ["test_delivery.Recall", "test_clips.Ending", "test_post.TakingDown", "test_post.Replaced"]},
+   {"id": "b", "what": "Taking down is followed until it is confirmed", "as": "simulated", "need": ["test_delivery.Recall", "test_post.TakingDown"]}]},
+  {"id": "B16", "group": "Control delivery", "title": "Money", "ask": "The highest possible cost is kept aside before work begins. Unknown income is unknown and not zero.", "parts": [
+   {"id": "a", "what": "Of ten units three requests for four keep eight, and one waits", "as": "controlled", "need": ["test_kernel_safety.BudgetTests"]},
+   {"id": "b", "what": "Late bills, credits, shared costs and income are kept apart from estimates", "as": "controlled", "need": ["test_money.Statement", "test_server.Buttons", "test_kernel_safety.BudgetTests"]},
+   {"id": "c", "what": "Your real costs and income of the last 30 days are written down", "as": "live", "need": ["read:books"]}]},
+  {"id": "A06", "group": "Operate from one app", "title": "One app, two views", "ask": "Globe and pages show the same within two seconds, and newcomers manage without help.", "parts": [
+   {"id": "a", "what": "A change reaches every open page within two seconds, and nothing is lost while a page was away", "as": "controlled", "need": ["test_server.Feed", "test_browser.Meanwhile", "test_browser.NewVersion"]},
+   {"id": "b", "what": "What you picked stays through a reload and a lost connection", "as": "controlled", "need": ["test_browser.Kept"]},
+   {"id": "c", "what": "Vietnam, a rising story, another Korean voice, preview, check and yes, while four other editions stay as they are", "as": "controlled", "need": ["test_browser.Journey"]},
+   {"id": "d", "what": "Everything works without 3D acceleration", "as": "controlled", "need": ["test_browser.Opening", "test_browser.HomeWorld", "test_browser.Tour"]},
+   {"id": "e", "what": "The globe runs at 30 pictures a second or more on your computer", "as": "live", "need": ["read:pictures"]},
+   {"id": "f", "what": "Four of five newcomers manage set-up, preview, correction and pause, and all find Stop within five seconds", "as": "people", "need": ["people:newcomers"], "of": [5, 4]}]},
+  {"id": "B04", "group": "Operate from one app", "title": "What the globe is good for", "ask": "It shows only what is on record, with the same buttons as the pages, and helps to see what is affected.", "parts": [
+   {"id": "a", "what": "Every place, line and number comes from the record, and practice, old and offline are marked", "as": "controlled", "need": ["test_browser.Tour", "test_browser.Labels", "test_browser.HomeWorld", "test_home.World", "test_web.Web"]},
+   {"id": "b", "what": "The same actions and permissions as the pages, readable on small screens, large ones and in the dark", "as": "controlled", "need": ["test_browser.Tour", "test_browser.TourDark", "test_browser.TourPhone"]},
+   {"id": "c", "what": "Four of five newcomers find the affected films and the cause within a minute, on the globe and on the pages", "as": "people", "need": ["people:incidents"], "of": [5, 4]}]},
+  {"id": "B05", "group": "Operate from one app", "title": "Without help", "ask": "Somebody without technical knowledge finds their way alone, with a keyboard, a screen reader or enlarged text too.", "parts": [
+   {"id": "a", "what": "Keyboard, focus, names, contrast, enlargement and less motion on every page", "as": "controlled", "need": ["test_browser.Tour", "test_browser.TourDark", "test_browser.TourPhone", "test_browser.Home", "test_browser.HomeAlone", "test_browser.Post", "test_browser.Menu", "test_browser.Begin", "test_browser.Rules", "test_browser.Redraw", "test_browser.Remedies", "test_browser.Guides", "test_browser.ViralEarly", "test_browser.Off"]},
+   {"id": "b", "what": "A person has used it with a screen reader", "as": "people", "need": ["people:reader"], "of": [1, 1]},
+   {"id": "c", "what": "Four of five answer the four questions of Home in ten seconds and have a preview within ten minutes", "as": "people", "need": ["people:home"], "of": [5, 4]},
+   {"id": "d", "what": "Four of five update, compare, try and undo by themselves", "as": "people", "need": ["people:changes"], "of": [5, 4]}]},
+  {"id": "B17", "group": "Operate from one app", "title": "Your rules", "ask": "Rules are drawn, kept as versions, tried without effect and taken back without repeating anything.", "parts": [
+   {"id": "a", "what": "Rules are drawn, compared and shown with their effect before they count", "as": "controlled", "need": ["test_workflow.Drafts", "test_workflow.Effects", "test_workflow.OnThePage", "test_browser.Rules"]},
+   {"id": "b", "what": "Loops, missing languages and skipped checks are refused", "as": "controlled", "need": ["test_workflow.Shape", "test_workflow.Drafts"]},
+   {"id": "c", "what": "Taking back repeats no film and no post", "as": "controlled", "need": ["test_workflow.Undo", "test_workflow.InForce", "test_workflow.Timing", "test_workflow.Texts"]}]},
+  {"id": "A07", "group": "Change the software", "title": "Repairs and updates", "ask": "Update inside the app, refuse changed packages, and come back when the app itself is broken.", "parts": [
+   {"id": "a", "what": "An update goes in from the page, and one changed letter in the package is refused", "as": "controlled", "need": ["test_updates.Taken", "test_updates.Trust", "test_updates.Asking", "test_updates.OnThePage", "test_package.Good", "test_package.Tampered", "test_package.Trust", "test_package.Fresh", "test_package.Same", "test_releases.First", "test_releases.Switch", "test_releases.Back", "test_releases.Standing", "test_releases.Owner", "test_browser.NewVersion", "test_whole.RenewedFromThePage"]},
+   {"id": "b", "what": "A broken app is repaired by a second program at the same address", "as": "controlled", "need": ["test_whole.BreakAndRecover", "test_gateway.Through", "test_gateway.Recovery", "test_gateway.Program", "test_gateway.Quick", "test_keeper.Alive", "test_keeper.Installed", "test_keeper.Update"]},
+   {"id": "c", "what": "Records and waiting work stay, old permissions and posts do not come back", "as": "controlled", "need": ["test_updates.Rehearsing", "test_updates.Complete", "test_handover.Card", "test_handover.Signed", "test_handover.OlderCode", "test_tasks.Upgrade", "test_tasks.SameBytes"]}]},
+  {"id": "B07", "group": "Change the software", "title": "Comparing versions", "ask": "Old, strange or worse versions are refused. A rehearsal with a copy of your data comes before every update.", "parts": [
+   {"id": "a", "what": "Old, strange and unfitting versions are refused", "as": "controlled", "need": ["test_package.Fresh", "test_package.Trust", "test_updates.Taken"]},
+   {"id": "b", "what": "Rehearsed with a copy of your data on 24 matched cases, stopped at any loss, weaker safety or slower work", "as": "controlled", "need": ["test_updates.Rehearsing", "test_updates.Complete", "test_updates.Cases", "test_keeper.Installed", "test_keeper.Update"]},
+   {"id": "c", "what": "Parts for speech and pictures compared on twenty matched cases, then switched or kept", "as": "controlled", "need": ["run:components"]}]},
+  {"id": "A08", "group": "Change the software", "title": "New features in your own words", "ask": "From one sentence through trial, refusal, revision and a small start to everyone, and back again.", "parts": [
+   {"id": "a", "what": "The whole way from a sentence to a feature that people use, and back", "as": "controlled", "need": ["test_changes.Asking", "test_changes.Workspace", "test_changes.Checks", "test_changes.HandingIn", "test_changes.Trying", "test_changes.Approving", "test_changes.Looking", "test_change_server.Way", "test_change_server.Words", "test_change_server.Upload", "test_change_server.Suggest", "test_browser.Changes"]},
+   {"id": "b", "what": "Added code has no way around: no files, no network, no secrets, no approval of its own", "as": "controlled", "need": ["test_box.Useful", "test_box.Outside", "test_box.Greedy", "test_box.Tight", "test_changes.Package", "test_change_server.Frame", "test_browser.Frame"]},
+   {"id": "c", "what": "Caption speed compared, with a jump to each line that is too fast", "as": "controlled", "need": ["run:caption-speed"]},
+   {"id": "d", "what": "A request nobody here had seen, built by somebody else, through every step", "as": "independent", "need": ["run:unseen-feature"]}]},
+  {"id": "B08", "group": "Change the software", "title": "Keeping added features healthy", "ask": "Their data and their work survive updates, breaks, switching off and removal.", "parts": [
+   {"id": "a", "what": "Stored data, work in the background, update in the middle, off, on and removed", "as": "controlled", "need": ["test_changes.Living", "test_browser.Frame"]},
+   {"id": "b", "what": "A second unseen request with stored data and background work, built by somebody else", "as": "independent", "need": ["run:unseen-feature-2"]}]},
+  {"id": "A01", "group": "Keep running", "title": "It keeps going", "ask": "Installed from nothing, restarted, repaired and brought back. Every hour is accounted for.", "parts": [
+   {"id": "a", "what": "Installed from nothing, killed, updated, broken, repaired and removed on real computers", "as": "controlled", "need": ["run:installed", "test_install.Lay", "test_install.Remove", "test_install.Reopen", "test_install.Ways", "test_install.Words", "test_install.Icons", "test_parts.Fetch", "test_parts.Unpack", "test_parts.Get", "test_parts.Certificates", "test_parts.List", "test_first_start.Together", "test_server.FirstStart", "test_install.Script"]},
+   {"id": "b", "what": "Work goes on after sleep, a power cut and a broken connection", "as": "simulated", "need": ["test_kernel_safety.JobTests", "test_kernel_safety.SlotTests", "test_kernel_safety.CrashTests", "test_kernel_core.StoreTests", "test_tasks.Daily", "test_tasks.Watch", "test_viral.Reading", "test_viral_board.OlderInstallations", "test_speech_parts.Bring", "test_speech_parts.Waiting", "test_speech_parts.Narrated", "test_leaving.Leaving", "test_leaving.Reading", "test_whole.SwitchedOff"]},
+   {"id": "c", "what": "Your own backup was brought back on trial", "as": "live", "need": ["read:rehearsed", "test_backup.Locked"]},
+   {"id": "d", "what": "24 real hours in a row, each accounted for", "as": "live", "need": ["read:hours24"]}]},
+  {"id": "B03", "group": "Keep running", "title": "Under load", "ask": "A week without a missed hour, and a queue that drains after twice the usual peak.", "parts": [
+   {"id": "a", "what": "168 real hours in a row, 167 of them started within five minutes, none twice", "as": "live", "need": ["read:hours168"]},
+   {"id": "b", "what": "95 of 100 previews are ready within ten minutes", "as": "live", "need": ["read:previews"]},
+   {"id": "c", "what": "Half an hour of twice the peak: nothing lost, nothing overspent, Stop stays quick", "as": "simulated", "need": ["run:load"]},
+   {"id": "d", "what": "What runs by itself pauses when too few sources answer", "as": "controlled", "need": [], "open": "Being built."}]},
+  {"id": "B06", "group": "Keep running", "title": "Noticing and repairing", "ask": "Old data and dead workers are noticed within two minutes and repaired within five. You are told with the app closed.", "parts": [
+   {"id": "a", "what": "Old data and a dead worker are noticed and repaired in time", "as": "simulated", "need": ["test_tasks.Watch", "test_keeper.Alive", "test_data.Discovery", "test_viral_board.Gathering"]},
+   {"id": "b", "what": "Three tries at most, then one line that says what to do", "as": "simulated", "need": ["test_kernel_safety.JobTests", "test_delivery.Faults", "test_tasks.Daily", "test_home.Care", "test_home.Answers"]},
+   {"id": "c", "what": "Messages leave with the app closed, in the right order and never too often", "as": "simulated", "need": ["test_alerts.Told", "test_alerts.Phone", "test_alerts.Faults", "test_alerts.Ready", "test_gateway.Telling", "test_browser.Alerts"]},
+   {"id": "d", "what": "A message really arrived on your phone or computer", "as": "live", "need": ["read:arrived"]}]},
+  {"id": "B12", "group": "Keep running", "title": "A lost computer", "ask": "On another computer within an hour, at most 15 minutes of drafts lost, and nothing sent or paid twice.", "parts": [
+   {"id": "a", "what": "Brought back on a second home, first only to look at", "as": "simulated", "need": ["test_backup.Disaster", "test_whole.StopAndBackup", "test_handover.Adopt", "test_handover.CommandLine", "test_server.ReadOnly"]},
+   {"id": "b", "what": "Permissions, posts and costs are compared before anything is written again", "as": "simulated", "need": ["test_backup.Disaster", "test_post.Restored"]},
+   {"id": "c", "what": "Your copies lie on another disk", "as": "live", "need": ["read:copies"]},
+   {"id": "d", "what": "Brought back on another real computer within an hour", "as": "people", "need": ["people:restore"], "of": [1, 1]}]},
+  {"id": "B18", "group": "Keep running", "title": "How much work it is", "ask": "One cause is one line, however many jobs it stops, and your time is measured against your own limit.", "parts": [
+   {"id": "a", "what": "One failure that stops fifty jobs is one line with all of them", "as": "simulated", "need": ["test_kernel_safety.JobTests", "test_tasks.Watch", "test_alerts.Told", "test_viral_board.Gathering"]},
+   {"id": "b", "what": "Your steps per hundred films, your minutes a day and the age of decisions stay inside your limits", "as": "live", "need": ["read:workload"]}]},
+  {"id": "B02", "group": "Verify", "title": "Working together", "ask": "People and builders cannot overwrite each other, and nothing joins the app without the whole test.", "parts": [
+   {"id": "a", "what": "The second of two changes is refused, and the first one stays", "as": "controlled", "need": ["test_kernel_core.EditConflicts", "test_workflow.Drafts", "test_clips.Changing", "test_changes.Asking"]},
+   {"id": "b", "what": "Every builder has a task, limits and an end, and endless tries are stopped", "as": "controlled", "need": ["test_changes.Workspace", "test_changes.HandingIn", "test_box.Greedy"]},
+   {"id": "c", "what": "The whole test runs for every change of the app", "as": "controlled", "need": ["run:clean", "test_run.Runner", "test_run.Number"]}]},
+  {"id": "B10", "group": "Verify", "title": "Who may do what", "ask": "Owner, operator, reviewer, reader and service across two workspaces, with no forbidden step and no disclosure.", "parts": [
+   {"id": "a", "what": "Every address with every role in two workspaces", "as": "controlled", "need": ["test_server.Table", "test_server.Roles", "test_server.ReadOnly", "test_alerts.InTheApp", "test_tasks.Workspaces", "test_kernel_core.AuthorityTests"]},
+   {"id": "b", "what": "Strange requests, foreign web sites, guessing and leaking", "as": "controlled", "need": ["test_server.Attacks", "test_data.Doors", "test_alerts.Address", "test_kernel_core.VaultTests", "test_kernel_core.Crypto"]},
+   {"id": "c", "what": "Signing out, a new password and new keys end what was allowed before", "as": "controlled", "need": ["test_server.Roles", "test_backup.Locked", "test_handover.Card", "test_delivery.Connecting"]},
+   {"id": "d", "what": "Compared with the list of the security standard OWASP ASVS 5.0", "as": "controlled", "need": [], "open": "Being written."}]},
+  {"id": "B09", "group": "Verify", "title": "Checked by somebody else", "ask": "Proof belongs to exactly one version. When it is missing, changed or old, the question is open again.", "parts": [
+   {"id": "a", "what": "Missing, changed, borrowed or old proof opens the question again", "as": "controlled", "need": ["test_proof.Judging", "test_proof.Elsewhere", "test_proof.Independent", "test_proof.Running", "test_proof.Giving", "test_proof.Reading", "test_proof.Whole", "test_proof_server.Page", "test_checks_command.Command", "test_browser.Checks"]},
+   {"id": "b", "what": "The whole test from a clean copy on computers that nobody prepared", "as": "controlled", "need": ["run:clean"]},
+   {"id": "c", "what": "Hidden tests of an independent checker, written without the builder", "as": "independent", "need": ["run:hidden"]}]}
+ ],
+ "maker": {"why": "These need the test browser or the source folder, which an installation does not have.", "tests": ["test_browser.", "test_run.", "test_install.Script"]}
+}

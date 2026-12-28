@@ -355,7 +355,7 @@ class StopNow(Platform):
         self.drain()
         self.assertEqual((self.op(oid)["state"], len(self.videos()), len(self.yt.d["sessions"])), ("held", 0, 0))
 
-    def test_paused_channel_only(self):
+    def test_a_pause_holds_only_its_own_channel(self):
         self.grant("publish", self.acc)
         self.stop(f"ch:{self.acc}")
         oid = self.sent()
@@ -381,7 +381,7 @@ class Gate(Platform):
         self.assertIsNotNone(self.core.store.val("SELECT 1 FROM inbox WHERE dedupe=? AND resolved_at IS NULL", f"op:{oid}"))
         return oid
 
-    def test_no_authority(self):
+    def test_nothing_goes_out_without_a_signed_permission(self):
         oid = self.refused("authority")
         self.grant("publish", self.acc)
         with self.core.store.tx() as c:
@@ -414,7 +414,7 @@ class Gate(Platform):
             self.approve(self.edition(), self.acc, "private")
         self.assertEqual((x.exception.code, self.op(oid)["state"]), ("already_planned", "held"))
 
-    def test_authority_limits(self):
+    def test_every_limit_of_a_permission_holds(self):
         cases = {"wrong visibility": dict(visibility=["private"]), "wrong language": dict(languages=["ko"]), "wrong environment": dict(environment="live"), "not started": dict(starts_at=self.clock.now() + DAY)}
         for name, kw in cases.items():
             with self.subTest(name):
@@ -458,7 +458,7 @@ class Gate(Platform):
         self.assertEqual((self.op(o)["state"], len(self.videos())), ("held", 1))
         self.assertIn("all are used", self.op(o)["hold_reason"])
 
-    def test_changed_file(self):
+    def test_a_film_swapped_after_the_yes_does_not_go_out(self):
         self.grant("publish", self.acc)
         oid = self.sent("public")
         studio.blob(self.core, json.loads(self.edition()["files"])["video"]["sha256"]).write_bytes(b"swapped after approval")
@@ -471,13 +471,13 @@ class Gate(Platform):
         self.refused("story.expired", oid)
         self.assertIn("approval.expired", [h["code"] for h in self.op(oid)["gate"]["hold"]])
 
-    def test_stale_forecast(self):
+    def test_an_old_forecast_does_not_go_out(self):
         self.grant("publish", self.acc)
         oid = self.sent("public")
         self.clock.advance(5 * HOUR)
         self.refused("source.stale", oid)
 
-    def test_corrected_claim(self):
+    def test_a_film_with_a_disputed_fact_does_not_go_out(self):
         self.grant("publish", self.acc)
         oid = self.sent("public")
         with self.core.store.tx() as c:
@@ -779,7 +779,7 @@ class Autopilot(Platform):
         self.drain()
         self.assertEqual((self.edition()["state"], self.core.store.val("SELECT count(*) FROM op"), len(self.videos())), ("review", 0, 0))
 
-    def test_inside_signed_limits(self):
+    def test_autopilot_posts_only_inside_signed_limits(self):
         self.auto()
         svc = self.core.auth.service(self.ws)
         for a in ("approve", "publish"):

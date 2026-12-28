@@ -87,7 +87,7 @@ class Board(Served):
         s, r, _ = self.do("viral.look", {"text": " "})
         self.assertEqual((s, r["detail"].get("field")), (422, "text"))
 
-    def test_hidden_and_back(self):
+    def test_a_hidden_clip_can_be_brought_back(self):
         i = self.line("UFO")["id"]
         s, r, _ = self.do("viral.hide", {"id": i})
         self.assertEqual(s, 200, r)
@@ -149,7 +149,7 @@ class Board(Served):
         self.assertEqual(self.board()["auto"], 3)
         self.assertEqual(self.do("viral.auto", {"per_day": "50"})[0], 422)
 
-    def test_read_now(self):
+    def test_pressed_twice_the_lists_are_read_once(self):
         n = len(self.net.asked)
         a, b = self.do("viral.now")[1], self.do("viral.now")[1]
         self.assertEqual(a["job"][0], b["job"][0], "pressed twice is read once")

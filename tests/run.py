@@ -1,4 +1,4 @@
-"""Run the test suite on all processor cores: python -m tests.run [-j N] [name …]
+"""Run the test suite on all processor cores: python -m tests.run [-j N] [--out results.json] [name …]
 
 Every test class runs in its own process, so classes cannot influence each other. A run that finds no tests fails."""
 from __future__ import annotations
@@ -51,9 +51,9 @@ def run(k: str) -> dict:
 
 
 def main(argv: list[str]) -> int:
-    j = os.cpu_count() or 2
-    if argv[:1] == ["-j"]:
-        j, argv = int(argv[1]), argv[2:]
+    j, keep = os.cpu_count() or 2, ""
+    while argv[:1] in (["-j"], ["--out"]):
+        j, keep, argv = (int(argv[1]), keep, argv[2:]) if argv[0] == "-j" else (j, argv[1], argv[2:])
     old = json.loads(TIMES.read_text()) if TIMES.exists() else {}
     todo = sorted(classes(argv), key=lambda k: -old.get(k, 5))
     t = time.monotonic()
@@ -67,6 +67,8 @@ def main(argv: list[str]) -> int:
         for r in done:
             if not r["ok"]:
                 print(f"::error title={r['name']}::" + r["out"][-3500:].replace("%", "%25").replace("\r", "").replace("\n", "%0A"))
+    if keep:
+        Path(keep).write_text(json.dumps({"schema": "attn.tests.v1", "all": not argv, "s": round(time.monotonic() - t, 1), "classes": [{k: v for k, v in r.items() if k != "out"} for r in done]}, indent=1))
     n, bad = sum(r["tests"] for r in done), [r["name"] for r in done if not r["ok"]]
     print(f"\n{n} tests in {len(done)} classes, {time.monotonic() - t:.0f} s, {sum(r['skipped'] for r in done)} skipped. " + (f"FAILED: {', '.join(bad)}" if bad else "OK" if n else "No tests found: this is a failure."))
     return 0 if n and not bad else 1

@@ -168,7 +168,7 @@ class RenewedFromThePage(WholeCase):
 
 
 class BreakAndRecover(WholeCase):
-    def test_update_break_recover(self):
+    def test_a_broken_update_is_taken_back_at_the_same_address(self):
         self.owner()
         core = self.core()
         t = core.auth.login("owner", PASS, "test")["token"]

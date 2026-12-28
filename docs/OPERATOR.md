@@ -92,7 +92,7 @@ Start with **Only you** as the audience. A private post proves that the way work
 
 ## Money
 
-Spending starts at zero. Set a limit under [Money](#/money). Before a job starts, its highest possible cost is reserved. If it does not fit, the job waits and tells you. Record bills and income there too. Profit stays “unknown” until there is income.
+Spending starts at zero. Set a limit under [Money](#/money). Before a job starts, its highest possible cost is reserved. If it does not fit, the job waits and tells you. Record bills and income there too. Profit stays “unknown” until there is income. A bill that comes late can be given the day it belongs to. Amounts in another currency stand beside the sum and are not added in.
 
 ## The inbox
 
@@ -106,6 +106,17 @@ Every line says what happened, what it affects, by when it matters, what it cost
 4. Approve it for some people first, then for everyone. **Undo** brings the old state back.
 
 Rules, languages, routes and limits are changed under [Workflows](#/workflows). A preview shows which jobs, channels and costs are affected before anything is switched.
+
+## What is proven
+
+[Checks](#/checks) holds 27 questions about the app and shows what answers each of them. Open one to see the single sentences that were tried.
+
+* **Go** means proven. **Hold** means that something is missing, and says what. Neither changes what the app may do: that is decided by you.
+* **Run checks** tries everything that this computer can try. It takes about a quarter of an hour, in the background and behind your clips. Nothing is posted, spent or changed.
+* Some answers only people can give, such as “four of five newcomers manage it alone”. Press **Write down a result** when somebody has tried it. The app adds them up.
+* **Export proof** saves one file with every result, the receipts and the open risks. Names, addresses and titles are left out.
+
+After an update most answers open again, because they were about the version before.
 
 ## Reviews in five languages
 

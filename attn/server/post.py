@@ -72,7 +72,7 @@ def _(q):
 
 @act("post.reads", "I understand this language", "review.write", view="post", ref=True, words="language reader")
 def _(q):
-    return tx(q, lambda c: hand.reads(q.core, c, q.ws, q.actor, q.want("lang", most=5)) or {"said": "Good to know. You can post clips in this language now."})
+    return tx(q, lambda c: hand.reads(q.core, c, q.ws, q.actor, q.want("lang", most=5)) or {"said": "Good to know. You can judge and post films in this language now."})
 
 
 @act("post.link", "Keep the link", "edition.approve", lambda q: [F("link", "Address of the post", "address", max=400, hint="Open your post there, press Share and copy the link.")], view="post", ref=True, words="address url copy")

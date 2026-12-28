@@ -222,7 +222,7 @@ class Checks(ChangeCase):
         r = self.give(self.ask(), bundle(permissions=["editions.read", "store", "jobs", "deliveries.read"]))
         self.assertTrue(any(t["result"] == "note" and "deliveries" in t["detail"] for t in r["tests"]), r["tests"])
 
-    def test_forbidden_tools(self):
+    def test_a_feature_that_uses_forbidden_tools_is_refused(self):
         self.fails(bundle({"main.py": "import socket\n" + V1}), "socket")
         self.fails(bundle({"panel.js": 'fetch("https://example.org/x")'}), "example.org")
         self.fails(bundle({"panel.html": '<img src="//example.org/x.png" alt="x">'}), "outside")
@@ -251,7 +251,7 @@ class Checks(ChangeCase):
         self.assertEqual(r["state"], "candidate")
         self.assertTrue([t for t in r["tests"] if t["id"] == "regression.answers" and t["result"] == "note" and "counts.en is 4" in t["detail"]], r["tests"])
 
-    def test_strange_files(self):
+    def test_a_feature_with_strange_files_is_refused(self):
         self.fails(bundle({"tool.exe": "MZ"}), "tool.exe")
         self.refused(Invalid, lambda: self.give(self.ask(), bundle({"../main.py": "x"})))
         self.refused(Invalid, lambda: self.give(self.ask(), bundle({"feature.json": "{"})))

@@ -245,7 +245,7 @@ class Showing(ViralCase):
             self.assertTrue(all(n), "nobody watched it in this window: it is not on this list")
         self.assertEqual(self.board("hour")["viral"][0]["count"]["hour"], 1142)
 
-    def test_platforms_take_turns(self):
+    def test_the_platforms_take_turns_on_the_list(self):
         self.key()
         self.read()
         self.assertEqual([x["platform"] for x in self.board("hour")["viral"][:3]], ["youtube", "dailymotion", "youtube"])

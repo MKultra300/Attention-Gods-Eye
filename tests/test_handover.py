@@ -81,7 +81,7 @@ class Signed(CoreCase):
         a = self.core.auth.sign_release(self.sess["token"], PASS, self.ws, d)
         self.assertFalse(self.core.auth.verify(self.core.store.c, self.ws, d, {**s, "sig": a["sig"]}))
 
-    def test_who_cannot_sign(self):
+    def test_only_the_owner_with_the_right_password_can_sign(self):
         self.core.auth.step_up(self.sess["token"], PASS)
         self.core.auth.add_member(self.sess["token"], self.ws, "Op", "op", "operator passphrase", "operator")
         op = self.core.auth.login("op", "operator passphrase", "desk")["token"]
@@ -95,7 +95,7 @@ class Signed(CoreCase):
 class OlderCode(CoreCase):
     """The old version opens data a newer one changed only if the gateway says that this change was made for it."""
 
-    def test_newer_data(self):
+    def test_older_code_does_not_open_newer_data(self):
         p = self.home / "attention.db"
         with closing(sqlite3.connect(p)) as c:
             c.execute("PRAGMA user_version=99")

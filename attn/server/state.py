@@ -18,6 +18,7 @@ from ..story.lang import MARKET
 from ..viral import board
 
 EVERY, KEEP = 10 * MINUTE, 7 * DAY
+SAME = 7 * DAY  # two events of one kind that lie further apart are two events
 WHERE = {"noaa_swpc": {"lat": 40.0, "lon": -105.3, "place": "Boulder, Colorado", "kind": "station"}, "noaa_goes": {"lat": 0.0, "lon": -75.2, "place": "GOES-19, 35,786 km above the equator", "kind": "satellite"},
          "gdelt": {"lat": None, "lon": None, "place": "News sites worldwide", "kind": "network"}, "sky": {"lat": None, "lon": None, "place": "Calculated on this computer", "kind": "local"}}
 
@@ -41,8 +42,9 @@ def editions(c, ws: str, story_ids: list[str]) -> dict[str, dict]:
             v = json.loads(e["voice"]).get("asset")
             if v not in titles:
                 titles[v] = (c.execute("SELECT title FROM asset WHERE workspace_id=? AND key=?", (ws, v)).fetchone() or [v])[0]
-            out.setdefault(e["story_id"], {})[e["lang"]] = {
-                "id": e["id"], "story": e["story_id"], "lang": e["lang"], "market": MARKET.get(e["lang"], "*"), "state": e["state"], "why": e["hold_reason"] or "", "revision": e["revision"], "version": e["version"], "digest": e["digest"],
+            old = out.setdefault(e["story_id"], {}).get(e["lang"])
+            out[e["story_id"]][e["lang"]] = {
+                "was": [*old["was"], old["id"]][-6:] if old else [], "id": e["id"], "story": e["story_id"], "lang": e["lang"], "market": MARKET.get(e["lang"], "*"), "state": e["state"], "why": e["hold_reason"] or "", "revision": e["revision"], "version": e["version"], "digest": e["digest"],
                 "title": m.get("title", ""), "voice": v, "voice_title": titles[v], "verdict": q.get("verdict"), "problems": crit[:3], "duration_ms": e["duration_ms"], "made_ms": e["render_ms"], "updated_at": e["updated_at"],
                 "reviewed": bool(e["digest"] and c.execute("SELECT 1 FROM review WHERE edition_id=? AND digest=? AND reviewer_kind='human' AND verdict='pass'", (e["id"], e["digest"])).fetchone())}
     return out
@@ -73,14 +75,21 @@ def opportunities(c, ws: str, window: str = "day", limit: int = 10, **f) -> dict
             continue
         seen.add(r["key"])
         items.append({**{k: r[k] for k in ("id", "platform", "category", "lang", "market", "key", "title", "score", "event_at", "expires_at", "state")}, "rank": len(items) + 1, "why": json.loads(r["why"]), "coverage": json.loads(r["coverage"])})
+    _made(c, ws, items)
     return {"slot": slot, "window": window, "items": items, "eligible": len({r["key"] for r in rows})}
 
 
+def _made(c, ws: str, items: list[dict]) -> None:
+    """The story made of a rising topic: of the same kind, about the same event, and still open."""
+    kinds = sorted({k for x in items if (k := x["why"].get("story_kind"))})
+    rows = c.execute(f"SELECT id,kind,title,state,event_at FROM story WHERE workspace_id=? AND kind IN({','.join('?' * len(kinds))}) AND state IN('draft','verified','held') ORDER BY created_at DESC", (ws, *kinds)).fetchall() if kinds else []
+    for x in items:
+        x["story"] = next(({k: s[k] for k in ("id", "title", "state")} for s in rows if s["kind"] == x["why"].get("story_kind") and abs((s["event_at"] or 0) - (x["event_at"] or 0)) <= SAME), None)
+
+
 def money_now(core, c, ws: str) -> dict:
-    now = core.clock.now()
     b = [core.budget.summary(c, r["id"]) for r in c.execute("SELECT id FROM budget WHERE workspace_id=? ORDER BY starts_at DESC", (ws,)).fetchall()]
-    kinds = {r["kind"]: r["s"] for r in c.execute("SELECT kind,SUM(micro) s FROM money WHERE workspace_id=? AND mode='live' AND event_at>? GROUP BY kind", (ws, now - 30 * DAY))}
-    return {"budgets": b, "last_30_days": kinds}
+    return {"budgets": b}
 
 
 def build(core, ws: str, who: dict | None) -> dict:
@@ -108,7 +117,8 @@ def build(core, ws: str, who: dict | None) -> dict:
                for r in c.execute("SELECT * FROM incident WHERE workspace_id=? AND state<>'resolved' ORDER BY detected_at", (ws,))]
         slot = c.execute("SELECT x.*,s.every_ms FROM slot x JOIN schedule s ON s.id=x.schedule_id WHERE s.workspace_id=? AND s.kind='discover.hour' ORDER BY x.slot_at DESC LIMIT 1", (ws,)).fetchone()
         depth = {r["kind"]: r["n"] for r in c.execute("SELECT kind,count(*) n FROM job WHERE workspace_id=? AND state IN('queued','leased') AND not_before<=? GROUP BY kind", (ws, now))}
-        out = {"cursor": events.head(c), "now": now, "live": True, "workspace": {"id": ws, "name": w["name"], "tz": w["tz"], "practice": bool(w["practice"])}, "mode": backup.mode(c),
+        m = who and c.execute("SELECT role,langs FROM membership WHERE workspace_id=? AND principal_id=?", (ws, who["principal_id"])).fetchone()
+        out = {"cursor": events.head(c), "now": now, "live": True, "me": {"role": m["role"], "langs": json.loads(m["langs"]), "can": sorted(ROLES[m["role"]])} if m else None, "workspace": {"id": ws, "name": w["name"], "tz": w["tz"], "practice": bool(w["practice"])}, "mode": backup.mode(c),
                "stop": core.stop.state(ws, [a["id"] for a in acc]),
                "stories": [{**{k: s[k] for k in ("id", "slug", "kind", "title", "category", "state", "event_at", "expires_at", "updated_at", "version", "trace_id")}, "why": s["hold_reason"] or "", "angle": json.loads(s["angle"]).get("text", ""), "sources": from_.get(s["id"], []), "editions": eds.get(s["id"], {})} for s in st],
                "accounts": [{k: a[k] for k in ("id", "platform", "label", "environment", "adapter", "status", "status_detail", "mode", "langs", "market", "tz", "quiet", "spacing_ms", "daily_cap", "visibility_max", "version", "external_id")} for a in acc],

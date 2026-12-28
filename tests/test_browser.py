@@ -6,6 +6,7 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -14,21 +15,25 @@ from pathlib import Path
 from unittest import mock
 from urllib.parse import unquote_plus
 
-from attn import alerts, brand, clips, flow, parts, work
+from attn import alerts, brand, clips, flow, parts, proof, work
 from attn.core import Core
 from attn.server.http import App
 from attn.change import rehearse
 from attn.change.updates import Updates
-from attn.data import records, rights
+from attn.data import assets, records, rights
+from attn.discover import hourly, rank
 from attn.viral import board
-from attn.kernel.clock import DAY
+from attn.kernel.clock import DAY, HOUR
 from attn.deliver import accounts, dispatch, hand, recall
 from attn.produce import studio
+from attn.server import state
+from checks.world import rule
 from gateway.releases import Releases, load, save
 from tests import receiver, test_delivery as delivery
 from tests.clip_support import Cutter, heard
 from tests.feature_kit import bundle, second
 from tests.support import HERE, PASS
+from tests.test_proof import SMALL as SMALL_SCOPE
 from tests.test_change_server import ASK, ChangeServed
 from tests.update_kit import PUB, base, package
 from tests.viral_support import FILM, recorded
@@ -45,7 +50,6 @@ def browser() -> str:
 
 
 NONE = browser()
-MISSING = ["checks"]  # pages of the menu that are not built yet: this list has to become empty
 
 
 class Ear:
@@ -416,7 +420,7 @@ class Menu(Films):
         self.assertEqual(out["home"], five)
         self.assertEqual(out["noise"], [])
 
-    def test_on_a_phone(self):
+    def test_the_menu_works_on_a_phone(self):
         self.recording()
         with self.core.store.tx() as c:
             self.core.incidents.report(c, self.ws, "provider:gdelt", "The source did not answer three times in a row.")
@@ -655,7 +659,7 @@ class Home(Films):
         self.assertEqual(out["next"], "I never trade before ten in the morning.")
         self.assertEqual(out["noise"], [])
 
-    def test_four_answers(self):
+    def test_home_answers_its_four_questions(self):
         self.recording()
         out = self.see("home_answers")
         self.assertEqual([x["q"] for x in out["answers"]], ["What is rising?", "What ships next?", "What needs a decision?", "How are audience and costs changing?"])
@@ -775,6 +779,111 @@ class Meanwhile(Seen):
         self.assertEqual((out["during"], out["after"]), (1, 2), "one more read for any number of changes, and never none")
 
 
+class Kept(Seen, delivery.Platform):
+    """What somebody picked stays: through a reload, a lost connection, and a link that asks for something else."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.languages("en", "vi")
+        self.make("storm", "vi")
+        now = self.clock.now()
+        with self.core.store.tx() as c:
+            rank.official(self.core, c, self.ws, "official", "NOAA", now, hourly.primary_events(self.core, self.ws, now)["official"])
+        state.remember(self.core)
+        self.clock.advance(HOUR)
+        self.make("moon", "vi")
+
+    def test_what_you_picked_survives_a_reload_and_a_lost_connection(self):
+        out = self.see("kept")
+        for page, (before, after) in out["reload"].items():
+            self.assertEqual(after, before, page)
+        self.assertEqual((out["reload"]["board"][0]["fields"][:3], out["reload"]["board"][0]["side"][:11]), (["VN", "review", "storm"], "Vietnamese "))
+        self.assertEqual((out["lost"], out["back"]), (out["board"], out["board"]), "the line was lost, not the work")
+        self.assertRegex(out["then"][0], "You are looking at")
+        self.assertEqual(out["then"][1], out["then"][0], "the earlier time stays as well")
+        self.assertEqual(out["now"], 0, "and one press leads back to now")
+
+    def test_a_new_version_takes_the_place_of_the_one_you_worked_on(self):
+        self.working("edition.render")
+        out = self.see("follows", edition=self.edition(lang="vi")["id"])
+        new = self.edition(lang="vi")
+        self.assertEqual((out["at"], new["revision"]), (f"#/edition/{new['id']}", 2), "you see what you asked for")
+        self.assertRegex(out["side"], r"Revision\s*2", "and on the board it is what you had picked")
+
+    def test_a_link_that_asks_for_something_is_answered_at_every_visit(self):
+        self.assertEqual(self.see("asked_again")["words"], ["gdelt", "noaa_swpc", ""])
+
+
+class Journey(Seen, delivery.Platform):
+    def test_vietnam_a_rising_story_and_another_voice_for_the_korean_film(self):
+        langs = ("en", "ko", "vi", "ja", "hi")
+        self.languages(*langs)
+        with self.core.store.tx() as c:
+            assets.add(self.core, c, self.ws, self.owner, key="voice:guest", kind="voice", title="Guest voice", origin="licensed", creator="A narrator", licence="Signed agreement", licence_url="local:agreement-1", status="cleared", needs_consent=1,
+                       attribution="", generation={"engine": "supertonic-3-int8", "sid": 3, "langs": ["ko"]})
+            assets.grant_consent(self.core, c, self.ws, self.owner, "voice:guest", "narration", "Agreement signed on paper, folder 3", None)
+        rule(self.core, self.ws, self.owner, voices={"ko": "voice:guest"})
+        for x in langs:
+            self.make("storm", x)
+        self.pass_review(self.edition(lang="en"))
+        self.account(label="English channel")
+        self.grant("publish", self.acc, languages=["ko"])
+        now = self.clock.now()
+        with self.core.store.tx() as c:
+            accounts.update(c, now, self.ws, self.owner, self.acc, accounts.get(c, self.ws, self.acc)["version"], label="Seoul channel", langs=["ko"])
+            rank.official(self.core, c, self.ws, "official", "NOAA", now, hourly.primary_events(self.core, self.ws, now)["official"])
+            assets.withdraw_consent(self.core, c, self.ws, self.owner, "voice:guest", "The narrator asked us to stop.")
+        old = self.edition(lang="ko")
+        self.assertEqual(old["state"], "held", "a film with this voice goes nowhere any more")
+        self.working("edition.render", "op.dispatch", "op.reconcile")
+        out = self.see("journey")
+        new = self.edition(lang="ko")
+        self.assertIn("The voice may not be used", out["why"])
+        self.assertEqual(out["held"], [], "a film on hold offers nothing that would be refused")
+        self.assertEqual([x for x in out["voices"] if x[0] == "Guest voice"], [["Guest voice", True]], "the same voice cannot be picked again")
+        self.assertEqual((out["film"], out["checked"]), (200, True))
+        self.assertIn(["Seoul channel (test)", False], out["places"])
+        self.assertIn(["English channel (test) (Does not take this language.)", True], out["places"], "a channel for English films is not offered for a Korean one")
+        self.assertEqual((new["revision"], new["state"], json.loads(new["voice"])["asset"]), (old["revision"] + 1, "approved", assets.HOUSE_VOICE))
+        self.assertEqual([(v["status"]["privacyStatus"], v["captions"]) for v in self.videos()], [("private", ["ko"])], "one post, and only this one")
+        self.assertEqual(out["others"][1], out["others"][0], "the four other films are exactly what they were")
+        self.assertEqual(sorted(x[0] for x in out["others"][0]), ["en", "hi", "ja", "vi"])
+        self.assertEqual(out["noise"], [])
+
+
+class Devices(Seen, delivery.Platform):
+    def test_stop_on_one_device_and_another_one_that_comes_back(self):
+        self.grant("publish", self.acc)
+        self.pass_review(self.make())
+        old = self.edition()
+        self.approve(old, self.acc, "private", publish_at=self.clock.now() + 2 * HOUR)
+        self.working("edition.render", "op.dispatch", "op.reconcile")
+        out = self.see("devices", edition=old["id"], digest=old["digest"], account=self.acc)
+        new = self.edition()
+        self.assertIn("The app does not answer", out["away"][0])
+        self.assertIn("Approved", out["away"][1], "what it shows is old, and it says so")
+        self.assertRegex(out["stopped"], r"All publishing is stopped\. The app confirmed it at .*, [01]\.\d s after you pressed\. Nothing new is sent\.")
+        self.assertIn("All publishing is stopped", out["back"][0])
+        self.assertIn("A newer revision replaced this one", out["back"][1])
+        self.assertEqual(([x[0] for x in out["stale"]], out["still"]), ([409, 403, 409], 1), out["stale"])
+        self.assertIn("superseded", out["stale"][0][1])
+        self.assertIn("password", out["asks"].lower(), "publishing starts again only for somebody who proves who they are")
+        self.assertEqual((new["revision"], new["state"], out["newest"]), (old["revision"] + 1, "review", new["id"]))
+        self.assertFalse([x for x in out["old"] if "Change" in x or "again" in x], "a replaced version cannot be changed, so nothing offers it")
+        self.assertFalse(self.core.stop.state(self.ws, [])["scopes"][f"ws:{self.ws}"]["stopped"])
+        self.clock.advance(3 * HOUR)
+        self.drain()
+        self.assertEqual((self.videos(), [x for x in out["noise"] if not x.startswith("Failed to load")]), ([], []), "nothing that waited goes out by itself")
+
+
+class Guides(Seen):
+    def test_the_guides_can_be_read(self):
+        out = self.see("guides")
+        self.assertTrue(out["code"] and all(x.startswith("curl ") for x in out["code"]), out["code"])
+        self.assertEqual(out["table"][:2], [["Step", "Who"], ["Notice: a missed check is seen within two minutes, a dead worker is restarted within five", "the program"]])
+        self.assertEqual(out["raw"], [], "no signs of the text file are left over")
+
+
 class Off(Seen):
     def test_switched_off_by_a_person_is_not_a_fault(self):
         save(self.home / "gateway/state.json", {"at": self.clock.now(), "phase": "running", "last": {}, "release": {}})
@@ -789,7 +898,7 @@ class Off(Seen):
 class Begin(unittest.TestCase):
     """An empty computer. Two fields, one button, and the app is there."""
 
-    def test_the_first_minute(self):
+    def test_the_first_minute_needs_two_fields_and_one_button(self):
         home = Path(tempfile.mkdtemp(prefix="attn-test-"))
         self.addCleanup(shutil.rmtree, home, True)
         core, self.ws = Core(home, kdf_n=2 ** 10), ""
@@ -807,6 +916,41 @@ class Begin(unittest.TestCase):
         self.assertEqual((out["s"], out["title"]), (["Mai", "Mai’s desk", "Asia/Seoul"], f"Home | {brand.NAME}"))
         self.assertEqual((out["again"], out["wrong"]), ([["phrase"], "phrase"], "That is not the right password."))
         self.assertEqual(out["ever"], ["phrase"])
+
+
+class Checks(Seen):
+    """What is proven and what is not: the whole list, and one run from the button to the file in somebody's hands."""
+
+    def test_the_list_opens_down_to_the_sentence_that_was_tried(self):
+        with self.core.store.tx() as c:
+            proof.put(self.core, c, "test_kernel_safety.StopTests", "pass", {"tests": 9, "s": 1.4, "say": "", "out": "OK"})
+        out = self.see("checks")
+        self.assertEqual((out["found"], out["noise"]), ([], []))
+        self.assertEqual((out["checks"], out["gates"]), (27, ["Hold"] * 5))
+        self.assertIn("Stop", " ".join(out["sentences"]))
+        self.assertEqual(out["went"], ["c-A01", True], "a missing check in the list of gates leads to the check itself")
+        self.assertEqual(out["kept"], [out["only"], "Not tested"], "a reload shows the same choice")
+
+    def test_run_write_down_and_export(self):
+        d = Path(tempfile.mkdtemp(prefix="attn-proof-"))
+        self.addCleanup(shutil.rmtree, d, True)
+        (d / "scope.json").write_text(json.dumps(SMALL_SCOPE))
+        good = [sys.executable, "-c", "import time; time.sleep(.4); print('Ran 3 tests in 0.4s'); print('OK')"]
+        bad = [sys.executable, "-c", "print('FAIL: the door stands open'); print('Ran 3 tests in 0.1s'); raise SystemExit(1)"]
+        for n, v in (("FILE", d / "scope.json"), ("EVIDENCE", d / "none.json"), ("command", lambda name: bad if name.endswith("Scores") else good)):
+            p = mock.patch.object(proof, n, v)
+            p.start()
+            self.addCleanup(p.stop)
+        self.working("proof.run")
+        out = self.see("prove")
+        self.assertEqual((out["found"], out["noise"]), ([], []))
+        self.assertIn("nothing is posted", out["said"].lower())
+        self.assertEqual(out["running"][1], "of 2 groups are done")
+        self.assertEqual(out["after"], [["A01", "Failed"], ["A02", "Not tested"]])
+        self.assertIn("It failed twice.", out["why"])
+        self.assertIn("the door stands open", out["wrote"])
+        self.assertIn("4 of 5 managed it", out["people"])
+        self.assertRegex(out["file"], r"^proof-\d{4}-\d\d-\d\d\.zip$")
 
 
 class Opening(Seen):
@@ -877,11 +1021,11 @@ class Tour(Seen, delivery.Platform):
 
     def tour(self) -> None:
         more = self.world()
-        out = self.see("tour", look=self.LOOK, more=more, missing=MISSING)
+        out = self.see("tour", look=self.LOOK, more=more)
         self.assertFalse(out["found"], "".join(f"\n{at}\n" + "".join(f"   {x}\n" for x in l) for at, l in out["found"].items()))
         self.assertGreater(len(out["seen"]), 25)
 
-    def test_every_page(self):
+    def test_every_page_is_accessible_and_fits_the_screen(self):
         self.tour()
 
 

@@ -164,7 +164,7 @@ class Way(ChangeServed):
 class Words(ChangeServed):
     """What a page shows about a change is for people: names instead of numbers, and differences one can read."""
 
-    def test_people_have_names(self):
+    def test_people_appear_with_their_names_and_not_as_numbers(self):
         cid = self.live()
         self.ok(self.do("feature.off", {"key": "tally", "why": "for lunch"}))
         v = self.ok(self.web.get(f"{self.W}/change/{cid}"))

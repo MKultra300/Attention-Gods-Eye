@@ -228,7 +228,7 @@ class Unpack(Case):
 class Get(Case):
     """Fetched, checked, unpacked, put in place."""
 
-    def test_a_whole_part(self):
+    def test_a_whole_part_is_fetched_and_checked(self):
         f = Unpack.pack(self, ("m/one", b"1" * 10), ("m/two", b"22"), how="bz2")
         p = self.part(f.read_bytes(), "/m.tar.bz2", files={"one": 10, "two": 2})
         to, steps = self.dir / "models" / "m", []

@@ -2,7 +2,7 @@
 import { $, h, icon } from "./dom.js";
 import { ago, clip, lang, plural } from "./fmt.js";
 import { barred, button, run, toast } from "./forms.js";
-import { because, reasons } from "./parts.js";
+import { because, copy, reasons } from "./parts.js";
 import { store } from "./store.js";
 
 // "unknown" and the states on the way belong to channels that the app serves by itself: there is nothing left to press for them.
@@ -15,17 +15,6 @@ const cover = (x) => `/api/w/${store.ws}/file/${x.id}/cover.jpg`;
 export const show = (id) => { if (id !== now) { now = id; playing = null; last = ""; } };
 const quick = (label, name, args, { cls = "", of = "", after } = {}) => h("button", { type: "button", class: cls, onclick: () => (barred() ? toast(barred(), { tone: "bad" }) : run(name, args).then((r) => r && after?.()).catch((e) => toast(e.message, { tone: "bad" }))) }, label, of && h("span.sr", ` “${of}”`));
 
-/** The words go to the clipboard while this page still has the focus: the new tab takes it a moment later. */
-function copy(text) {
-  const t = h("textarea.sr", { readonly: true, tabindex: "-1", value: text }), at = document.activeElement;
-  document.body.append(t);
-  t.select();
-  let ok = false;
-  try { ok = document.execCommand("copy"); } catch { /* the other way follows */ }
-  t.remove();
-  at?.focus?.({ preventScroll: true });
-  return ok || !navigator.clipboard ? Promise.resolve(ok) : navigator.clipboard.writeText(text).then(() => true, () => false);
-}
 const again = async (text) => toast((await copy(text)) ? "The text is copied." : "This browser does not let the app copy. Mark the text below and copy it yourself.", {});
 
 /** The browser puts the film into its Downloads. Its name is the title, because YouTube takes the title from there. */

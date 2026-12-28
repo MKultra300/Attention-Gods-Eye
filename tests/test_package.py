@@ -115,24 +115,24 @@ class Good(PackCase):
 
 
 class Tampered(PackCase):
-    def test_one_changed_byte(self):
+    def test_a_package_with_one_changed_byte_is_refused(self):
         self.refused("tampered", self.rezip(self.make(), lambda x: x.update({"files/attn/a.py": b"print('b')\n"})))
 
-    def test_a_changed_list(self):
+    def test_a_package_with_a_changed_list_is_refused(self):
         def more(x):
             d = json.loads(x["manifest.json"])
             d["permissions"] = ["publish"]
             x["manifest.json"] = pack.canon(d)
         self.refused("signature", self.rezip(self.make(), more))
 
-    def test_an_added_file(self):
+    def test_a_package_with_an_added_file_is_refused(self):
         self.refused("tampered", self.rezip(self.make(), lambda x: x.update({"files/attn/evil.py": b"1"})))
         self.refused("tampered", self.rezip(self.make(), lambda x: x.update({"evil.py": b"1"})))
 
-    def test_a_missing_file(self):
+    def test_a_package_with_a_missing_file_is_refused(self):
         self.refused("tampered", self.rezip(self.make(), lambda x: x.pop("files/docs/x.md")))
 
-    def test_no_signature(self):
+    def test_a_package_without_a_signature_is_refused(self):
         self.refused("format", self.rezip(self.make(), lambda x: x.pop("signature.json")))
 
     def test_the_list_written_in_another_way(self):
@@ -167,7 +167,7 @@ class Tampered(PackCase):
     def test_two_names_that_fall_together(self):
         self.refused("format", self.raw({"attn/A.py": b"1", "attn/a.py": b"2"}))
 
-    def test_links_and_duplicates(self):
+    def test_links_and_duplicates_in_a_package_are_refused(self):
         src = self.make()
         out = self.dir / "link.attnpkg"
         with zipfile.ZipFile(src) as z, zipfile.ZipFile(out, "w") as o:
@@ -216,7 +216,7 @@ class Tampered(PackCase):
 
 
 class Trust(PackCase):
-    def test_a_stranger(self):
+    def test_a_package_from_a_stranger_is_refused(self):
         self.refused("untrusted", self.make(sign=self.other, publisher="nobody"))
 
     def test_a_stranger_who_uses_a_known_name(self):
@@ -244,10 +244,10 @@ class Trust(PackCase):
 
 
 class Fresh(PackCase):
-    def test_out_of_date(self):
+    def test_a_package_out_of_date_is_refused(self):
         self.refused("expired", self.make(expires_at=NOW - 1))
 
-    def test_from_the_future(self):
+    def test_a_package_from_the_future_is_refused(self):
         self.refused("format", self.make(built_at=NOW + 2 * DAY, expires_at=NOW + 3 * DAY))
 
     def test_older_than_what_ran_here(self):
@@ -258,10 +258,10 @@ class Fresh(PackCase):
         self.refused("incompatible", self.make(host={"min": "1.2.0", "below": "2.0.0"}))
         self.refused("incompatible", self.make(host={"min": "0.1.0", "below": "1.0.0"}))
 
-    def test_other_program_parts(self):
+    def test_a_package_for_other_program_parts_is_refused(self):
         self.refused("incompatible", self.make(runtime="a" * 64), runtime="b" * 64)
 
-    def test_the_wrong_kind(self):
+    def test_a_package_of_the_wrong_kind_is_refused(self):
         self.refused("kind", self.make(), kind="feature")
 
     def test_nonsense_in_the_list(self):

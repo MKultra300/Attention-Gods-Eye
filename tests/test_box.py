@@ -81,7 +81,7 @@ class Useful(BoxCase):
 
 
 class Outside(BoxCase):
-    def test_no_network(self):
+    def test_added_code_reaches_no_network(self):
         for fam in ("AF_INET", "AF_INET6", "AF_UNIX", "AF_NETLINK", "AF_PACKET"):
             self.assertIn(self.attempt(f"import socket\nsocket.socket(socket.{fam}, socket.SOCK_RAW if '{fam}' in ('AF_NETLINK', 'AF_PACKET') else socket.SOCK_STREAM)"), ("PermissionError", "OSError"))
         self.attempt("import urllib.request\nurllib.request.urlopen('http://127.0.0.1:8728/api/session', timeout=2)")
@@ -110,7 +110,7 @@ class Outside(BoxCase):
         self.attempt("import os\nos.utime(__file__, (1, 1))")
         self.assertFalse(out.exists())
 
-    def test_no_other_programs(self):
+    def test_added_code_starts_no_other_program(self):
         for code in ("import os\nos.fork()", "import os\nos.execv('/bin/true', ['true'])", "import subprocess\nsubprocess.run(['/bin/true'])", "import os\nos.posix_spawn('/bin/true', ['true'], {})", "import threading\nthreading.Thread(target=print).start()",
                      "import multiprocessing\nmultiprocessing.Process(target=print).start()"):
             self.attempt(code)
@@ -175,7 +175,7 @@ class Greedy(BoxCase):
         self.assertFalse(r.ok)
         self.assertLessEqual(len(self.asked), 400)
 
-    def test_a_full_disk(self):
+    def test_a_feature_cannot_fill_the_disk(self):
         r = self.body("with open('big', 'wb') as f:\n    for _ in range(200): f.write(b'x' * (1 << 20))\nreturn 1", wall=8)
         self.assertFalse(r.ok)
 

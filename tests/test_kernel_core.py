@@ -126,7 +126,7 @@ class StoreTests(CoreCase):
         self.assertFalse(r["ok"])
         self.assertEqual(r["bad_seq"], 3)
 
-    def test_audit_refuses_secrets(self):
+    def test_the_history_refuses_secrets(self):
         with self.core.store.tx() as c:
             with self.assertRaises(Invalid):
                 audit.append(c, 1, self.ws, "t", "x", "1", {"nested": {"passphrase": "p"}})
@@ -241,7 +241,7 @@ class AuthorityTests(CoreCase):
         self.clock.advance(DAY + 1)
         self.assertFalse(self.check().ok)
 
-    def test_no_self_escalation(self):
+    def test_nobody_can_give_himself_more_rights(self):
         a = self.core.auth
         self.step_up()
         a.add_member(self.sess["token"], self.ws, "Op", "op", "operator passphrase", "operator")

@@ -153,5 +153,10 @@ def update_rehearse(core, job) -> dict:
     return Updates(core).rehearsal(job)
 
 
-HANDLERS = {"alert.send": alerts.send, "clip.find": clip_find, "viral.hour": viral_hour, "feature.run": feature_run, "change.check": change_check, "update.rehearse": update_rehearse, "backup.make": backup_make, "discover.hour": discover_hour, "goes.day": goes_day, "goes.backfill": goes_backfill, "data.purge": data_purge, "story.refresh": stories.refresh, "edition.render": studio.render,
+def proof_run(core, job) -> dict:
+    from . import proof
+    return proof.run(core, job)
+
+
+HANDLERS = {"alert.send": alerts.send, "proof.run": proof_run, "clip.find": clip_find, "viral.hour": viral_hour, "feature.run": feature_run, "change.check": change_check, "update.rehearse": update_rehearse, "backup.make": backup_make, "discover.hour": discover_hour, "goes.day": goes_day, "goes.backfill": goes_backfill, "data.purge": data_purge, "story.refresh": stories.refresh, "edition.render": studio.render,
             "op.dispatch": dispatch.handle, "op.reconcile": reconcile}

@@ -58,8 +58,7 @@ export function refresh() {
 async function load() {
   if (store.history) return;
   const s = await read("state");
-  store.state = s;
-  store.shift = s.now - Date.now();
+  store.take(s);
   store.tell("state");
 }
 

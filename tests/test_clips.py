@@ -225,14 +225,14 @@ class Words(unittest.TestCase):
                            ("one two three four", "something else"), ("one", "one two three"), ("one two three", "One, two; three!")):
             self.assertEqual(self.fix(said, text), text.split(), text)
 
-    def test_other_scripts(self):
+    def test_corrected_words_keep_their_time_in_every_script(self):
         self.fix("Vì sao không ai nói về chuyện này", "Vì sao chẳng ai nói về chuyện đó", "vi")
         self.fix("आज हम बात करेंगे", "आज हम सच की बात करेंगे।", "hi")
         self.fix("왜 아무도 말하지 않을까요", "왜 아무도 이걸 말하지 않을까요", "ko")
         for new in ("今日はすごく暑いですね。", "今日はとても暑いですねえ", "ええ、今日はとても暑いですね", "暑いですね", "全部ちがう話です。"):
             self.assertEqual("".join(self.fix("今日は とても 暑い ですね", new, "ja")), new)
 
-    def test_lines_are_sentences(self):
+    def test_a_line_break_ends_a_sentence(self):
         ws = spoken(["one two three four"])[0]["words"]
         self.assertEqual(S.retext(ws, "one two\nthree four", "en")[1], [[0, 2], [2, 4]])
         self.assertEqual(S.retext(ws, "One two. Three four", "en")[1], [[0, 2], [2, 4]])
@@ -256,7 +256,7 @@ class Finding(ClipCase):
         self.assertEqual(p["words"][-1]["text"], "year.", "it goes on to the end of the last sentence that fits")
         self.assertEqual(e["state"], "review")
 
-    def test_words_nobody_said(self):
+    def test_words_nobody_said_give_no_clip(self):
         f, _ = self.ready()
         for w in ("bananas on the moon", "", "a"):
             with self.assertRaisesRegex(Invalid, "said", msg=w):

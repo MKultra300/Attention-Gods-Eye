@@ -146,10 +146,19 @@ def _weigh(x: np.ndarray) -> np.ndarray:
     return np.fft.irfft(np.fft.rfft(x, axis=0) * h[:, None], len(x), axis=0)
 
 
-def level(x: np.ndarray) -> float:
-    """Loudness of a whole stereo signal: blocks of 0.4 s, and pauses do not count."""
-    p, b, hop = np.cumsum((_weigh(x) ** 2).sum(1)), int(0.4 * SR), int(0.1 * SR)
-    if len(p) <= b:
+MS = SR // 1000  # samples in what is called a millisecond here
+
+
+def weight(x: np.ndarray) -> np.ndarray:
+    """How much of a stereo signal the ear hears in every millisecond."""
+    e = (_weigh(x) ** 2).sum(1)
+    return e[: len(e) // MS * MS].reshape(-1, MS).mean(1)
+
+
+def level(e: np.ndarray) -> float:
+    """Loudness of a whole signal from these weights: blocks of 0.4 s, and pauses do not count."""
+    p, b, hop = np.concatenate([[0.0], np.cumsum(e)]), round(0.4 * SR / MS), round(0.1 * SR / MS)
+    if len(e) < b:
         return -99.0
     e = (p[b::hop] - p[:-b:hop]) / b
     lufs = lambda q: -0.691 + 10 * np.log10(q + 1e-12)
@@ -159,46 +168,51 @@ def level(x: np.ndarray) -> float:
 
 def peaks(x: np.ndarray) -> np.ndarray:
     """The highest true peak in every millisecond: also between two samples, which is where a player overshoots."""
-    ms, top = SR // 1000, 0
+    top = 0
     for ch in x.T:
         f = np.abs(np.fft.irfft(np.fft.rfft(ch), 4 * len(ch)) * 4)
-        top = np.maximum(top, f[: len(f) // (4 * ms) * 4 * ms].reshape(-1, 4 * ms).max(1))
+        top = np.maximum(top, f[: len(f) // (4 * MS) * 4 * MS].reshape(-1, 4 * MS).max(1))
     return top
 
 
-def limit(x: np.ndarray, pk: np.ndarray, gain: float, ceiling: float) -> np.ndarray:
-    """Louder, but no peak above the ceiling. The volume gives way a few milliseconds before a peak and comes back slowly, so nothing is cut off."""
-    w, ms = 5, SR // 1000
+def curve(pk: np.ndarray, gain: float, ceiling: float) -> np.ndarray:
+    """The volume in every millisecond: louder, but no peak above the ceiling. It gives way a few milliseconds before a peak and comes back slowly."""
+    w = 5
     need = np.minimum(1.0, ceiling / np.maximum(pk * gain, 1e-9))
     low, g = np.lib.stride_tricks.sliding_window_view(np.pad(need, w, constant_values=1.0), 2 * w + 1).min(1).tolist(), 1.0
     for i, q in enumerate(low):
         g = low[i] = min(q, g + (1 - g) * 0.02)
     k = np.hanning(2 * w + 3)[1:-1]
-    soft = np.convolve(np.pad(low, w, "edge"), k / k.sum(), "valid")
-    return x * (gain * np.interp(np.arange(len(x)), (np.arange(len(soft)) + 0.5) * ms, soft))[:, None]
+    return gain * np.convolve(np.pad(low, w, "edge"), k / k.sum(), "valid")
 
 
-def raised(x: np.ndarray, pk: np.ndarray, aim: float, ceiling: float) -> np.ndarray:
-    """The volume at which the limited signal has the wanted loudness. Limiting takes some of it away again, so each step learns from the one before."""
-    gain, slope, last = aim - level(x), 1.0, None
+def limit(x: np.ndarray, pk: np.ndarray, gain: float, ceiling: float) -> np.ndarray:
+    """Louder, and nothing is cut off."""
+    v = curve(pk, gain, ceiling)
+    return x * np.interp(np.arange(len(x)), (np.arange(len(v)) + 0.5) * MS, v)[:, None]
+
+
+def raised(x: np.ndarray, heard: np.ndarray, pk: np.ndarray, aim: float, ceiling: float) -> np.ndarray:
+    """The volume at which the limited signal has the wanted loudness. Limiting takes some of it away again, so each step learns from the one before.
+    The volume changes slowly against what the ear weighs, so the weights of the untouched signal serve for every step; the encoded file is measured in any case."""
+    gain, slope, last, n = aim - level(heard), 1.0, None, min(len(heard), len(pk))
     for _ in range(8):
         gain = min(40.0, gain)
-        y = limit(x, pk, 10 ** (gain / 20), 10 ** (ceiling / 20))
-        now = level(y)
+        now = level(heard[:n] * curve(pk, 10 ** (gain / 20), 10 ** (ceiling / 20))[:n] ** 2)
         if abs(aim - now) < 0.05 or gain >= 40:
             break
         if last and abs(gain - last[0]) > 0.01:
             slope = min(1.0, max(0.15, (now - last[1]) / (gain - last[0])))
         last = (gain, now)
         gain += (aim - now) / slope
-    return y
+    return limit(x, pk, 10 ** (min(40.0, gain) / 20), 10 ** (ceiling / 20))
 
 
 def master(x: np.ndarray, work: Path, out: Path, target: float = -14.0, ceiling: float = -1.8) -> dict:
     """Bring the mix to its target loudness, encode it, and measure the encoded file. What the encoder took away or lifted is allowed for in the next round."""
-    pk, aim = peaks(x), target
+    pk, heard, aim = peaks(x), weight(x), target
     for _ in range(5):
-        write_wav(work, raised(x, pk, aim, ceiling))
+        write_wav(work, raised(x, heard, pk, aim, ceiling))
         _ff(["-i", str(work), "-ar", "48000", "-c:a", "aac", "-b:a", "192k", str(out)])
         r = loudness(out)
         if r["true_peak"] <= -1.2 and (abs(r["lufs"] - target) <= 0.2 or r["lufs"] < -60):

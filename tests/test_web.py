@@ -7,6 +7,8 @@ import re
 import unittest
 from pathlib import Path
 
+from attn.deliver import desk
+
 WEB = Path(__file__).resolve().parents[1] / "web"
 FILES = sorted([*WEB.glob("js/*.js"), *WEB.glob("js/pages/*.js")])
 
@@ -40,6 +42,11 @@ class Web(unittest.TestCase):
             for u in re.findall(r"""(?:src|href|from|import|url)\s*[=(]?\s*["'(]?(https?://[^"')\s]+)""", f.read_text("utf-8")):
                 self.fail(f"{f.name} loads {u}")
         self.assertNotRegex((WEB / "index.html").read_text("utf-8"), r"<style|style=|<script(?![^>]*src=)|onclick")
+
+    def test_every_point_of_a_review_has_a_name(self):
+        t = (WEB / "js/pages/edition.js").read_text("utf-8")
+        named = set(re.findall(r"(\w+): \"", re.search(r"const SCORES = \{([^}]+)\}", t)[1]))
+        self.assertEqual(named, set(desk.SCORES))
 
     def test_a_password_is_called_a_password(self):
         """One word that everybody knows, on every page and in every message. In the code it may keep its longer name."""
@@ -90,8 +97,12 @@ class Web(unittest.TestCase):
 
     def test_every_next_step_leads_somewhere(self):
         """The server names what to press against a problem. A button that leads nowhere is worse than none."""
-        from attn.server import actions, changes, updates, workflow  # noqa: F401  (each of them adds its buttons)
-        ACTS = actions.ACTS
+        import importlib
+        import pkgutil
+        import attn.server
+        for m in pkgutil.iter_modules(attn.server.__path__):  # each of them adds its buttons
+            importlib.import_module(f"attn.server.{m.name}")
+        ACTS = importlib.import_module("attn.server.actions").ACTS
         seen = 0
         for f in (WEB.parent / "attn").rglob("*.py"):
             text = f.read_text("utf-8")

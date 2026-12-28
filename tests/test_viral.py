@@ -49,7 +49,7 @@ class Licences(unittest.TestCase):
         self.assertEqual(licence.read("cc0")["url"], "https://creativecommons.org/publicdomain/zero/1.0/")
         self.assertEqual(licence.read("pd")["url"], "https://creativecommons.org/publicdomain/mark/1.0/")
 
-    def test_what_may_not(self):
+    def test_licences_that_forbid_it_are_refused(self):
         for code, name in (("cc-by-nc-4.0", ""), ("cc-by-nd-4.0", ""), ("cc-by-nc-sa-3.0", "CC BY-NC-SA 3.0"), ("", "CC BY-NC-ND 2.0"), ("gfdl", "GFDL"), ("", ""), ("", "Fair use"), ("cc-by", "CC BY"), ("fal", "Free Art License"), ("cc-by-sa-9.9", "")):
             self.assertIsNone(licence.read(code, name), code or name)
 
@@ -268,7 +268,7 @@ class Lists(unittest.TestCase):
         self.assertIsNone(lists.address("northern lights over norway"))
         self.assertIsNone(lists.address("https://a.example/1 https://b.example/2"), "two addresses are no one address")
 
-    def test_addresses_people_paste(self):
+    def test_addresses_that_people_paste_are_understood(self):
         for u, want in (("https://www.tiktok.com/@scout2015/video/6718335390845095173?is_from_webapp=1", ("tiktok", "6718335390845095173", "https://www.tiktok.com/@scout2015/video/6718335390845095173", "@scout2015")),
                         ("https://vm.tiktok.com/ZMabc123/", ("tiktok", "ZMabc123", "https://vm.tiktok.com/ZMabc123/", "")), ("https://www.instagram.com/reel/DAbc_12-x/?igsh=1", ("instagram", "DAbc_12-x", "https://www.instagram.com/reel/DAbc_12-x/", "")),
                         ("https://www.instagram.com/someone/reel/DAbc_12-x/", ("instagram", "DAbc_12-x", "https://www.instagram.com/reel/DAbc_12-x/", "@someone")), ("https://www.facebook.com/reel/1234567890", ("facebook", "1234567890", "https://www.facebook.com/reel/1234567890", "")),

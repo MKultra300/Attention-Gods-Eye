@@ -298,7 +298,7 @@ module.exports = {
       noise.splice(0).forEach((x) => note(at, `console: ${x}`));
       await shot(p, `tour-${d.look.name}-${name}`);
     };
-    const all = [...menu.filter((k) => !d.missing.includes(k)), ...d.more];
+    const all = [...menu, ...d.more];
     for (const at of all) {
       try { await go(p, at); await p.waitForFunction(() => !document.querySelector('#main[aria-busy], #main .wait'), null, { timeout: 4000 }); }
       catch { note(at, `never opens: ${(await p.locator('#main').innerText().catch(() => '')).slice(0, 200)}`); }
@@ -911,6 +911,190 @@ module.exports = {
     return { box: await main.locator('#look').count(), off };
   },
 
+  // what a person picked stays: through a reload, a lost connection, and a look at an earlier time
+  async kept({ d, open, go, must, shot }) {
+    const p = await open({ at: 'board' }), main = p.locator('#main'), box = (label) => main.locator('.filters label', { hasText: new RegExp(`^${label}`) }).locator('select, input'), out = { reload: {} };
+    const still = () => p.waitForFunction(() => document.querySelector('#main h1') && !document.querySelector('#main[aria-busy], #main .wait'));
+    const seen = () => p.evaluate(() => ({ at: location.hash, fields: [...document.querySelectorAll('#main .filters select, #main .filters input')].map((x) => x.value), on: [...document.querySelectorAll('#main [aria-pressed=true]')].map((x) => x.textContent), side: document.querySelector('.sidepanel h2')?.parentElement.textContent.slice(0, 60) || '' }));
+    const again = async (name) => { await still(); await p.waitForTimeout(150); const a = await seen(); await p.reload(); await p.waitForSelector('nav.side', { state: 'attached' }); await still(); await p.waitForTimeout(150); out.reload[name] = [a, await seen()]; return a; };
+    await box('Market').selectOption('VN'); await box('State').selectOption('review'); await box('Words').fill('storm');
+    await main.locator('button.tile', { hasText: 'Vietnamese' }).first().click();
+    await p.locator('.sidepanel h2', { hasText: /\S/ }).first().waitFor();
+    out.board = await again('board');
+    await shot(p, 'kept');
+    // the line is lost and comes back
+    await p.route('**/events*', (r) => r.abort());
+    await p.context().setOffline(true);
+    await p.evaluate(() => { const now = Date.now; Date.now = () => now() + 14000; });
+    await p.locator('.notice', { hasText: 'does not answer' }).waitFor();
+    out.lost = await seen();
+    await p.unroute('**/events*');
+    await p.context().setOffline(false);
+    await p.locator('.notice', { hasText: 'does not answer' }).waitFor({ state: 'detached' });
+    out.back = await seen();
+    // an earlier time
+    const past = p.locator('.notice', { hasText: 'You are looking at' }), said = async () => (await past.locator('strong').innerText());
+    await p.reload(); await still();
+    await box('Time').focus();
+    await p.waitForFunction(() => [...document.querySelectorAll('#main .filters select')].at(-1).options.length > 1);
+    await box('Time').selectOption({ index: 1 });
+    await past.waitFor();
+    out.then = [await said()];
+    await p.reload(); await past.waitFor();
+    out.then.push(await said());
+    await past.getByRole('button', { name: 'Back to now' }).click();
+    await past.waitFor({ state: 'detached' });
+    out.now = await past.count();
+    // the pages with a list of their own
+    await go(p, 'rising'); await still();
+    await main.getByRole('button', { name: 'Week', exact: true }).click(); await box('Language').selectOption('vi'); await box('Market').selectOption('VN');
+    await again('rising');
+    await go(p, 'rights'); await still();
+    await box('Words').fill('youtube'); await box('State').selectOption('denied');
+    await again('rights');
+    await go(p, 'history'); await still();
+    await box('Words').fill('story'); await p.waitForTimeout(500);
+    await again('history');
+    await go(p, 'help'); await still();
+    await box('Search').fill('voice');
+    await again('help');
+    return out;
+  },
+
+  // somebody changes the film that is picked on the board
+  async follows({ d, open }) {
+    const p = await open({ at: 'board' }), side = p.locator('.sidepanel');
+    await p.locator('#main button.tile', { hasText: 'Vietnamese' }).first().click();
+    await side.getByRole('button', { name: 'Change the voice' }).click();
+    await p.locator('dialog[open] .option input:enabled').first().check();
+    await p.locator('dialog[open] button[type=submit]').click();
+    await p.waitForFunction((x) => location.hash.startsWith('#/edition/') && !location.hash.endsWith(x), d.edition);
+    const at = await p.evaluate(() => location.hash);
+    await p.goBack();
+    await p.locator('#main h1', { hasText: 'Board' }).waitFor();
+    await side.locator('h2', { hasText: /\S/ }).first().waitFor();
+    return { at, side: await side.innerText() };
+  },
+
+  // Vietnam, a rising story, another voice for the Korean film, a look, the check again, and where it goes
+  async journey({ d, open, shot }) {
+    const p = await open({ at: 'board' }), main = p.locator('#main'), form = p.locator('dialog[open]'), out = {}, h1 = (t) => main.locator('h1', { hasText: t }).waitFor();
+    const others = () => p.evaluate(async (ws) => (await (await fetch(`/api/w/${ws}/state`)).json()).stories.flatMap((s) => Object.values(s.editions)).filter((e) => e.lang !== 'ko').map((e) => [e.lang, e.id, e.revision, e.digest, e.state]).sort(), d.ws);
+    out.others = [await others()];
+    await main.locator('button.colhead', { hasText: 'Vietnam' }).click();
+    await main.getByRole('link', { name: 'What is rising here' }).click();
+    await h1('Rising');
+    const top = main.locator('.opp', { hasText: 'storm' }).first();
+    await top.waitFor();
+    out.market = await main.locator('.filters label', { hasText: /^Market/ }).locator('select').inputValue();
+    await shot(p, 'journey-rising');
+    await top.getByRole('link', { name: /^Open the story/ }).click();
+    await main.getByRole('heading', { name: 'Editions' }).waitFor();
+    await main.getByRole('link', { name: /^Korean/ }).click();
+    const bad = main.locator('.because', { hasText: 'may not be used' });
+    out.why = await bad.innerText();
+    out.held = await main.locator('ol.path button').allInnerTexts();
+    await shot(p, 'journey-held');
+    await bad.getByRole('button', { name: 'Choose another voice' }).click();
+    await form.locator('.option').first().waitFor();
+    out.voices = await form.locator('.option').evaluateAll((l) => l.map((x) => [x.querySelector('label').firstChild.textContent, x.querySelector('input').disabled]));
+    await form.locator('.option', { has: p.locator('input:enabled') }).first().locator('input').check();
+    const was = p.url();
+    await form.locator('button[type=submit]').click();
+    // the new film: watched, judged, checked by the machine, and sent to one place
+    const go = main.getByRole('button', { name: 'Record a review' });
+    await p.waitForURL((u) => u.href !== was);
+    await p.waitForFunction(() => { const m = document.querySelector('#main'); return m.dataset.at === location.hash && !m.hasAttribute('aria-busy'); });
+    await main.getByRole('button', { name: 'I read Korean well' }).click();
+    await go.waitFor({ timeout: 20000 });
+    out.checked = await main.locator('ol.path > li').first().evaluate((x) => x.classList.contains('done'));
+    out.film = await p.evaluate(async () => (await fetch(document.querySelector('video#film').src, { headers: { Range: 'bytes=0-99' } })).status).then((s) => (s === 206 ? 200 : s));
+    await go.click();
+    await form.locator('.score').first().waitFor();
+    await form.locator('input[value=pass]').check();
+    for (const x of await form.locator('.score').all()) await x.locator('input[value="4"]').check();
+    await form.locator('button[type=submit]').click();
+    await main.getByRole('button', { name: 'Approve for a destination' }).click();
+    const to = form.locator('select[name=account]');
+    await to.waitFor();
+    out.places = await to.locator('option').evaluateAll((l) => l.map((x) => [x.textContent, x.disabled]));
+    await shot(p, 'journey-approve');
+    await to.selectOption({ label: 'Seoul channel (test)' });
+    await form.locator('button[type=submit]').click();
+    await main.locator('ol.path > li').nth(3).locator('.badge', { hasText: 'Out, private' }).waitFor({ timeout: 15000 });
+    await shot(p, 'journey-out');
+    out.others.push(await others());
+    return out;
+  },
+
+  // Stop on one device, a new version of the film, and a second device that was away and comes back
+  async devices({ d, open, go, shot }) {
+    const desk = await open({ at: 'home' }), phone = await open({ at: `edition/${d.edition}`, width: 390, height: 844 }), out = {}, main = desk.locator('#main'), form = desk.locator('dialog[open]');
+    const says = async (p) => [(await p.locator('.under').innerText()).replace(/\s+/g, ' ').trim(), (await p.locator('#main').innerText()).replace(/\s+/g, ' ').trim()];
+    await phone.locator('#main ol.path').waitFor();
+    await phone.route('**/events*', (r) => r.abort());
+    await phone.context().setOffline(true);
+    await phone.evaluate(() => { const now = Date.now; Date.now = () => now() + 14000; });
+    await phone.locator('.notice', { hasText: 'does not answer' }).waitFor();
+    out.away = await says(phone);
+    // meanwhile at the desk: everything stops, and the film gets another text
+    await desk.getByRole('button', { name: 'Stop all publishing' }).click();
+    const box = desk.locator('.under .big', { hasText: 'is stopped' });
+    await box.waitFor({ timeout: 2000 });
+    out.stopped = (await box.innerText()).replace(/\s+/g, ' ').trim().split(' Nothing was')[0];
+    await go(desk, `edition/${d.edition}`);
+    await main.getByRole('button', { name: 'Change the text' }).click();
+    const words = form.locator('textarea, input[type=text]').first();
+    await words.fill(`${await words.inputValue()} Look up tonight.`);
+    await form.locator('button[type=submit]').click();
+    await main.getByRole('button', { name: 'Record a review' }).or(main.getByRole('link', { name: 'Open the newest revision' })).first().waitFor({ timeout: 20000 });
+    // the phone is back
+    await phone.unroute('**/events*');
+    await phone.context().setOffline(false);
+    await phone.locator('.notice', { hasText: 'does not answer' }).waitFor({ state: 'detached' });
+    await phone.locator('#main', { hasText: 'A newer revision replaced this one' }).waitFor();
+    out.back = await says(phone);
+    await shot(phone, 'devices-back');
+    // orders that belong to the picture of before
+    const order = (name, body) => phone.evaluate(async ([ws, name, body]) => { try { await (await import('/js/net.js')).call('POST', `/api/w/${ws}/do/${name}`, body); return [200, '']; } catch (e) { return [e.status, e.message]; } }, [d.ws, name, body]);
+    out.stale = [await order('edition.approve', { id: d.edition, digest: d.digest, account: d.account, visibility: 'private' }), await order('resume', { scope: `ws:${d.ws}`, epoch: 1 })];
+    out.old = await phone.locator('#main button').allInnerTexts();
+    out.newest = (await phone.getByRole('link', { name: 'Open the newest revision' }).getAttribute('href')).split('/').pop();
+    await phone.locator('.under').getByRole('button', { name: 'Resume publishing' }).click();
+    const ask = phone.locator('dialog[open]');
+    out.asks = await ask.innerText();
+    await ask.locator('input[type=password]').fill(d.phrase); await phone.keyboard.press('Enter');
+    const halted = phone.locator('.notice', { hasText: 'All publishing is stopped' });
+    await halted.waitFor({ state: 'detached' });
+    // stopped once more at the desk: an order to resume that was meant for the first stop does not lift the second one
+    await desk.getByRole('button', { name: 'Stop all publishing' }).click();
+    await halted.waitFor();
+    out.stale.push(await order('resume', { scope: `ws:${d.ws}`, epoch: 1 }));
+    out.still = await halted.count();
+    await phone.locator('.under').getByRole('button', { name: 'Resume publishing' }).click();
+    await halted.waitFor({ state: 'detached' });
+    return out;
+  },
+
+  async asked_again({ open, go }) {
+    const p = await open({ at: 'home' }), words = [], box = p.locator('#main .filters input[type=search]');
+    for (const at of ['rights?q=gdelt', 'rights?q=noaa_swpc', 'rights']) { await go(p, at); await box.waitFor(); words.push(await box.inputValue()); await go(p, 'sources'); }
+    return { words };
+  },
+
+  // the guides are text files: their code and their tables must look like code and tables
+  async guides({ open, shot }) {
+    const p = await open({ at: 'help' });
+    await p.locator('details.guide').first().waitFor();
+    await p.evaluate(() => { for (const x of document.querySelectorAll('details.guide')) x.open = true; });
+    await shot(p, 'guides');
+    return p.evaluate(() => ({
+      code: [...document.querySelectorAll('.prose pre')].map((x) => x.textContent.trim()),
+      table: [...(document.querySelector('.prose table')?.rows || [])].map((r) => [...r.cells].map((c) => c.textContent)),
+      raw: [...document.querySelectorAll('.prose p, .prose li, .prose td')].map((x) => x.textContent).filter((t) => /```|\|---|\|.*\|/.test(t)).map((t) => t.slice(0, 80)),
+    }));
+  },
+
   // something changes while the page is still reading: the answer on its way is already old, so the page reads once more
   async meanwhile({ open }) {
     const p = await open({ at: 'settings' }); let n = 0, free;
@@ -1034,6 +1218,76 @@ module.exports = {
     };
     const [flat, first] = await Promise.all([one(true), one(false)]);
     return { flat, first };
+  },
+
+  // the page Checks: from the count of all checks down to the sentence that one test tried
+  async checks({ open, shot }) {
+    const p = await open({ at: 'checks' }), found = [];
+    await p.evaluate(AXE);
+    const rows = p.locator('details.check');
+    await rows.first().waitFor();
+    const checks = await rows.count(), gates = (await p.locator('[data-role="gate"] > .badge').allInnerTexts()).map((x) => x.trim());
+    await shot(p, 'checks-all');
+    await p.locator('#c-B11 > summary').click();
+    const proofs = p.locator('#c-B11 details.proof');
+    await proofs.first().locator('summary').click();
+    await proofs.first().locator('.tried li').first().waitFor();
+    const sentences = await proofs.first().locator('.tried li').allInnerTexts();
+    await shot(p, 'checks-open');
+    found.push(...await judge(p));
+    // the names of what a gate still needs lead to the check, on the page that is open already
+    await p.locator('[data-role="gate"] summary').first().click();
+    await p.locator('[data-role="gate"] a').first().click();
+    await p.waitForFunction(() => document.activeElement?.closest('details.check'));
+    const went = await p.evaluate(() => { const d = document.activeElement.closest('details'); return [d.id, d.open]; });
+    // only one kind, also after a reload
+    await p.getByRole('button', { name: /^Not tested/ }).click();
+    await p.getByRole('button', { name: /^Not tested/, pressed: true }).waitFor();
+    const only = await rows.count(), chosen = () => p.locator('.tabs [aria-pressed="true"]').innerText().then((t) => t.replace(/ \d+$/, ''));
+    await p.reload();
+    await rows.first().waitFor();
+    const kept = [await rows.count(), await chosen()];
+    const small = await open({ at: 'checks/B11', width: 390, height: 800, theme: 'dark' });
+    await small.evaluate(AXE);
+    await small.locator('#c-B11 ul.parts').waitFor();
+    await shot(small, 'checks-phone');
+    found.push(...(await judge(small)).map((x) => `phone: ${x}`));
+    return { found, checks, gates, sentences, went, only, kept };
+  },
+
+  // run them, see one fail, read what it wrote, write down what people managed, and take the proof away
+  async prove({ open, shot }) {
+    const p = await open({ at: 'checks' }), found = [], state = () => p.locator('details.check').evaluateAll((l) => l.map((x) => [x.querySelector('.code').textContent, x.querySelector('summary .badge').innerText.trim()]));
+    await p.evaluate(AXE);
+    await p.getByRole('button', { name: 'Run checks' }).click();
+    const said = await p.locator('.toast').first().innerText();
+    await p.locator('[data-role="running"]').waitFor();
+    const running = (await p.locator('[data-role="running"] strong').innerText()).split(/ (?=of)/);
+    found.push(...await judge(p));
+    await shot(p, 'checks-running');
+    await p.locator('[data-role="running"]').waitFor({ state: 'detached', timeout: 30000 });
+    const after = await state();
+    await p.locator('#c-A01 > summary').click();
+    const why = await p.locator('#c-A01 [data-role="part"] > p').last().innerText();
+    await p.locator('#c-A01 details.proof > summary').click();
+    await p.locator('#c-A01 [data-role="fact"]', { hasText: 'Failed' }).getByRole('button', { name: 'What the tests wrote' }).click();
+    const box = p.locator('dialog[open]'), wrote = await box.locator('pre').innerText();
+    await p.keyboard.press('Escape');
+    await box.waitFor({ state: 'detached' });
+    await p.locator('#c-A02 > summary').click();
+    await p.locator('#c-A02').getByRole('button', { name: 'Write down a result' }).click();
+    await box.locator('input[name=tried]').fill('5');
+    await box.locator('input[name=managed]').fill('4');
+    await box.locator('input[name=who]').fill('Mai');
+    await shot(p, 'checks-note');
+    await box.locator('button.primary').click();
+    await box.waitFor({ state: 'detached' });
+    await p.locator('#c-A02 [data-ref="A02.a"] .badge', { hasText: 'Passed' }).first().waitFor();
+    await p.locator('#c-A02 [data-ref="A02.a"] details.proof > summary').click();
+    const people = await p.locator('#c-A02 [data-ref="A02.a"] [data-role="fact"]').innerText();
+    found.push(...await judge(p));
+    const [file] = await Promise.all([p.waitForEvent('download'), p.getByRole('link', { name: 'Export proof' }).click()]);
+    return { found, said, running, after, why, wrote, people, file: file.suggestedFilename() };
   },
 
   // turn the Earth all the way round at several sizes: no label may ever cover another one or leave the picture

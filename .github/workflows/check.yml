@@ -13,9 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         on: [macos-latest, macos-15, ubuntu-latest, ubuntu-24.04-arm]
-    concurrency:
-      group: check-${{ matrix.on }}
-      cancel-in-progress: ${{ !startsWith(matrix.on, 'macos') }} # a Mac is often waited for: a run that has one is not given up for a newer one
+    concurrency: # Linux: only the newest change. A Mac is often waited for, and a newer change does not take its place in the line.
+      group: check-${{ matrix.on }}${{ startsWith(matrix.on, 'macos') && github.run_id || '' }}
+      cancel-in-progress: true
     runs-on: ${{ matrix.on }}
     timeout-minutes: 75
     steps:
@@ -36,4 +36,7 @@ jobs:
           app="$HOME/.local/share/attention-gods-eye/app"
           if [ "$RUNNER_OS" = macOS ]; then app="$HOME/Library/Application Support/attention-gods-eye/app"; fi
           for x in .venv .venv-media bin models; do ln -s "$app/$x" "$x"; done
-          .venv/bin/python -m tests.run -j 3
+          .venv/bin/python -m tests.run -j 3 --out "$RUNNER_TEMP/tests.json"
+      - name: What this run has shown, as notes beside the change
+        if: always()
+        run: .venv/bin/python -m checks say "$RUNNER_TEMP/tests.json" "$RUNNER_TEMP/installed.json"

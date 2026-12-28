@@ -95,7 +95,7 @@ class Shape(unittest.TestCase):
         empty = rules(langs={}, kinds={}, dests={"a1": dest()})
         self.assertEqual(flow.parse(flow.draw(empty)), (empty, []), "making nothing at all is allowed")
 
-    def test_values_have_limits(self):
+    def test_rules_with_impossible_values_are_refused(self):
         for bad in (rules(stories_per_day=-1), rules(stories_per_day=21), rules(stories_per_day=True), rules(stories_per_day="3"), rules(hours=["08:00", "25:00"]), rules(hours=["08:00"]), rules(hours=["08:00", "08:00"]),
                     rules(dests={"a1": dest(), "a2": dest(daily=-1)}), rules(dests={"a1": dest(), "a2": dest(visibility="everyone")}), rules(dests={"a1": dest(), "a2": dest(who="me")}),
                     rules(dests={"a1": dest(), "a2": dest(quiet=[["22:00"]])}), rules(dests={"a1": dest(), "a2": dest(times=["6pm"])}), rules(dests={"a1": dest(), "a2": dest(spacing_h=1000)}),
@@ -253,7 +253,7 @@ class InForce(FlowCase):
         self.refresh()
         self.assertEqual(self.made(), [])
 
-    def test_production_hours(self):
+    def test_films_are_made_only_in_their_hours(self):
         r = self.now()
         r["hours"] = ["01:00", "05:00"]  # it is 13:30 UTC
         with self.core.store.tx() as c:
@@ -608,7 +608,7 @@ class Timing(FlowCase):
         r["dests"][self.package()]["times"] = ["18:00"]
         self.assertEqual([x["code"] for x in self.f.problems(self.core.store.c, self.ws, r)], ["value"])
 
-    def test_usual_posting_times(self):
+    def test_posts_wait_for_their_usual_time(self):
         a = self.account(tz="Asia/Seoul")  # 22:30 on 23 December
         self.rule(a, times=["09:00", "23:15"])
         e = self.passed()
@@ -727,7 +727,7 @@ class OnThePage(web.Served):
         s, b, _ = self.do("workflow.undo")
         self.assertEqual((s, flow.read(self.core.store.c, self.ws)["stories_per_day"], self.read()["now"]["note"]), (200, 3, "Back to version 2"))
 
-    def test_draft_buttons(self):
+    def test_a_draft_can_be_thrown_away_and_used_from_the_page(self):
         s, b = self.save(lambda g: g["limits"].update(stories_per_day=2))
         self.assertEqual(self.do("workflow.discard", {"expect": "0" * 64})[0], 409)
         self.assertEqual(self.do("workflow.discard", {"expect": b["draft"]["sha"]})[0], 200)

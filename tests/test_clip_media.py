@@ -18,7 +18,7 @@ class ClipMedia(unittest.TestCase):
     def test_moments_cuts_and_aim(self):
         self.run_("Sentences", "Pick", "Scenes", "Cut", "Aim", "Faces", "Look")
 
-    def test_finished_clips(self):
+    def test_clips_are_cut_with_real_sound_and_pictures_and_pass_their_checks(self):
         self.run_("Film")
 
 

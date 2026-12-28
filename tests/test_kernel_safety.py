@@ -38,7 +38,7 @@ class StopTests(CoreCase):
         again = self.open()
         self.assertTrue(again.stop.blocked(again.store.c, self.ws, "acc")[0])
 
-    def test_scopes(self):
+    def test_stop_for_everything_or_for_one_channel(self):
         st, c = self.core.stop, self.core.store.c
         st.stop("ch:acc", self.owner, "desk", "pause")
         self.assertTrue(st.blocked(c, self.ws, "acc")[0])

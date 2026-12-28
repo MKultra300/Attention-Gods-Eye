@@ -115,7 +115,7 @@ class Production(StoryCase):
         self.refresh()
         self.assertEqual(self.core.store.val("SELECT count(*) FROM edition e JOIN story s ON s.id=e.story_id WHERE s.kind='quiet_sun' AND s.slug='quiet-2026-12-24'"), 0, "the same kind of story does not follow a day later")
 
-    def test_observe_makes_nothing(self):
+    def test_a_channel_that_only_observes_gets_no_films(self):
         with self.core.store.tx() as c:
             c.execute("UPDATE account SET mode='observe'")
         self.assertEqual(self.refresh()["made"], 0)
@@ -223,7 +223,7 @@ class Seeds(StoryCase):
     def codes(self, kind, lang, b=None, others=()):
         return {f["code"] for f in check.script(b or self.build(kind, lang), self.cl[kind], NOW, others)}
 
-    def test_clean_scripts(self):
+    def test_scripts_without_a_planted_mistake_pass(self):
         bad = {(k, la): self.codes(k, la) for k in gather.KINDS for la in LANGS}
         self.assertEqual({k: v for k, v in bad.items() if v}, {})
 
@@ -233,16 +233,16 @@ class Seeds(StoryCase):
         self.assertIn(code, {x["code"] for x in f}, f)
         self.assertEqual(check.verdict(f), "blocked")
 
-    def test_seeded_numbers(self):
+    def test_a_wrong_number_is_found(self):
         self.seeded("number.typed", title="A hole 90 Earths wide is aimed at us {night}")
         self.seeded("number.typed", **{"scale.s": "So there’s a storm watch: level three out of {levels}."})
         self.seeded("number.typed", lang="ko", **{"hole.s": "태양 대기에 구멍이 뚫렸습니다. / 폭이 지구 약 구십개에 이릅니다. / 실제로 찍은 사진입니다."})
 
-    def test_seeded_meaning(self):
+    def test_a_changed_meaning_is_found(self):
         self.seeded("meaning.certain", **{"window.s": "The storm hits {window} Eastern, {night}."})
         self.seeded("meaning.reversed", "moon", **{"honest.s": "So you will see the difference at once. / That is certain."})
 
-    def test_seeded_repetition(self):
+    def test_a_repeated_sentence_is_found(self):
         self.seeded("repeat.sentence", **{"turn.s": "On {face}, it was pointing straight at Earth. / On {face}, it was pointing straight at Earth."})
         b = self.build()
         f = check.script(b, self.cl["storm"], NOW, [{"story": "x", "title": b["meta"]["title"], "cover": "other"}])
@@ -277,7 +277,7 @@ class Seeds(StoryCase):
         change(q)
         return {(x["code"], x["level"]) for x in check.media(q, b)}
 
-    def test_seeded_voice(self):
+    def test_a_voice_that_says_something_else_is_found(self):
         def wrong(q):
             q["heard"][0]["heard"] = q["heard"][0]["heard"].replace("30", "13")
         self.assertIn(("voice.number", "critical"), self.report(wrong))

@@ -24,6 +24,15 @@ class Store {
   }
   keep() { if (this.ws) localStorage.setItem(`attn:${this.ws}`, JSON.stringify(Object.fromEntries(KEEP.map((k) => [k, this[k]])))); }
 
+  /** A new picture from the server. A film that got a new version stays picked: the new one takes its place. */
+  take(s) {
+    this.state = s;
+    this.shift = s.now - Date.now();
+    if (s.me && this.me) Object.assign(this.me, s.me); // what this person may do and which languages they read can change while the page is open
+    const x = this.sel?.kind === "edition" && !this.edition(this.sel.id) && this.editions().find((e) => e.was?.includes(this.sel.id));
+    if (x) { this.sel = { kind: "edition", id: x.id }; this.keep(); }
+  }
+
   /** A change made by the person: selection, filter or time. Other windows of the same browser follow. */
   put(patch, why = "pick") {
     Object.assign(this, patch);

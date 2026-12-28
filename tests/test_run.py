@@ -1,6 +1,7 @@
 """The runner itself is a checker: it must find what it was asked for, and nothing else may stand in its way."""
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -55,6 +56,13 @@ class Runner(unittest.TestCase):
         self.assertTrue(notes[0].startswith("::error title=tests.test_red.R::"))
         self.assertIn("100 %25", notes[0])
         self.assertIn("%0A", notes[0])
+
+    def test_the_results_can_be_kept_as_a_file(self):
+        for names, all_ in (((), True), (("test_one.A",), False)):
+            code, out = self.go("--out", str(self.at / "r.json"), *names)
+            r = json.loads((self.at / "r.json").read_text())
+            self.assertEqual((code, r["all"], len(r["classes"])), (0, all_, 3 if all_ else 1), out)
+        self.assertEqual({k: r["classes"][0][k] for k in ("name", "ok", "tests", "skipped")}, {"name": "tests.test_one.A", "ok": True, "tests": 1, "skipped": 0})
 
     def test_a_broken_neighbour_does_not_stand_in_the_way(self):
         self.put("test_other", "import not_there_at_all\n")

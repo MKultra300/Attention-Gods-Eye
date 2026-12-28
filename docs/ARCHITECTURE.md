@@ -132,8 +132,8 @@ These are the invariants. A change that breaks one is a defect, whatever it impr
 | I8 | Purged means unreadable everywhere: the record's key is destroyed, a tombstone is kept, restore re-applies it. | `kernel/vault.py`, `data/records.py` |
 | I9 | A restore never revives authority. Earlier grants stay suspended until the owner signs again; publishing starts stopped. | `kernel/backup.py` |
 | I10 | Builders get no production data, credentials, network, signing or approval. | `change/box.py` |
-| I11 | Simulated, accelerated or historical evidence is labelled and cannot satisfy a live check. | `checks/register.py` |
-| I12 | Whoever proposes does not judge: the builder's own tests never clear an independent check. | `checks/independent.py` |
+| I11 | Simulated, accelerated or historical evidence is labelled and cannot satisfy a live check. | `attn/proof.py`, `attn/proof_live.py` |
+| I12 | Whoever proposes does not judge: the builder's own tests never clear an independent check. | `attn/proof.py` |
 
 ## 3. Decisions
 
@@ -161,7 +161,14 @@ These are the invariants. A change that breaks one is a defect, whatever it impr
 
 **The box (`change/box.py`).** Code of an added feature never runs inside the app. It runs as its own process with no network, no view of the home folder, no inherited secrets and hard limits on time, memory and files. It talks in lines of JSON to the host, and the host answers only what the package's signed manifest asked for and the owner approved. Its screen part runs in a separate frame that may run its own script and nothing else: no network, no cookies, no access to the page around it.
 
-**Proof (`checks/`).** Checks and their targets are frozen before scoring. A result is stored with the digests of the release, configuration, model, policy and inputs it was made from. When one of them changes, expires or goes missing, the result stops counting and the decision that relied on it opens again.
+**Proof (`attn/proof.py`, `checks/`).** `checks/scope.json` freezes 27 checks and their parts before anything is scored; each part names the proof it needs and its kind: seen in real work, tried in a closed room, tried with a stand-in or a faster clock, seen by people, or checked by somebody else. One kind never stands in for another.
+
+* A fact is one row: its name, the result, when, until when it counts, and what it was made from (program, program parts, speech models, terms, tests, computer). It is sealed with a key of this installation. When one of these is another one, when the row was changed, or when it is too old, the fact stops counting and the page says why.
+* A part is as good as its weakest fact, a check as good as its weakest part. The five answers under “What you can rely on” are computed each time somebody looks and are stored nowhere. Go is not a permission: nothing in the app reads it.
+* **Run checks** puts every group of tests into the line behind all clips. Each one runs as a program of its own with an empty home folder and no way to the outside. It stops within a second when a clip waits. A failure is tried once more, and both tries are written down.
+* `checks/evidence.json` holds what the maker saw, for exactly one program: the fingerprint covers every file except the version number and this file, so results can be added without making themselves invalid. For any other program they count nothing.
+* `python -m checks` is the same judge for a stranger. It starts from an empty installation and counts only what it has run itself. `--hidden` adds tests of the stranger's own.
+* Limits: the seal finds accidents and edits by hand, not an attacker who runs as the same user. What the maker saw is the maker's word until somebody runs it again.
 
 ## 5. Terms
 

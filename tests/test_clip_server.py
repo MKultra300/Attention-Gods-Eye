@@ -136,7 +136,7 @@ class Films(Recordings):
         self.run_jobs("edition.render")
         self.assertEqual({c["state"] for c in self.clips()[0]["clips"]}, {"review"})
 
-    def test_ending_it(self):
+    def test_a_film_can_be_dropped_and_forbidden(self):
         f = self.film()
         self.assertEqual(self.do("film.drop", {"id": f})[0], 200)
         x = self.clips()[0]

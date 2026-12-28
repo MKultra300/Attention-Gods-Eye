@@ -44,7 +44,7 @@ class Parsers(unittest.TestCase):
         self.assertEqual([(q["start"], q["g"]) for q in b["kp"] if q["g"]], [(ms("2026-12-24T03:00"), "G1")])
         self.assertEqual(b["issued"], ms("2026-12-23T12:30"))
 
-    def test_watch_and_probabilities(self):
+    def test_the_storm_warning_and_its_chances_are_read_correctly(self):
         w = noaa.watch(noaa.alerts(B("alerts.json")), SLOT)
         self.assertEqual((w["serial"], [d["level"] for d in w["days"]]), (1146, [0, 1, 0]))
         self.assertIsNone(noaa.watch(noaa.alerts(B("alerts.json")), ms("2026-12-27T00:00")))
@@ -60,7 +60,7 @@ class Parsers(unittest.TestCase):
             with self.assertRaises(Permanent):
                 noaa.three_day(bad)
 
-    def test_year_boundary(self):
+    def test_dates_are_right_at_the_turn_of_the_year(self):
         self.assertEqual(noaa._day(ms("2026-12-31T12:00"), "Jan", "01"), ms("2027-01-01T00:00"))
         self.assertEqual(noaa._day(ms("2027-01-01T00:30"), "Dec", "31"), ms("2026-12-31T00:00"))
 

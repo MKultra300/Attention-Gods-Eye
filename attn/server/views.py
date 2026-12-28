@@ -129,7 +129,7 @@ def edition(q: Ask) -> dict:
         p = assets.problem(c, now, q.ws, v)
         vs.append({"key": v["key"], "title": v["title"], "problem": p[1] if p else None, "conditions": v["conditions"], "current": v["key"] == voice.get("asset")})
     dep = [dict(r) for r in c.execute("SELECT kind,ref,ref_revision FROM edition_dep WHERE edition_id=?", (e["id"],))]
-    return {"id": e["id"], "lang": e["lang"], "revision": e["revision"], "version": e["version"], "state": e["state"], "why": e["hold_reason"] or "", "digest": e["digest"], "duration_ms": e["duration_ms"], "made_ms": e["render_ms"], "updated_at": e["updated_at"], "supersedes": e["supersedes"],
+    return {"id": e["id"], "lang": e["lang"], "wordless": gate.wordless(e), "revision": e["revision"], "version": e["version"], "state": e["state"], "why": e["hold_reason"] or "", "digest": e["digest"], "duration_ms": e["duration_ms"], "made_ms": e["render_ms"], "updated_at": e["updated_at"], "supersedes": e["supersedes"],
             "story": {k: st[k] for k in ("id", "title", "state", "hold_reason", "expires_at", "kind")}, "script": script, "meta": meta, "files": {k: v.get("bytes") for k, v in files.items()},
             "quality": {k: qc.get(k) for k in ("verdict", "findings", "sound", "container", "heard", "ear", "checks", "seconds", "cover")}, "voice": voice, "voices": vs, "gates": gates, "depends_on": dep,
             "reviews": [{**dict(r), "scores": json.loads(r["scores"]), "reviewer": who.get(r["reviewer"], r["reviewer"]), "current": r["digest"] == e["digest"]} for r in c.execute("SELECT * FROM review WHERE edition_id=? ORDER BY at DESC", (e["id"],))],
@@ -222,17 +222,33 @@ def asset_list(q: Ask) -> dict:
 
 
 # money, health, people, history ------------------------------------------------------------------------------
+def books(core, ws: str) -> dict:
+    """The last 30 days in the currency of the budget. Other currencies stand beside it: adding them up would take a rate that nobody has written down."""
+    c, now = core.store.c, core.clock.now()
+    since = now - 30 * DAY
+    got: dict[str, tuple[dict, dict]] = {}
+    for r in c.execute("SELECT currency cur,kind,event_at>? here,SUM(CASE kind WHEN 'credit' THEN ABS(micro) ELSE micro END) s FROM money WHERE workspace_id=? AND mode='live' AND (event_at>? OR arrived_at>?) GROUP BY 1,2,3", (since, ws, since, since)):
+        got.setdefault(r["cur"], ({}, {}))[0 if r["here"] else 1][r["kind"]] = r["s"]
+    paid = {r[0] for r in c.execute("SELECT DISTINCT currency FROM money WHERE workspace_id=? AND kind='revenue' AND mode='live'", (ws,))}
+
+    def one(cur: str) -> dict:
+        k, old = got.get(cur, ({}, {}))
+        n = lambda x, d=k: d.get(x, 0)
+        direct, known = n("actual") + n("late_bill") - n("credit"), cur in paid
+        left = n("revenue") - direct - n("shared")
+        return {"currency": cur, "since": since, "bills": n("actual"), "late_bills": n("late_bill"), "money_back": n("credit"), "direct_cost": direct, "shared_cost": n("shared"), "overhead": n("overhead"), "estimated": n("estimate"),
+                "revenue": n("revenue") if known else None, "contribution": left if known else None, "profit": left - n("overhead") if known else None,
+                "arrived_late": n("actual", old) + n("late_bill", old) + n("shared", old) + n("overhead", old) - n("credit", old), "income_late": n("revenue", old),
+                "note": "" if known else "No revenue has been reported yet, so contribution and profit are unknown, not zero."}
+    main = core.store.val("SELECT currency FROM budget WHERE workspace_id=? ORDER BY starts_at DESC LIMIT 1", ws) or "USD"
+    return {**one(main), "others": [one(x) for x in sorted(got) if x != main]}
+
+
 def money(q: Ask) -> dict:
-    c = q.core.store.c
-    m = state.money_now(q.core, c, q.ws)
-    now = q.core.clock.now()
+    m = state.money_now(q.core, q.core.store.c, q.ws)
     rows = _rows(q, "SELECT id,kind,micro,currency,ref_kind,ref,event_at,arrived_at,mode,note FROM money WHERE workspace_id=? ORDER BY event_at DESC LIMIT 200", q.ws)
-    k = m["last_30_days"]
-    direct = k.get("actual", 0) + k.get("late_bill", 0) - abs(k.get("credit", 0))
-    known = c.execute("SELECT count(*) FROM money WHERE workspace_id=? AND kind='revenue' AND mode='live'", (q.ws,)).fetchone()[0]
     return {**m, "entries": rows, "reservations": _rows(q, "SELECT r.op_key,r.purpose,r.max_micro,r.actual_micro,r.state,r.reason,r.updated_at,b.name FROM reservation r JOIN budget b ON b.id=r.budget_id WHERE b.workspace_id=? ORDER BY r.updated_at DESC LIMIT 100", q.ws),
-            "statement": {"since": now - 30 * DAY, "direct_cost": direct, "shared_cost": k.get("shared", 0), "overhead": k.get("overhead", 0), "revenue": k.get("revenue") if known else None, "contribution": (k.get("revenue", 0) - direct - k.get("shared", 0)) if known else None,
-                          "profit": (k.get("revenue", 0) - direct - k.get("shared", 0) - k.get("overhead", 0)) if known else None, "note": "" if known else "No revenue has been reported yet, so contribution and profit are unknown, not zero."}}
+            "statement": books(q.core, q.ws)}
 
 
 def health(q: Ask) -> dict:
@@ -293,17 +309,21 @@ def recovery(q: Ask) -> dict:
 
 
 def workload(q: Ask) -> dict:
+    return load(q.core, q.ws)
+
+
+def load(core, ws: str) -> dict:
     """Interventions per 100 editions, daily time and the age of decisions, from what people really did here."""
-    c, now = q.core.store.c, q.core.clock.now()
+    c, now = core.store.c, core.clock.now()
     since = now - 28 * DAY
-    n = c.execute("SELECT count(*) FROM edition WHERE workspace_id=? AND digest IS NOT NULL AND created_at>?", (q.ws, since)).fetchone()[0]
-    t = c.execute("SELECT count(*) n, COALESCE(SUM(spent_ms),0) ms, count(DISTINCT at/86400000) days FROM touch WHERE workspace_id=? AND at>?", (q.ws, since)).fetchone()
-    hand = c.execute("SELECT count(*) FROM touch WHERE workspace_id=? AND at>? AND kind='act'", (q.ws, since)).fetchone()[0]
-    ages = sorted(r[0] for r in c.execute("SELECT resolved_at-opened_at FROM inbox WHERE workspace_id=? AND resolved_at>? AND resolved_by NOT IN('system','worker')", (q.ws, since)))
-    kinds = _rows(q, "SELECT kind,count(*) n,COALESCE(SUM(spent_ms),0) ms FROM touch WHERE workspace_id=? AND at>? GROUP BY kind ORDER BY n DESC", q.ws, since)
-    lim = q.core.store.setting(q.ws, "staffing", STAFFING)[0]
+    n = c.execute("SELECT count(*) FROM edition WHERE workspace_id=? AND digest IS NOT NULL AND created_at>?", (ws, since)).fetchone()[0]
+    t = c.execute("SELECT count(*) n, COALESCE(SUM(spent_ms),0) ms, count(DISTINCT at/86400000) days FROM touch WHERE workspace_id=? AND at>? AND kind<>'frames'", (ws, since)).fetchone()
+    hand = c.execute("SELECT count(*) FROM touch WHERE workspace_id=? AND at>? AND kind='act'", (ws, since)).fetchone()[0]
+    ages = sorted(r[0] for r in c.execute("SELECT resolved_at-opened_at FROM inbox WHERE workspace_id=? AND resolved_at>? AND resolved_by NOT IN('system','worker')", (ws, since)))
+    kinds = [dict(r) for r in core.store.all("SELECT kind,count(*) n,COALESCE(SUM(spent_ms),0) ms FROM touch WHERE workspace_id=? AND at>? GROUP BY kind ORDER BY n DESC", ws, since)]
+    lim = core.store.setting(ws, "staffing", STAFFING)[0]
     return {"since": since, "editions": n, "interventions": hand, "per_100": round(100 * hand / n, 1) if n else None, "minutes_a_day": round(t["ms"] / 60000 / t["days"], 1) if t["days"] else None, "decision_age_ms": ages[len(ages) // 2] if ages else None, "kinds": kinds, "limits": lim,
-            "practice": bool(c.execute("SELECT practice FROM workspace WHERE id=?", (q.ws,)).fetchone()[0])}
+            "practice": bool(c.execute("SELECT practice FROM workspace WHERE id=?", (ws,)).fetchone()[0])}
 
 
 def trace(q: Ask) -> dict:

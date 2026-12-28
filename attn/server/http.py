@@ -42,7 +42,7 @@ class File:
 class Page:
     """A small page of its own, such as the return from a platform's permission page, or a text to keep when it has a file name."""
 
-    def __init__(self, html: str, status: int = 200, *, kind: str = "text/html; charset=utf-8", name: str = "", csp: str = CSP) -> None:
+    def __init__(self, html: str | bytes, status: int = 200, *, kind: str = "text/html; charset=utf-8", name: str = "", csp: str = CSP) -> None:
         self.html, self.status, self.kind, self.name, self.csp = html, status, kind, name, csp
 
 
@@ -184,7 +184,7 @@ class Handler(BaseHTTPRequestHandler):
         if isinstance(out, File):
             return self._file(out)
         if isinstance(out, Page):
-            b = out.html.encode()
+            b = out.html if isinstance(out.html, bytes) else out.html.encode()
             self._head(out.status, out.kind, len(b), {"Content-Disposition": f'attachment; filename="{re.sub(r"[^A-Za-z0-9._-]", "_", out.name)}"'} if out.name else None, out.csp)
             self.wfile.write(b)
             return None
@@ -285,11 +285,12 @@ class App(ThreadingHTTPServer):
         super().__init__((host, port), Handler)
         port = self.server_address[1]
         self.door = Door(core, {f"{n}:{p}" for n in ("127.0.0.1", "localhost") for p in {port, public}})
-        from . import actions, changes, clips, post, updates, views, viral, workflow  # noqa: F401  updates only adds buttons
+        from . import actions, changes, clips, post, proof, updates, views, viral, workflow  # noqa: F401  updates only adds buttons
         views.register(self.door)
         clips.register(self.door)
         post.register(self.door)
         viral.register(self.door)
+        proof.register(self.door)
         changes.register(self.door)
         workflow.register(self.door)
         actions.register(self.door)
