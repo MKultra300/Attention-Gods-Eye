@@ -12,7 +12,7 @@ from attn.data import assets, rights
 from attn.deliver import accounts, desk, dispatch, hand, ops, recall
 from attn.kernel import backup
 from attn.kernel.clock import DAY, HOUR
-from attn.kernel.errors import Conflict, Denied, Invalid
+from attn.kernel.errors import Conflict, Denied, Invalid, NotFound
 from tests.clip_support import ClipCase, heard
 from tests.story_support import StoryCase
 from tests.support import PASS
@@ -40,6 +40,17 @@ class PostCase(ClipCase):
     def up(self, op: str) -> dict:
         with self.core.store.tx() as c:
             return hand.up(self.core, c, self.ws, op, self.owner)
+
+    def choose(self, platform: str, on: bool, edition: str = "", account: str = "") -> None:
+        with self.core.store.tx() as c:
+            hand.choose(self.core, c, self.ws, account or self.place(platform), on, self.owner, edition)
+
+    def enough(self) -> bool:
+        with self.core.store.tx() as c:
+            return hand.enough(self.core, c, self.ws, self.clip["id"], self.owner)
+
+    def page(self):
+        return hand.listing(self.core, self.core.store.c, self.ws, self.owner)
 
     def on(self) -> list[str]:
         no = hand.off(self.core, self.ws)
@@ -163,7 +174,7 @@ class Giving(PostCase):
     def test_only_the_networks_a_person_chose(self):
         self.give("instagram", every=["instagram", "youtube"])
         self.assertEqual(self.states(), {"instagram": "ready", "youtube": "ready"})
-        self.assertEqual(self.on(), ["instagram", "youtube"], "and that is remembered")
+        self.assertEqual(self.on(), FOUR, "what one clip gets says nothing about the next")
         with self.assertRaises(Invalid):
             self.give("tiktok", every=["youtube"])
 
@@ -173,9 +184,35 @@ class Giving(PostCase):
             hand.leave(self.core, c, self.ws, self.ops()["facebook"]["id"], self.owner)
         self.assertEqual(self.states(), {"tiktok": "ready", "instagram": "ready", "youtube": "ready"})
         self.assertEqual(self.on(), FOUR, "leaving a network out of one clip changes nothing for the next")
+        self.assertEqual(self.page()["clips"][0]["left"], ["facebook"])
         self.up(a["id"])
         self.give("instagram", every=["tiktok", "instagram", "youtube"])
         self.assertNotIn("facebook", self.states())
+        self.give("facebook")
+        self.assertEqual((self.states()["facebook"], self.page()["clips"][0]["left"]), ("ready", []), "a second thought")
+
+    def test_a_network_is_switched_off_for_this_clip_and_for_all_that_come(self):
+        self.give("tiktok")
+        for n in ("facebook", "tiktok"):
+            self.choose(n, False, self.clip["id"])
+        self.assertEqual(self.on(), ["instagram", "youtube"])
+        self.assertEqual(self.states(), {"tiktok": "ready", "instagram": "ready", "youtube": "ready"}, "what was handed out may be up, so that question stays")
+        self.choose("facebook", True, self.clip["id"])
+        self.assertEqual(self.on(), ["instagram", "youtube", "facebook"])
+        with self.assertRaises(NotFound):
+            self.choose("tiktok", True, account="ac_nothing")
+
+    def test_enough_of_this_clip(self):
+        a = self.give("tiktok")
+        with self.assertRaises(Conflict) as x:
+            self.enough()
+        self.assertEqual((x.exception.code, len(self.states())), ("asked", 4), "first the answer: is it up?")
+        self.up(a["id"])
+        self.assertFalse(self.enough(), "a part of it is out")
+        self.assertEqual(self.states(), {"tiktok": "told"})
+
+    def test_a_clip_nobody_started_can_be_put_away_whole(self):
+        self.assertTrue(self.enough())
 
     def test_an_older_version_is_refused(self):
         self.change(self.clip, title="Another title")
@@ -204,6 +241,9 @@ class Giving(PostCase):
         for k in ("tiktok", "instagram", "facebook"):
             self.assertTrue(len(t[k]) <= 2200 and FREE["attribution"] in t[k] and t[k].endswith("#one #two") and "…" in t[k], (k, len(t[k])))
         self.assertGreater(len(t["youtube"]), len(json.loads(e["meta"])["description"]) - 1)
+        self.assertEqual(json.loads(self.clip["meta"])["description"], "", "an own film without a text of its own")
+        t, m = hand.words(self.clip), json.loads(self.clip["meta"])
+        self.assertEqual(set(t.values()), {m["title"]}, "there is always something to paste, otherwise the text of the network before would still be in the clipboard")
 
     def test_the_title_becomes_a_name_every_computer_accepts(self):
         for t, n in (("What? Really: 50/50 <now>", "What Really 50 50 now.mp4"), ("왜 아무도 이 이야기를 하지 않을까요?", "왜 아무도 이 이야기를 하지 않을까요.mp4"), ("...", "clip.mp4"), ("a" * 140, "a" * 100 + ".mp4"), ("One\nTwo\t3", "One Two 3.mp4")):
@@ -337,8 +377,13 @@ class TakingDown(PostCase):
 
 
 class Page(PostCase):
-    def page(self) -> dict:
-        return hand.listing(self.core, self.core.store.c, self.ws, self.owner)
+    def test_practice_opens_no_real_page(self):
+        self.assertTrue(all(n["address"].startswith("https://") for n in self.page()["networks"]))
+        self.step_up()
+        ws = self.core.auth.add_workspace(self.sess["token"], self.ws, PASS, "Practice", "UTC", practice=True)
+        install.workspace(self.core, ws)
+        n = hand.listing(self.core, self.core.store.c, ws)["networks"]
+        self.assertEqual([(x["platform"], x["practice"], x["address"]) for x in n], [(k, True, "") for k in FOUR])
 
     def test_finished_clips_wait_the_best_of_the_newest_recording_first(self):
         self.clock.advance(HOUR)
@@ -376,6 +421,68 @@ class Page(PostCase):
         self.up(self.give("tiktok", every=["tiktok", "instagram"])["id"])
         box = [x for x in desk.inbox(self.core.store.c, self.ws, self.clock.now()) if x["kind"] == "review"]
         self.assertEqual((len(box), self.clip["id"] in box[0]["editions"]), (1, True), "Instagram is still open")
+
+
+class Connected(PostCase):
+    """A channel that the app serves by itself stands among the networks: the same press, but no tab and no last button."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        with self.core.store.tx() as c:
+            self.tube = accounts.create(c, self.clock.now(), self.ws, self.owner, platform="youtube", label="My channel", environment="live", langs=["en"])
+            accounts.set_status(c, self.clock.now(), self.ws, self.tube, "connected")
+
+    def press(self, *every) -> dict:
+        with self.core.store.tx() as c:
+            return hand.give(self.core, c, self.ws, self.clip["id"], self.clip["digest"], every[0], list(every), self.owner)
+
+    def allowed(self) -> None:
+        """The owner has read the terms of the platform and signed a permission."""
+        with self.core.store.tx() as c:
+            rights.set_right(c, self.clock.now(), self.ws, self.owner, kind="platform", subject="youtube@live", use="publishing", status="conditional", conditions="My own channel.", confirmed=True)
+        self.grant("publish", self.tube, environment="live")
+
+    def sending(self) -> dict | None:
+        r = self.core.store.one("SELECT id FROM op WHERE account_id=? AND state<>'cancelled'", self.tube)
+        return ops.get(self.core.store.c, r[0]) if r else None
+
+    def test_without_a_signed_permission_it_refuses_at_once_and_says_why(self):
+        with self.assertRaises(Conflict) as x:
+            self.press(self.tube)
+        self.assertEqual((x.exception.code, [h["code"] for h in x.exception.detail["reasons"]]), ("gate", ["rights.platform", "authority"]), "everything that is missing, at once")
+        self.assertIsNone(self.sending(), "nothing is left behind that somebody would have to clean up")
+        self.assertEqual(self.edition(self.clip["id"])["state"], "review")
+        self.allowed()
+        o = self.press(self.tube)
+        self.assertEqual((o["state"], o["id"]), ("planned", self.sending()["id"]))
+        self.assertEqual(self.core.store.val("SELECT count(*) FROM job WHERE kind='op.dispatch' AND state='queued'"), 1)
+
+    def test_it_goes_along_with_the_others_and_never_blocks_them(self):
+        o = self.press(self.place("tiktok"), self.tube)
+        self.assertEqual((o["state"], self.sending()["state"]), ("ready", "planned"))
+        self.jobs("op.dispatch")
+        self.assertEqual((self.sending()["state"], self.states()["tiktok"]), ("held", "ready"))
+        self.up(o["id"])
+        self.assertEqual(self.page()["clips"][0]["ops"][self.tube]["state"], "held", "the clip still waits for its second network")
+        with self.assertRaises(Conflict) as x:
+            self.press(self.tube)
+        self.assertEqual([h["code"] for h in x.exception.detail["reasons"]], ["rights.platform", "authority"])
+        self.assertEqual(self.sending()["state"], "held")
+        self.allowed()
+        self.assertEqual(self.press(self.tube)["state"], "planned", "the same press works once the reasons are gone")
+        with self.assertRaises(Conflict) as x:
+            with self.core.store.tx() as c:
+                ops.move(self.core, c, self.sending()["id"], "dispatching", {})
+                hand.give(self.core, c, self.ws, self.clip["id"], self.clip["digest"], self.tube, [self.tube], self.owner)
+        self.assertEqual(x.exception.code, "already")
+
+    def test_enough_ends_what_is_on_hold_there(self):
+        o = self.press(self.place("tiktok"), self.tube)
+        self.jobs("op.dispatch")
+        self.up(o["id"])
+        self.assertFalse(self.enough(), "it is up on TikTok, so it is not thrown away")
+        self.assertIsNone(self.sending())
+        self.assertNotIn(self.clip["id"], [x["id"] for x in self.page()["clips"]])
 
 
 class Elsewhere(PostCase):

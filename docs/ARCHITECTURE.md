@@ -86,6 +86,21 @@ The two lists stand apart on purpose, because views on one place and openings of
 
 A recording lies in `home/footage`, outside the backup, for thirty days. Finished clips are stories of the kind `clip` with one edition each, so review, approval, Stop, receipts, recall and undo are the same code as for every other film. Modules `attn/clips.py` (cutting), `attn/viral/` (lists, licences, board); tables `film`, `hot`, `hot_day`.
 
+### Out to the networks (28 December 2026, as built)
+
+TikTok, Instagram and Facebook let a program post for its owner only after a review of the program by them; YouTube limits what an unreviewed program uploads. Waiting for that would leave the loop open, and driving a signed-in browser by robot breaks their terms. So the last press is the owner's:
+
+| Question | Answer |
+| --- | --- |
+| How many presses? | One for the first network and one for each further one: the button that says "yes, it is up" also opens the next. Four networks, five presses. |
+| What does a press do? | It approves exactly this file (I5), asks every gate again, copies the text, saves the film once under its title, opens the network's own upload page. |
+| What if something is in the way? | Nothing is given out, nothing is half done, and the reason stands under the button with what to press against it. |
+| Does the app claim that a post is public? | Never. The state is "Posted by you", the receipt says that a person said so, and `confirmed_at` stays empty. |
+| What about Stop and recall? | The gate is asked again when the file itself is fetched. A recall turns into the line "Take these down", which closes when the person says that it is gone. |
+| And a connected channel? | It takes the place of the same network in the list, and the same press sends it without a tab. |
+
+Modules `attn/deliver/hand.py` (rules), `attn/server/post.py` (buttons), `web/js/post.js` (screen); states `ready` and `told`; migration 9. The upload addresses of TikTok and YouTube were asked on 28 December 2026; those of Instagram and Facebook could not be asked from the machine this was built on, so their steps name the button as well.
+
 ## 2. Safety contract
 
 These are the invariants. A change that breaks one is a defect, whatever it improves.

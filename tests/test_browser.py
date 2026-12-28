@@ -17,10 +17,10 @@ from urllib.parse import unquote_plus
 from attn import alerts, brand, clips, flow, work
 from attn.change import rehearse
 from attn.change.updates import ROOT, Updates
-from attn.data import records
+from attn.data import records, rights
 from attn.viral import board
 from attn.kernel.clock import DAY
-from attn.deliver import recall
+from attn.deliver import accounts, dispatch, hand, recall
 from attn.produce import studio
 from gateway.releases import Releases, load, save
 from tests import receiver, test_delivery as delivery
@@ -101,6 +101,19 @@ class Seen(ChangeServed):
         out = json.loads(r.stdout.strip().splitlines()[-1]) if r.stdout.strip() else {"ok": False, "why": r.stderr[-1500:]}
         self.assertTrue(out["ok"], (out, r.stderr[-600:]))
         return out
+
+    def working(self, *kinds) -> None:
+        """A worker beside the browser, as in the real app."""
+        end = threading.Event()
+
+        def loop():
+            while not end.wait(0.1):
+                work.one(self.core, "t", list(kinds))
+            self.core.store.release_thread()
+        t = threading.Thread(target=loop)
+        t.start()
+        self.addCleanup(t.join)
+        self.addCleanup(end.set)
 
 
 PANEL = '''<main><h1>Tally</h1><p id="out">…</p><p>Notes kept: <span id="kept">0</span></p><label for="t">Note</label><input id="t"><button id="b">Save the note</button>
@@ -308,16 +321,7 @@ class Clips(Seen, delivery.Platform):
         p = mock.patch.object(studio, "worker", self.cut)
         p.start()
         self.addCleanup(p.stop)
-        self.end = threading.Event()
-
-        def loop():
-            while not self.end.wait(0.1):
-                work.one(self.core, "t", ["clip.find", "edition.render"])
-            self.core.store.release_thread()
-        t = threading.Thread(target=loop)
-        t.start()
-        self.addCleanup(t.join)
-        self.addCleanup(self.end.set)
+        self.working("clip.find", "edition.render")
 
     def test_from_a_dropped_recording_to_finished_clips(self):
         out = self.see("clips")
@@ -367,6 +371,114 @@ class Clips(Seen, delivery.Platform):
         d.mkdir(parents=True, exist_ok=True)
         (d / "in").write_bytes(b"film" * 900)
         return d / "in"
+
+
+class Post(Seen):
+    """Out into the world: one yes for the film, one press for each network."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.cut = Cutter()
+        p = mock.patch.object(studio, "worker", self.cut)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def recording(self, name: str = "My surf trip.mp4") -> list:
+        d = self.core.home / "work" / "uploads"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "in").write_bytes(b"film" * 900 + name.encode())
+        f = clips.take(self.core, self.ws, self.owner, d / "in", name, mine=True)["film"]
+        self.run_jobs("clip.find", "edition.render")
+        with self.core.store.tx() as c:
+            return clips.listing(self.core, c, self.ws, f)["films"][0]["clips"]
+
+    def by(self, platform: str) -> str:
+        return self.core.store.val("SELECT id FROM account WHERE platform=? AND adapter='hand'", platform)
+
+    def told(self, e: str, *platforms) -> list:
+        """Posted by the owner, network by network."""
+        out = []
+        for p in platforms:
+            with self.core.store.tx() as c:
+                o = hand.give(self.core, c, self.ws, e, self.core.store.val("SELECT digest FROM edition WHERE id=?", e), self.by(p), [self.by(x) for x in platforms], self.owner)
+                out.append(hand.up(self.core, c, self.ws, o["id"], self.owner)["id"])
+        return out
+
+    def test_from_the_finished_clip_to_four_networks(self):
+        self.recording()
+        self.working("edition.render")
+        out = self.see("post")
+        self.assertEqual((out["first"], out["next"]), ("Why does nobody talk about this?", "I never trade before ten in the morning."))
+        self.assertEqual(out["chips"], ["TikTok", "Instagram", "YouTube", "Facebook"])
+        self.assertEqual([s["at"].split("/")[2] for s in out["steps"]], ["www.tiktok.com", "www.instagram.com", "www.youtube.com", "www.facebook.com"])
+        for s, n in zip(out["steps"], ("TikTok", "Instagram", "YouTube", "Facebook")):
+            self.assertEqual(s["text"], "Why does nobody talk about this?")
+            self.assertIn(f"{n} is open in another tab", s["says"])
+        self.assertEqual(out["films"], ["Why does nobody talk about this.mp4"], "one film in the Downloads, not four")
+        self.assertIn("Done. It is up on TikTok, Instagram, YouTube and Facebook.", out["said"])
+        self.assertEqual(len(out["out"]), 4)
+        self.assertEqual(out["noise"], [])
+        self.assertEqual({r["state"] for r in self.core.store.all("SELECT state FROM op")}, {"told"})
+
+    def test_the_choice_of_networks_stays(self):
+        self.recording()
+        out = self.see("post_chips")
+        self.assertEqual((out["left"], out["after"], out["noise"]), (False, [True, True, False, False], []))
+
+    def test_a_connected_channel_is_served_by_the_app(self):
+        with self.core.store.tx() as c:
+            a = accounts.create(c, self.clock.now(), self.ws, self.owner, platform="youtube", label="My channel", environment="live", langs=["en"])
+            accounts.set_status(c, self.clock.now(), self.ws, a, "connected")
+        self.recording()
+        out = self.see("post_auto")
+        self.assertEqual(out["refused"].count("The owner has not given permission to publish here yet."), 1, "nothing leaves, and the page says why, once")
+        self.assertEqual((out["said"], out["opened"]), ("", 0))
+        with self.core.store.tx() as c:
+            rights.set_right(c, self.clock.now(), self.ws, self.owner, kind="platform", subject="youtube@live", use="publishing", status="conditional", conditions="My own channel.", confirmed=True)
+        self.grant("publish", a, environment="live")
+        out = self.see("post_auto")
+        self.assertEqual((out["said"].strip(), out["refused"], out["opened"], out["noise"]), ("The app posts it to My channel by itself now.", "", 0, []))
+
+    def test_somebody_has_to_understand_the_language(self):
+        self.cut.heard = heard("ko")
+        self.recording("seoul.mp4")
+        out = self.see("post_reader")
+        self.assertEqual((out["early"], out["noise"]), (0, []))
+        self.assertIn("ko", json.loads(self.core.store.val("SELECT langs FROM membership WHERE principal_id=?", self.owner)))
+
+    def test_after_a_stop_the_button_says_why(self):
+        self.recording()
+        out = self.see("post_stopped")
+        self.assertEqual((out["off"], out["noise"]), ("true", []))
+        self.assertIn("stopped", out["why"].lower())
+
+    def test_questions_and_posts_from_earlier(self):
+        a, b = [x["edition"] for x in self.recording()]
+        self.told(a, "tiktok")
+        with self.core.store.tx() as c:
+            o = hand.give(self.core, c, self.ws, b, self.core.store.val("SELECT digest FROM edition WHERE id=?", b), self.by("instagram"), [self.by("instagram")], self.owner)
+            clips.away(self.core, c, self.ws, b, self.owner)  # thrown away while the question was open
+        t = self.told(self.recording("Another day.mp4")[0]["edition"], "facebook")[0]
+        with self.core.store.tx() as c:
+            dispatch.ask_withdraw(self.core, c, self.ws, t, self.owner, "A wrong name in it.", True)
+        out = self.see("post_lists")
+        self.assertEqual((len(out["first"]["asked"]), len(out["first"]["down"])), (1, 1), out)
+        self.assertIn("Instagram", out["first"]["asked"][0])
+        self.assertIn("A wrong name in it.", out["first"]["down"][0])
+        self.assertIn("not an address of TikTok", out["wrong"])
+        self.assertEqual(out["link"], "https://www.tiktok.com/@me/video/7301")
+        self.assertEqual([x.split("/")[-1] for x in out["noise"]], ["post.link"], "only the refused address")
+        self.assertEqual(self.core.store.val("SELECT state FROM op WHERE id=?", o["id"]), "told")
+
+    def test_it_reads_well_in_every_look(self):
+        self.recording()
+        looks = [{"name": "light", "width": 1280, "height": 900}, {"name": "dark", "width": 1280, "height": 900, "theme": "dark"}, {"name": "phone", "width": 390, "height": 844}, {"name": "narrow", "width": 320, "height": 640}]
+        for k in looks:
+            out = self.see("post_seen", look=k)
+            self.assertEqual((k["name"], out["found"], out["noise"]), (k["name"], [], []))
+            with self.core.store.tx() as c:  # the next look begins with the next network
+                for o in c.execute("SELECT id FROM op WHERE state='ready' AND dispatched_at IS NOT NULL").fetchall():
+                    hand.leave(self.core, c, self.ws, o[0], self.owner)
 
 
 class Viral(Seen):

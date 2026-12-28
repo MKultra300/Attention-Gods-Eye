@@ -79,6 +79,28 @@ class Post(Recordings):
         s, b, _ = self.do("post.up", {"id": r["op"]})
         self.assertEqual(b["said"], "Done. It is up on TikTok.")
 
+    def test_skip_does_the_right_thing_at_every_moment(self):
+        a, b = self.page()["clips"][:2]
+        s, r, _ = self.do("post.skip", {"id": a["id"]})
+        self.assertEqual((s, r["undo"]), (200, {"do": "clip.back", "args": {"id": a["id"]}}), r)
+        self.assertEqual([x["id"] for x in self.page()["clips"]], [b["id"]])
+        s, r, _ = self.press("tiktok", b)
+        s, x, _ = self.do("post.skip", {"id": b["id"]})
+        self.assertEqual((s, x["error"]), (409, "asked"), x)
+        self.do("post.up", {"id": r["op"]})
+        s, x, _ = self.do("post.skip", {"id": b["id"]})
+        self.assertEqual((s, "undo" in x), (200, False), x)
+        p = self.page()
+        self.assertEqual((p["clips"], [y["platform"] for y in p["posted"]]), ([], ["tiktok"]))
+
+    def test_a_chip_is_saved_the_moment_it_is_pressed(self):
+        p = self.page()
+        fb = next(n["account"] for n in p["networks"] if n["platform"] == "facebook")
+        self.assertEqual(self.do("post.to", {"to": fb, "on": False, "id": p["clips"][0]["id"]})[0], 200)
+        self.assertEqual([n["platform"] for n in self.page()["networks"] if n["on"]], FOUR[:3])
+        self.person("readonly")
+        self.assertEqual(self.do("post.to", {"to": fb, "on": True}, self.browser("readonly"))[0], 403)
+
     def test_a_language_the_owner_understands(self):
         self.cut.heard = heard("ko")
         self.film("seoul.mp4", b"another film " * 90)

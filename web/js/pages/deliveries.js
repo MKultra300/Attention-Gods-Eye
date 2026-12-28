@@ -4,7 +4,7 @@ import { read } from "../net.js";
 import { head, wait } from "../parts.js";
 import { store } from "../store.js";
 
-const GROUPS = [["Needs attention", ["held", "unknown", "failed"]], ["On the way", ["planned", "dispatching", "uploaded", "processing", "scheduled"]], ["Out", ["private", "unlisted", "public"]], ["Ended", ["cancelled", "withdrawn"]]];
+const GROUPS = [["Your turn", ["ready"]], ["Needs attention", ["held", "unknown", "failed"]], ["On the way", ["planned", "dispatching", "uploaded", "processing", "scheduled"]], ["Out", ["told", "private", "unlisted", "public"]], ["Ended", ["cancelled", "withdrawn"]]];
 const row = (o, now) => h("li", { key: o.id }, h("div.grow", h("a", { href: `#/delivery/${o.id}` }, h("strong", { lang: o.lang }, o.title || o.id)), h("div.sub", `${lang(o.lang)} to ${o.to}${o.environment === "test" ? " (practice)" : ""}. ${o.kind === "publish" ? "" : `${{ withdraw: "Take down", correct: "Correct" }[o.kind] || o.kind}. `}${o.confirmed_at ? `Confirmed ${stamp(o.confirmed_at)}.` : o.publish_at && o.publish_at > now ? `Planned for ${stamp(o.publish_at)}, ${ago(o.publish_at, now)}.` : `Changed ${ago(o.updated_at, now)}.`}`), o.why && h("div.sub.warnline", icon("warn", 14), o.why)), badge(OP, o.state));
 
 export default {

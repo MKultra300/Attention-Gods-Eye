@@ -15,7 +15,7 @@ from attn import clips
 from attn.change.center import Center
 from attn.change.updates import ROOT, Updates
 from attn.data import sources
-from attn.deliver import accounts
+from attn.deliver import accounts, hand
 from attn.kernel.authority import ALL_PERMS, ROLES, STEP_UP
 from attn.kernel.clock import DAY, MINUTE, new_id
 from attn.kernel.db import ins
@@ -312,7 +312,7 @@ class FirstStart(CoreCase):
         me = self.web.get("/api/session")[1]
         self.assertEqual((me["setup"], me["signed_in"], me["workspaces"][0]["role"]), (False, True, "owner"))
         w = self.web.get(f"/api/w/{b['workspace']}/state")[1]
-        self.assertEqual([a["mode"] for a in w["accounts"]], ["review"])
+        self.assertEqual([(a["adapter"], a["mode"]) for a in w["accounts"]], [(k, "review") for k in ("export", "hand", "hand", "hand", "hand")], "the four networks are there from the first minute")
         self.assertEqual([x["limit"] for x in w["money"]["budgets"]], [0])
         self.assertTrue(self.web.get(f"/api/w/{b['workspace']}/recovery")[1]["backup"]["protected"])
         s, b, _ = Web(self.web.port).post("/api/setup", {**self.GOOD, "login": "intruder"})
@@ -557,7 +557,9 @@ class Buttons(Served):
         with mock.patch.object(studio, "worker", Cutter()):
             self.run_jobs("clip.find", "edition.render")
         pick["clip"] = "id=" + self.core.store.val("SELECT e.id FROM edition e JOIN story s ON s.id=e.story_id WHERE s.kind='clip' LIMIT 1")
+        e = self.core.store.one("SELECT id,digest FROM edition WHERE id=?", pick["clip"][3:])
         with self.core.store.tx() as c:
+            pick["op"] = pick["post"] = "id=" + hand.give(self.core, c, self.ws, e["id"], e["digest"], hand.places(c, self.ws)[0]["id"], [hand.places(c, self.ws)[0]["id"]], self.owner)["id"]
             look = lists.clip("nasa", "x1", "https://images.nasa.gov/details/x1", "A walk on the Moon") | {"reuse": "check", "note": "A brand can be seen."}
             pick["viral"] = "id=" + board.put(self.core, c, self.ws, sources.get(c, self.ws, "nasa"), look, self.clock.now())
         rel = Releases(self.home, ROOT, self.clock.now)

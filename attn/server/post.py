@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from urllib.parse import urlsplit
 
+from .. import clips
 from ..deliver import accounts, hand, ops
 from ..kernel import audit, events
 from ..kernel.db import J, row
@@ -50,6 +51,25 @@ def _(q):
     return tx(q, lambda c: {"op": hand.leave(q.core, c, q.ws, q.want("id"), q.actor)["id"], "said": "Left out."})
 
 
+@act("post.to", "Where I post", "edition.approve", view="post", ref=True, words="networks tiktok instagram youtube facebook on off")
+def _(q):
+    tx(q, lambda c: hand.choose(q.core, c, q.ws, q.want("to"), q.want("on", bool), q.actor, q.want("id", default="", most=60)))
+    return {}
+
+
+@act("post.skip", "Skip", "story.write", view="post", ref=True, words="next throw away enough not this one")
+def _(q):
+    i = q.want("id")
+    kind = q.core.store.val("SELECT s.kind FROM story s JOIN edition e ON e.story_id=s.id WHERE e.id=? AND e.workspace_id=?", i, q.ws)
+
+    def go(c):
+        if hand.enough(q.core, c, q.ws, i, q.actor) and kind == "clip":
+            clips.away(q.core, c, q.ws, i, q.actor)
+            return {"said": "Thrown away.", "undo": {"do": "clip.back", "args": {"id": i}}}
+        return {"said": "Good. It stays where it is, and the rest is left out."}
+    return tx(q, go)
+
+
 @act("post.reads", "I understand this language", "review.write", view="post", ref=True, words="language reader")
 def _(q):
     return tx(q, lambda c: hand.reads(q.core, c, q.ws, q.actor, q.want("lang", most=5)) or {"said": "Good to know. You can post clips in this language now."})
@@ -77,11 +97,11 @@ def page(q: Ask) -> dict:
 
 
 def video(q: Ask) -> File:
-    path, name = hand.film(q.core, q.ws, q.args["op"])
+    path, name = hand.film(q.core, q.ws, q.args["id"])
     return File(path, name, download=True)
 
 
 def register(d: Door) -> None:
     W = "/api/w/{ws}"
     d.add("GET", f"{W}/post", "view", page)
-    d.add("GET", f"{W}/post/{{op}}/video", "edition.approve", video)
+    d.add("GET", f"{W}/post/{{id}}/video", "edition.approve", video)

@@ -25,8 +25,11 @@ export default {
   view(ctx) {
     const d = ctx.data;
     if (!d) return [head("Destinations"), wait()];
-    return [head("Destinations", "A post needs three things: a connected channel, terms that allow it, and your signed permission with limits and an end date.", button("account.add", {}, { label: "Add a destination", ic: "plus", perm: "account.write" })),
-      d.accounts.map((a) => destination(a, d)),
-      h("section", { key: "nb" }, h("h2", "Not possible yet"), h("ul.list", Object.entries(d.not_built).map(([k, v]) => h("li", { key: k }, h("div.grow", h("strong", { tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook" }[k] || k), h("div.sub", v)), h("span.badge.t-hold", icon("lock", 16), "Use the download package")))))];
+    const hand = d.accounts.filter((a) => a.adapter === "hand");
+    return [head("Destinations", "Where your films go. On the first four you press the last button yourself, so they need no setting up. A connected channel is served by the app alone, within the limits you sign.", button("account.add", {}, { label: "Connect a channel", ic: "plus", perm: "account.write" })),
+      h("section", { key: "hand" }, h("div.row-top", h("h2.grow", "You post there yourself"), h("a.btn.small", { href: "#/post" }, icon("send", 16), "Open Post")), h("ul.list", hand.map((a) => { const stop = store.state.stop.scopes[`ch:${a.id}`];
+        return h("li", { key: a.id }, h("div.grow", h("strong", a.label), h("div.sub", `${a.sent_today ? `${a.sent_today} handed out today. ` : ""}${d.not_built[a.platform] || "You can also connect your channel, then the app posts there by itself."}`)), stop?.stopped && h("span.badge.t-hold", icon("pause", 16), "Paused"),
+          button("account.update", { id: a.id, version: a.version }, { label: "Rename", of: a.label, cls: "small", perm: "account.write" })); }))),
+      d.accounts.filter((a) => a.adapter !== "hand").map((a) => destination(a, d))];
   },
 };

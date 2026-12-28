@@ -5,7 +5,19 @@
 
 Home answers four things: what is rising, what ships next, what needs a decision, and how audience and costs are changing. Each answer has one button that leads to the work. If an answer says “unknown”, nothing was measured. It does not mean zero.
 
-## Your first video
+## Post a clip
+
+1. Open [Post](#/post). The next finished clip waits there. Watch it.
+2. Press **Post on TikTok**. TikTok opens in a new tab. The film is in your Downloads and the text is copied: drop the film in, paste the text, press the last button there.
+3. Come back and press **Yes, next: Instagram**. So it goes through all networks you chose. The next clip follows by itself.
+
+* **Skip** puts a clip away. **Undo** brings it back.
+* Switch networks on or off with the boxes above the button. The app remembers it.
+* You sign in at the networks yourself, in your own browser. The app never sees your passwords, and it cannot see whether a post is really up. It writes down what you say.
+* A [connected channel](#/destinations) needs no last press: the app posts there by itself, within the limits you signed.
+* Films you saved for posting lie in your Downloads. The app cannot delete them there.
+
+## Your first video from facts
 
 1. Open [Sources](#/sources). The free ones are already on: news lists, official space bulletins, a sky calendar. They are read every hour.
 2. A story appears on the [Board](#/board) when its facts are checked. You do not have to pick one.
@@ -27,7 +39,7 @@ Start with **Only you** as the audience. A private post proves that the way work
 
 * **Before it is out:** open the edition, choose **Edit the text** or **Change the voice**. A new revision is made. Other languages stay as they are.
 * **A fact was wrong:** open the story and correct the statement. Every edition that uses it is frozen at once, in all languages.
-* **It is already out:** a recall opens by itself. For each post choose to replace it or to take it down. The recall stays open until the platform confirms.
+* **It is already out:** a recall opens by itself. For each post choose to replace it or to take it down. The recall stays open until the platform confirms. A post you made by hand stands under **Take these down** on the page Post until you say that it is gone.
 
 ## Pause or stop
 

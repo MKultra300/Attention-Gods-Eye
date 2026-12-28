@@ -12,12 +12,12 @@ function row(key, question, x, go, when) {
 }
 
 function first() {
-  const st = store.state, ed = store.editions(), live = st.accounts.filter((a) => a.environment === "live" && a.adapter !== "export" && a.status === "connected");
+  const st = store.state, ed = store.editions(), live = st.accounts.filter((a) => a.environment === "live" && !["export", "hand"].includes(a.adapter) && a.status === "connected");
   const steps = [
     ["Watch one finished video", ed.some((e) => e.reviewed), h("a.btn", { href: next() ? `#/edition/${next().id}` : "#/board" }, "Open it")],
     ["Protect your work with a backup folder", !!st.backup, button("backup.protect", {}, { label: "Choose a folder", perm: "backup" })],
     ["Connect a channel", live.length > 0, h("a.btn", { href: "#/destinations" }, "Destinations")],
-    ["Allow the first post", st.ops.some((o) => ["private", "unlisted", "public"].includes(o.state)), h("a.btn", { href: "#/destinations" }, "Permissions")],
+    ["Allow the first post", st.ops.some((o) => ["told", "private", "unlisted", "public"].includes(o.state)), h("a.btn", { href: "#/destinations" }, "Permissions")],
   ];
   const open = steps.filter(([, done]) => !done).length;
   if (!open || localStorage.getItem(`attn:${store.ws}:started`)) return null;

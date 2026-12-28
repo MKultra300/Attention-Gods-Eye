@@ -10,7 +10,7 @@ import { enter, go, travel } from "./main.js";
 const P = (key, label, ic, group, words = "") => ({ key, label, icon: ic, group, words, load: () => import(`./pages/${key}.js`) });
 export const PAGES = Object.fromEntries([
   P("home", "Home", "home", "run", "start overview today"), P("viral", "Viral", "viral", "run", "trending top clips hour day week month tiktok instagram facebook youtube free footage reuse"), P("inbox", "Inbox", "inbox", "run", "decisions todo waiting"), P("board", "Board", "board", "run", "2d stories languages editions matrix"), P("globe", "Globe", "globe", "run", "3d map world god’s-eye view"),
-  P("clips", "Clips", "clips", "run", "video recording upload cut highlights reels shorts podcast"), P("rising", "Rising", "rising", "run", "trends topics discovery ranking"), P("deliveries", "Deliveries", "send", "run", "posts published queue receipts proof"), P("money", "Money", "money", "run", "budget cost revenue profit"),
+  P("clips", "Clips", "clips", "run", "video recording upload cut highlights reels shorts podcast"), P("post", "Post", "send", "run", "upload publish share tiktok instagram youtube facebook reels shorts"), P("rising", "Rising", "rising", "run", "trends topics discovery ranking"), P("deliveries", "Deliveries", "send", "run", "posts published queue receipts proof"), P("money", "Money", "money", "run", "budget cost revenue profit"),
   P("destinations", "Destinations", "destination", "setup", "channels accounts youtube connect authority grants"), P("sources", "Sources", "source", "setup", "data feeds noaa news"), P("rights", "Rights", "rights", "setup", "terms licences permissions policy"), P("assets", "Assets", "asset", "setup", "voices images music consent"),
   P("people", "People", "people", "setup", "roles members sessions devices"), P("workflows", "Workflows", "flow", "setup", "rules schedules routing approvals"), P("changes", "Changes", "change", "setup", "updates upgrades features patches"), P("checks", "Checks", "checks", "setup", "tests proof acceptance go hold"),
   P("health", "Health", "health", "setup", "incidents workers schedule jobs alerts"), P("recovery", "Recovery", "recovery", "setup", "backup restore"), P("history", "History", "history", "setup", "audit log who did what"), P("settings", "Settings", "settings", "setup", "languages theme passphrase"), P("help", "Help", "help", "setup", "guide manual how to"),
@@ -42,8 +42,8 @@ export function frame(ctx, body) {
 
   function group(g) {
     return h("ul", { key: g }, Object.values(PAGES).filter((p) => p.group === g).map((p) => {
-      const n = p.key === "inbox" ? s?.inbox.length : p.key === "health" ? s?.incidents.length : 0, on = p.key === ctx.name || ({ story: "board", edition: ctx.data?.script?.kind === "clip" ? "clips" : "board", delivery: "deliveries", recall: "deliveries" })[ctx.name] === p.key;
-      return h("li", { key: p.key }, h("a", { href: `#/${p.key}`, "aria-current": on ? "page" : null, onclick: () => { nav = false; } }, icon(p.icon, 19), h("span", p.label), n ? h("span.n", n, h("span.sr", p.key === "inbox" ? " waiting" : " open")) : null));
+      const n = p.key === "inbox" ? s?.inbox.length : p.key === "health" ? s?.incidents.length : p.key === "post" ? (s?.inbox || []).filter((x) => x.next_action?.view === "post").reduce((k, x) => k + (x.editions?.length || 1), 0) : 0, on = p.key === ctx.name || ({ story: "board", edition: ctx.data?.script?.kind === "clip" ? "clips" : "board", delivery: "deliveries", recall: "deliveries" })[ctx.name] === p.key;
+      return h("li", { key: p.key }, h("a", { href: `#/${p.key}`, "aria-current": on ? "page" : null, onclick: () => { nav = false; } }, icon(p.icon, 19), h("span", p.label), n ? h("span.n", n, h("span.sr", p.key === "health" ? " open" : " waiting")) : null));
     }));
   }
 }
@@ -88,7 +88,7 @@ function pausePick() {
   if (!s) return;
   const list = s.accounts.map((a) => {
     const x = s.stop.scopes[`ch:${a.id}`];
-    return h("li.row", h("div.grow", h("strong", a.label), h("div.sub", x?.stopped ? `Paused ${stamp(x.at)}` : a.adapter === "export" ? "Saves files on this computer" : `${a.environment === "test" ? "Practice channel" : "Real channel"}, ${a.status === "connected" ? "sending is possible" : "not connected"}`)),
+    return h("li.row", h("div.grow", h("strong", a.label), h("div.sub", x?.stopped ? `Paused ${stamp(x.at)}` : a.adapter === "export" ? "Saves files on this computer" : a.adapter === "hand" ? "You post there yourself" : `${a.environment === "test" ? "Practice channel" : "Real channel"}, ${a.status === "connected" ? "sending is possible" : "not connected"}`)),
       x?.stopped ? button("resume", { scope: `ch:${a.id}`, epoch: x.epoch }, { label: "Resume", perm: "resume", ic: "play", done: () => d.close() }) : h("button", { type: "button", onclick: () => { d.close(); stop(a); } }, icon("pause", 18), "Pause"));
   });
   const d = dialog("Pause a channel", h("div", h("p", "Nothing new goes to a paused channel. Everything else goes on."), h("ul.list", list)));

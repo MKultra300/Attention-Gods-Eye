@@ -21,6 +21,7 @@ export const EDITION = {
 export const OP = {
   planned: ["Queued", "clock", "making"], held: ["On hold", "hold", "hold"], dispatching: ["Being sent", "send", "making"], unknown: ["Outcome unknown", "unknown", "failed"], uploaded: ["Uploaded", "send", "making"], processing: ["Processing at the platform", "make", "making"],
   scheduled: ["Scheduled at the platform", "clock", "approved"], private: ["Out, private", "lock", "out"], unlisted: ["Out, by link only", "link", "out"], public: ["Out, public", "globe", "out"], failed: ["Failed", "warn", "failed"], cancelled: ["Cancelled", "cross", "off"], withdrawn: ["Taken down", "gone", "off"],
+  ready: ["Ready for you to post", "send", "review"], told: ["Posted by you", "check", "out"],
 };
 export const STORY = { draft: ["Being checked", "clock", "making"], verified: ["Verified", "check", "approved"], held: ["On hold", "hold", "hold"], expired: ["Out of date", "clock", "off"], withdrawn: ["Dropped", "gone", "off"] };
 export const SOURCE = { live: ["Live", "check", "out"], stale: ["Out of date", "clock", "hold"], offline: ["Not answering", "warn", "failed"], blocked: ["Not allowed yet", "lock", "hold"], off: ["Switched off", "minus", "off"], new: ["Not read yet", "clock", "making"], revoked: ["Not used any more", "gone", "off"] };

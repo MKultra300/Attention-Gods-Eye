@@ -44,7 +44,7 @@ function card(c, ctx) {
   const busy = MAKING.includes(c.state), stuck = ["held", "failed"].includes(c.state), a = { id: c.edition, version: c.version }, why = c.why[0];
   return h("li.clipcard", { key: c.story, "data-role": "clip" }, h("div.screen", { key: "screen" }, screen(c, ctx)),
     h("div.about", { key: "about" }, h("h3", { lang: c.lang }, c.title), why && h("p.sub", `${why[0].toUpperCase()}${why.slice(1)}.`), stands(c)),
-    h("div.actions", { key: "do" }, c.film && !c.ops.length && !stuck && h("a.btn.primary.small", { href: `#/edition/${c.edition}` }, icon("send", 16), "Post"),
+    h("div.actions", { key: "do" }, c.film && !c.ops.length && !stuck && h("a.btn.primary.small", { href: `#/post/${c.edition}` }, icon("send", 16), "Post"),
       stuck && button("edition.redo", a, { label: "Make it again", cls: "small", perm: "edition.write" }),
       !busy && button("clip.edit", a, { label: "Change", cls: "small", perm: "edition.write", title: "Change this clip" }),
       !c.ops.length && button("clip.drop", { id: c.edition }, { label: "Throw away", cls: "small", perm: "story.write" })));

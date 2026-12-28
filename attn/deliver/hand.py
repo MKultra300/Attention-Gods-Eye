@@ -64,7 +64,7 @@ def _fit(text: str) -> str:
 def words(e) -> dict[str, str]:
     """The text to paste, for each network."""
     m = json.loads(e["meta"])
-    return {k: m["description"] if k == "youtube" else _fit(f"{m['title']}\n\n{m['description']}") for k in NETWORKS}
+    return {k: m["description"] or m["title"] if k == "youtube" else _fit("\n\n".join(x for x in (m["title"], m["description"]) if x)) for k in NETWORKS}
 
 
 # the places ---------------------------------------------------------------------------------------------------------------------
@@ -83,11 +83,15 @@ def off(core, ws: str) -> list[str]:
     return (core.store.setting(ws, "post_to", {})[0] or {}).get("off", [])
 
 
-def _remember(core, c, ws: str, on: list[str], actor: str) -> None:
-    now_, version = core.store.setting(ws, "post_to", {})
-    v = {"off": sorted(a["id"] for a in places(c, ws) if a["id"] not in on)}
-    if v != (now_ or {"off": []}):
-        core.store.put_setting(c, ws, "post_to", v, version, actor)
+def choose(core, c, ws: str, to: str, on: bool, actor: str, eid: str = "") -> None:
+    """One network on or off, for everything that comes, and for the clip that is being posted."""
+    accounts.get(c, ws, to)
+    v, version = core.store.setting(ws, "post_to", {})
+    no = set((v or {}).get("off", []))
+    if (to in no) == on:
+        core.store.put_setting(c, ws, "post_to", {"off": sorted(no - {to} if on else no | {to})}, version, actor)
+    if eid and not on and (o := _open(c, eid, to)) and o["state"] in ("planned", "held", "ready") and not o["dispatched_at"]:
+        leave(core, c, ws, o["id"], actor)
 
 
 def _open(c, eid: str, aid: str) -> dict | None:
@@ -130,18 +134,22 @@ def give(core, c, ws: str, eid: str, digest: str, to: str, every: list[str], act
         desk.review(core, c, ws, eid, digest, actor, "pass", {}, "Said yes to the finished clip." + (f" {watched} % of it was played before." if watched is not None else ""))
     first = None
     for aid in sorted(every, key=lambda x: x != to):
-        a, o = here[aid], _open(c, eid, aid)
-        if o and (a["adapter"] != "hand" or o["state"] not in ("planned", "held", "ready")):
-            continue
-        o = desk.approve(core, c, ws, eid, digest, aid, "public" if a["adapter"] == "hand" else a["visibility_max"], actor, publish_at=o["publish_at"] if o else None)
-        if a["adapter"] == "hand":
-            o = turn(core, c, o)
+        a, o, own = here[aid], _open(c, eid, aid), here[aid]["adapter"] == "hand"
+        if o and o["state"] not in ("planned", "held", "ready"):
             if aid == to:
-                if o["state"] != "ready":
-                    raise _refused(gate.check(core, c, ws=ws, e=row(c, "edition", ws, eid), account=a, visibility=o["visibility"], op=o))
-                o = ops.move(core, c, o["id"], "ready", {"by": actor, "handed": True}, dispatched_at=o["dispatched_at"] or core.clock.now(), attempts=o["attempts"] + 1)
-        first = o if aid == to else first
-    _remember(core, c, ws, every, actor)
+                raise Conflict(f"The app is sending it to {a['label']} already.", "already")
+            continue
+        if o and not own and aid != to:
+            continue  # on its way, or on hold for a reason that a press for another network does not change
+        o = desk.approve(core, c, ws, eid, digest, aid, "public" if own else a["visibility_max"], actor, publish_at=o["publish_at"] if o else None)
+        o = turn(core, c, o) if own else o
+        if aid != to:
+            continue
+        if not own or o["state"] != "ready":
+            g = gate.check(core, c, ws=ws, e=row(c, "edition", ws, eid), account=a, visibility=o["visibility"], publish_at=o["publish_at"], op=o)
+            if g["hold"] or own:
+                raise _refused(g)
+        first = ops.move(core, c, o["id"], "ready", {"by": actor, "handed": True}, dispatched_at=o["dispatched_at"] or core.clock.now(), attempts=o["attempts"] + 1) if own else o
     return first
 
 
@@ -199,6 +207,16 @@ def leave(core, c, ws: str, op: str, actor: str) -> dict:
     return o
 
 
+def enough(core, c, ws: str, eid: str, actor: str) -> bool:
+    """No further network for this film. True when nothing of it is out, so that it may be put away as a whole."""
+    rows = [ops.get(c, r[0]) for r in c.execute("SELECT o.id FROM op o JOIN account a ON a.id=o.account_id WHERE o.workspace_id=? AND o.edition_id=? AND o.kind='publish' AND (a.adapter='hand' AND o.state IN('planned','held','ready') OR a.adapter NOT IN('hand','export') AND o.state='held' AND o.provider_ref IS NULL)", (ws, eid))]
+    if asked := [o for o in rows if o["state"] == "ready" and o["dispatched_at"]]:
+        raise Conflict(f"Say first whether it is up on {accounts.get(c, ws, asked[0]['account_id'])['label']}.", "asked", op=asked[0]["id"])
+    for o in rows:
+        leave(core, c, ws, o["id"], actor)
+    return c.execute("SELECT 1 FROM op WHERE edition_id=? AND kind='publish' AND state NOT IN('failed','cancelled')", (eid,)).fetchone() is None
+
+
 def reads(core, c, ws: str, actor: str, lang: str) -> None:
     """The owner says about themselves: I understand this language. For everybody else the owner decides."""
     from ..produce.studio import NAMES
@@ -217,8 +235,8 @@ def reads(core, c, ws: str, actor: str, lang: str) -> None:
 # the page Post ------------------------------------------------------------------------------------------------------------------------
 STACK = ("SELECT e.*,s.angle,s.kind,s.title stitle,s.created_at made FROM edition e JOIN story s ON s.id=e.story_id WHERE e.workspace_id=? AND s.state='verified' AND e.files LIKE '%\"video\"%' "
          "AND e.revision=(SELECT max(revision) FROM edition WHERE story_id=e.story_id AND lang=e.lang) AND (s.kind='clip' AND e.state='review' OR e.state='approved' AND ({}))")
-# approved: a delivery by hand is still open; or a clip that is on its way nowhere, because every network was left out
-STILL = ("EXISTS(SELECT 1 FROM op o JOIN account a ON a.id=o.account_id WHERE o.edition_id=e.id AND o.kind='publish' AND a.adapter='hand' AND o.state IN('planned','held','ready')) "
+# approved: a delivery by hand is still open, or a clip is on hold for a connected channel; or it is on its way nowhere, because every network was left out
+STILL = ("EXISTS(SELECT 1 FROM op o JOIN account a ON a.id=o.account_id WHERE o.edition_id=e.id AND o.kind='publish' AND (a.adapter='hand' AND o.state IN('planned','held','ready') OR s.kind='clip' AND a.adapter NOT IN('hand','export') AND o.state='held' AND o.provider_ref IS NULL)) "
          "OR s.kind='clip' AND NOT EXISTS(SELECT 1 FROM op o WHERE o.edition_id=e.id AND o.kind='publish' AND o.state NOT IN('failed','cancelled'))")
 
 
@@ -244,7 +262,7 @@ def listing(core, c, ws: str, who: str = "") -> dict:
     here = places(c, ws)
     last = {r[0]: r[1] for r in c.execute("SELECT account_id,max(dispatched_at) FROM op WHERE workspace_id=? AND kind='publish' AND state IN('told','private','unlisted','public') GROUP BY account_id", (ws,))}
     nets = [{"account": a["id"], "platform": a["platform"], "name": a["label"], "how": "hand" if a["adapter"] == "hand" else "auto", "practice": a["environment"] == "test", "on": a["id"] not in no, "langs": a["langs"], "visibility": a["visibility_max"], "last_at": last.get(a["id"]),
-             "address": NETWORKS[a["platform"]]["address"] if a["adapter"] == "hand" else "", "steps": NETWORKS[a["platform"]]["steps"] if a["adapter"] == "hand" else []} for a in here]
+             "address": NETWORKS[a["platform"]]["address"] if a["adapter"] == "hand" and a["environment"] == "live" else "", "steps": NETWORKS[a["platform"]]["steps"] if a["adapter"] == "hand" else []} for a in here]
     m = c.execute("SELECT langs,role FROM membership WHERE workspace_id=? AND principal_id=?", (ws, who)).fetchone() if who else None
     read = json.loads(m["langs"]) if m else []
     rows, first = stack(c, ws), next((a for a in here if a["adapter"] == "hand"), None)
@@ -255,9 +273,10 @@ def listing(core, c, ws: str, who: str = "") -> dict:
         g = gate.check(core, c, ws=ws, e=e, account=first, visibility="public", phase="preview", files=False) if first and i < 12 else {"hold": []}
         mine = {r["platform"] if r["adapter"] == "hand" else r["account_id"]: {"op": r["id"], "account": r["account_id"], "state": r["state"], "why": r["hold_reason"] or "", "handed": bool(r["dispatched_at"]), "at": json.loads(r["observed"]).get("told_at")} for r in
                 c.execute("SELECT o.*,a.platform,a.adapter FROM op o JOIN account a ON a.id=o.account_id WHERE o.edition_id=? AND o.kind='publish' AND o.state NOT IN('failed','cancelled') ORDER BY o.rowid", (e["id"],))}
+        left = {r["platform"]: r["state"] for r in c.execute("SELECT o.state,a.platform FROM op o JOIN account a ON a.id=o.account_id WHERE o.edition_id=? AND o.kind='publish' AND a.adapter='hand' ORDER BY o.created_at,o.rowid", (e["id"],))}
         before = {r["account_id"]: r["dispatched_at"] for r in c.execute(f"SELECT o.account_id,max(o.dispatched_at) dispatched_at FROM op o JOIN edition x ON x.id=o.edition_id WHERE x.story_id=? AND x.lang=? AND x.id<>? AND o.kind='publish' AND o.state IN{ops.OUT} GROUP BY o.account_id", (e["story_id"], e["lang"], e["id"]))}
         clips.append({"id": e["id"], "digest": e["digest"], "version": e["version"], "state": e["state"], "kind": e["kind"], "title": meta["title"], "film": films.get(a.get("film"), ""), "film_id": a.get("film"), "lang": e["lang"], "duration_ms": e["duration_ms"], "made_at": e["updated_at"],
-                      "why": a.get("why", []), "name": filename(meta["title"]), "text": words(e), "label": LABEL if meta.get("disclosures", {}).get("ai_voice") else "", "reads": gate.wordless(e) or e["lang"] in read, "ops": mine, "older": before,
+                      "why": a.get("why", []), "name": filename(meta["title"]), "text": words(e), "label": LABEL if meta.get("disclosures", {}).get("ai_voice") else "", "reads": gate.wordless(e) or e["lang"] in read, "ops": mine, "older": before, "left": [k for k, v in left.items() if v == "cancelled" and k not in mine],
                       "hold": [h for h in g["hold"] if h["code"] not in ("language.review", "edition.state")]})
     line = "SELECT o.*,e.meta,e.lang,a.platform,a.label,a.adapter FROM op o JOIN edition e ON e.id=o.edition_id JOIN account a ON a.id=o.account_id WHERE o.workspace_id=? AND "
     shown = {e["id"] for e in rows}

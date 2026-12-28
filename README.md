@@ -22,7 +22,7 @@ State of 28 December 2026. "Tested" means automated tests on Linux; it does not 
 | Clips from a film or your own recording | Works |
 | Short films from facts, five languages | Works; needs people who read each language to pass them |
 | Posting to YouTube by the app | Built and tested against a stand-in for YouTube on this computer. No live post has been made |
-| Posting to TikTok, Instagram and Facebook in two presses | Being built |
+| Posting on TikTok, Instagram, YouTube and Facebook with your own last press | Works: one yes for the film, one press for each network. Tested in a browser with stand-ins for the networks' pages; not yet with a real account |
 | Stop, budgets, roles, recovery, updates, added features | Built and tested |
 | One double-click to install | Being built |
 

@@ -167,9 +167,12 @@ function depend(form, fields) {
   apply();
 }
 
+/** Why nothing can be pressed at this moment, or nothing when it can. */
+export const barred = (perm) => (perm && !store.can(perm) ? `Your role is ${ROLE[store.me?.role] || "limited"}. Ask the owner.` : store.history ? "You are looking at the past. Go back to now first." : store.line === "offline" ? "The app does not answer right now." : "");
+
 /** A button for an action. When it cannot be used it stays visible and says why. */
 export function button(name, args, { label, of = "", cls = "", ic, why = "", perm, title, done, fields } = {}) {
-  const no = why || (perm && !store.can(perm) ? `Your role is ${ROLE[store.me?.role] || "limited"}. Ask the owner.` : "") || (store.history ? "You are looking at the past. Go back to now first." : store.line === "offline" ? "The app does not answer right now." : "");
+  const no = why || barred(perm);
   return h("button", { type: "button", class: cls, "aria-disabled": no ? "true" : null, title: no || null, onclick: () => (no ? toast(no, { tone: "bad" }) : act(name, args, { title, done, fields })) }, ic && icon(ic, 18), label, of && h("span.sr", ` “${of}”`));
 }
 export const ROLE = { owner: "Owner", operator: "Operator", reviewer: "Reviewer", readonly: "Read-only", service: "Service" };

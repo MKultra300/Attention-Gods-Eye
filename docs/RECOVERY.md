@@ -26,7 +26,8 @@ The post is marked **Outcome unknown**. The app looks at the platform before it 
 2. Choose **Bring back a backup**, the backup folder and its passphrase.
 3. Everything can be read again. Nothing is sent. Permissions are suspended and publishing is stopped.
 4. Open [Recovery](#/recovery) and do the steps shown there: ask the platforms what is really there, settle posts nobody knows, finish.
-5. Give the permissions again and resume.
+5. Look at your own profiles for posts from the last minutes before the loss. The app cannot know about a post you made by hand after the last copy. Where one is up, say so on the page [Post](#/post) before you post the same film again.
+6. Give the permissions again and resume.
 
 The old computer notices that it was replaced and stays read-only.
 

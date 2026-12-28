@@ -388,6 +388,136 @@ module.exports = {
     return { asked, still, cards: list, film, playing, changed, away, back, third };
   },
 
+  // the last step of the loop: watch, say yes once, and one press for each network. The pages of the networks are stand-ins.
+  async post({ d, open, must, shot }) {
+    const p = await open({ at: 'post', permissions: ['clipboard-read', 'clipboard-write'] }), main = p.locator('#main'), box = main.locator('[data-role=posting]'), films = [], steps = [];
+    await p.context().route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: '<h1>Upload</h1>' }));
+    p.on('download', (x) => films.push(x.suggestedFilename()));
+    await box.waitFor();
+    const first = await box.locator('h2').innerText(), chips = await box.locator('fieldset label').allInnerTexts();
+    await box.getByRole('button', { name: /^Watch/ }).click();
+    await box.locator('video').waitFor();
+    await p.waitForTimeout(300);
+    await shot(p, 'post');
+    for (const name of ['Post on TikTok', 'Yes, next: Instagram', 'Yes, next: YouTube', 'Yes, next: Facebook']) {
+      const popup = p.waitForEvent('popup');
+      await box.getByRole('link', { name }).click();
+      const t = await popup;
+      await t.waitForLoadState();
+      const at = t.url();
+      await t.close();
+      await p.bringToFront();
+      await box.locator('h3', { hasText: `Is it up on ${name.split(' ').pop()}?` }).waitFor();
+      steps.push({ at, text: await p.evaluate(() => navigator.clipboard.readText()), says: await box.locator('[role=status]').innerText() });
+      if (steps.length === 1) await shot(p, 'post-asks');
+    }
+    await box.getByRole('button', { name: 'Yes, done' }).click();
+    const said = await p.locator('.toast').last().innerText();
+    await p.waitForFunction((x) => { const t = document.querySelector('[data-role=posting] h2'); return t && t.textContent !== x; }, first);
+    const next = await box.locator('h2').innerText(), out = await main.locator('[data-role=posted]').allInnerTexts();
+    await shot(p, 'post-next');
+    // the second film is not wanted, and comes back with one press
+    await box.getByRole('button', { name: 'Skip' }).click();
+    await main.getByText('Nothing waits for you').waitFor();
+    await shot(p, 'post-empty');
+    await p.locator('.toast', { hasText: 'Thrown away' }).getByRole('button', { name: 'Undo' }).click();
+    await box.waitFor();
+    return { first, chips, steps, films, said, next, out };
+  },
+
+  // a person who posts on two networks only says so once; one clip may leave out a network without changing that
+  async post_chips({ d, open, must, shot }) {
+    const p = await open({ at: 'post', permissions: ['clipboard-read', 'clipboard-write'] }), box = p.locator('#main [data-role=posting]'), chip = (n) => box.getByRole('checkbox', { name: n });
+    await p.context().route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: 'x' }));
+    await chip('YouTube').uncheck();
+    await chip('Facebook').uncheck();
+    await box.getByRole('link', { name: 'Post on TikTok' }).click();
+    await box.getByRole('button', { name: 'Leave out TikTok' }).click();
+    await box.getByRole('link', { name: 'Post on Instagram' }).waitFor();
+    const left = await chip('TikTok').isChecked();
+    await box.getByRole('link', { name: 'Post on Instagram' }).click();
+    await box.getByRole('button', { name: 'Yes, done' }).click();
+    await p.locator('.toast', { hasText: 'It is up on Instagram.' }).waitFor();
+    await p.reload();
+    await box.getByRole('link', { name: 'Post on TikTok' }).waitFor();
+    return { left, after: await box.getByRole('checkbox').evaluateAll((l) => l.map((x) => x.checked)) };
+  },
+
+  // a connected channel needs no tab and no last button: one press, or the reason why not
+  async post_auto({ open, shot }) {
+    const p = await open({ at: 'post' }), box = p.locator('#main [data-role=posting]');
+    for (const n of ['TikTok', 'Instagram', 'Facebook']) await box.getByRole('checkbox', { name: n }).uncheck();
+    const b = box.getByRole('button', { name: 'Post on My channel' }), tabs = p.context().pages().length;
+    await b.click();
+    await p.waitForFunction(() => document.querySelector('.posting [role=alert] .reasons, .toast'));
+    await shot(p, 'post-auto');
+    const said = await p.locator('.toast').count() ? await p.locator('.toast').last().innerText() : '', refused = await box.locator('[role=alert]').innerText();
+    return { said, refused, opened: p.context().pages().length - tabs };
+  },
+
+  // the people in the clip speak a language: somebody has to understand it before the first yes
+  async post_reader({ open, shot }) {
+    const p = await open({ at: 'post' }), box = p.locator('#main [data-role=posting]');
+    await box.getByText('Do you understand Korean?').waitFor();
+    const early = await box.getByRole('link', { name: /^Post on/ }).count();
+    await shot(p, 'post-reader');
+    await box.getByRole('button', { name: 'Yes, I do' }).click();
+    await box.getByRole('link', { name: 'Post on TikTok' }).waitFor();
+    return { early };
+  },
+
+  // a stop: the button says why it does nothing, and what to press against it
+  async post_stopped({ d, open, shot }) {
+    const p = await open({ at: 'post' }), box = p.locator('#main [data-role=posting]');
+    await box.getByRole('link', { name: 'Post on TikTok' }).waitFor();
+    await p.locator('.halt button.stop').click();
+    await box.getByRole('button', { name: 'Post on TikTok' }).waitFor();
+    const off = await box.getByRole('button', { name: 'Post on TikTok' }).getAttribute('aria-disabled'), why = await box.locator('.reasons').innerText();
+    await shot(p, 'post-stopped');
+    await box.getByRole('button', { name: /^Resume/ }).click();
+    await p.locator('dialog[open] input[type=password]').fill(d.phrase);
+    await p.locator('dialog[open] button[type=submit]').click();
+    await box.getByRole('link', { name: 'Post on TikTok' }).waitFor();
+    return { off, why };
+  },
+
+  // what is left from earlier: a question without an answer, a post that has to come down, and the address of a post
+  async post_lists({ open, must, shot }) {
+    const p = await open({ at: 'post' }), main = p.locator('#main'), asked = main.locator('[data-role=asked]'), down = main.locator('[data-role=down]'), out = main.locator('[data-role=posted]');
+    await asked.first().waitFor();
+    await shot(p, 'post-lists');
+    const first = { asked: await asked.allInnerTexts(), down: await down.allInnerTexts() };
+    await asked.first().getByRole('button', { name: /^Yes, it is up/ }).click();
+    await asked.first().waitFor({ state: 'detached' });
+    await down.first().getByRole('button', { name: /^It is gone/ }).click();
+    await down.first().waitFor({ state: 'detached' });
+    const own = out.filter({ hasText: 'TikTok,' });
+    await own.getByRole('button', { name: /^Add the link/ }).click();
+    await p.locator('dialog[open] input[name=link]').fill('https://www.youtube.com/watch?v=1');
+    await p.locator('dialog[open] button[type=submit]').click();
+    const wrong = await p.locator('dialog[open] [role=alert]', { hasText: /\S/ }).innerText();
+    await p.locator('dialog[open] input[name=link]').fill('https://www.tiktok.com/@me/video/7301');
+    await p.locator('dialog[open] button[type=submit]').click();
+    await own.getByRole('link', { name: /^Open/ }).waitFor();
+    return { first, wrong, link: await own.getByRole('link', { name: /^Open/ }).getAttribute('href') };
+  },
+
+  // the page as axe and the rules of the house see it, before and after the first press
+  async post_seen({ d, open, shot }) {
+    const p = await open({ ...d.look, at: 'post' }), box = p.locator('#main [data-role=posting]');
+    await p.context().route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: 'x' }));
+    await box.waitFor();
+    await p.waitForFunction(() => [...document.querySelectorAll('#main img')].every((x) => x.complete));
+    await p.evaluate(AXE);
+    const found = await judge(p);
+    await shot(p, `post-${d.look.name}`);
+    await box.getByRole('link', { name: /^Post on/ }).click();
+    await box.locator('h3', { hasText: 'Is it up on' }).waitFor();
+    found.push(...await judge(p));
+    await shot(p, `post-asks-${d.look.name}`);
+    return { found };
+  },
+
   // what goes viral and what is free: one press makes clips, a look first where it is needed, hidden and back, and a choice that survives a reload
   async viral({ d, open, go, must, shot }) {
     const p = await open({ at: 'viral' }), main = p.locator('#main'), box = p.locator('dialog[open]'), free = main.locator('[data-role=free]'), lead = main.locator('[data-role=viral]'), on = main.locator('.tabs [aria-pressed=true]');
