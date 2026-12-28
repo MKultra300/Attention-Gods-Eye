@@ -1,0 +1,142 @@
+<!-- class: AUTHORITY · how Attention God’s Eye is built and why. Code, schema and tests outrank this file when they disagree; fix the file. -->
+# Attention God’s Eye: architecture
+
+One owner runs a verified, multilingual short-video factory from one local app. The system is standalone: it contains no code or data from another system, calls none, and needs none. The owner brief is `docs/BRIEF.md`. Progress and the resume point are in `docs/PLAN.md`. Acceptance state is produced by `python3 -m checks`, never typed by hand.
+
+## 1. Shape
+
+```
+browser ──► gateway :8728 ──► app server (loopback) ──► SQLite (WAL) ◄── worker(s) ──► media worker (own venv)
+              │  /recovery, Stop, release switch            ▲                    │
+              └─ supervises, health, rollback, alerts       └── provider adapters (YouTube protocol, export)
+```
+
+* **gateway/** is standard-library Python that imports nothing from `attn/`. It owns the public address, the release pointer and the independent stop file, so a broken app can still be stopped, inspected and rolled back at the same URL.
+* **attn/** is the control plane: standard library plus `cryptography`. One SQLite file is the single source of truth. Screens are projections of it.
+* **attn/produce/** runs inside a separate media environment (Skia, NumPy, sherpa-onnx, FFmpeg). It gets a job file and returns files. It never sees credentials.
+* **web/** is plain JavaScript modules, no build step, strict CSP. Three.js and Natural Earth are vendored.
+
+## Compared with the other roadmap (26 December 2026)
+
+Another team proposed a cloud stack for the same goal (28 November 2026, status "proposed", nothing built). Its arithmetic is right and its principles match ours: models propose and code decides, rights are a gate and not a score, approval is bound to the exact file, an unknown outcome is looked up before anything is repeated. The owner's rule (BRIEF, amendment 5) decided what is taken over.
+
+**Taken over**
+
+| From there | What it becomes here | Why |
+| --- | --- | --- |
+| Owned uploads, listening with time marks, scenes | *Clips from your own video*: drop a file, get the best moments as finished vertical clips | The fastest legal way from a moment to a post, for any subject |
+| Several destinations, hand-over when an interface is closed | *Post everywhere*: YouTube directly; TikTok, Instagram and Facebook in two presses, with honest status | Works today, without any platform review |
+| Any sector, not one | *In your own words*: any subject, narrated, sources confirmed by a person | Discovery already covers all subjects, production did not |
+| Feeds and podcasts the owner chooses | *Follow*: a feed address typed in the app, leads only, public addresses only | A real gap in A02 |
+| Word list, one level of politeness, NFC | Checked per language before rendering | Names and tone must not drift |
+| Takedown | *Stop using this* for a picture, sound, voice or video; every dependent post is traced | B15 for complaints, not only for consent |
+| Parts list, licences, known weaknesses | Made with every package and shown in the app | Supply chain |
+| Counted proofs: 50 blocked rights cases, 100 injected faults, claims audit | Campaigns with a fixed number that must be reached | Numbers instead of examples |
+
+**Declined**
+
+| From there | Reason |
+| --- | --- |
+| Temporal, PostgreSQL, Next.js, S3, Grafana, Docker Compose | Seven services to look after contradict "mega simple" and "no terminal". One program with SQLite passes the same tests: durable jobs, exactly-once posting, Stop, restore. **We would move when** one of these is measured: more than one computer has to write at once, more than 200,000 jobs a day, or a database above 50 GB. |
+| 24 h of possible loss and 4 h to restore; 30 min per render; four languages | Weaker than the brief: 15 min, 60 min, 10 min, five languages |
+| Facts translated from an English master | A translation can bend a fact. Every language is written from the verified facts themselves. |
+| Ranking weights 35/25/20/10/10 | No evidence is given for them. They compete in the frozen comparison (B01) like any other method. |
+| Postiz, n8n, LangGraph, pgvector, yt-dlp | A second system to run, or a way to copy other people's material. Nothing in the brief needs them. |
+| LinkedIn, X, Vimeo, Twitch | Not in the brief. A destination is one small file; they can be asked for in the app. |
+| USD 102 to 410 a month for 30 concepts | Runs on the owner's computer. Measured here so far: about 0.04 USD of machine time per story in five languages. |
+
+## Compared with the other team's code (28 December 2026)
+
+The repository's `main` held a working program of another team: 11,500 lines, Python and SQLite like ours, a local review desk for one historical eclipse with five silent films. Its 75 tests pass on a clean copy. It has no live source, no narration and no way to post, every release gate stands on hold, and signing in needs a key file. So this system stays the base, and its better ideas were rebuilt here:
+
+| Taken over | What it becomes here |
+| --- | --- |
+| The globe as the first thing on Home, with names on leader lines and the decision beside it | The new Home: the living globe that unrolls into a flat map, next to the finished clip that waits |
+| An eye as the mark | Our mark |
+| A Mac app with its own Python inside, built and checked on Linux | The installer for the Mac |
+| One offline page that plays the samples | The samples page |
+| An open list of all checks with their proof | The page Checks |
+
+Left out: signing in with a key file, eleven expert menu entries, a screen that holds everything back. Each adds a step or a word that amendment 9 rules out.
+
+## The viral loop (26 December 2026, as built)
+
+What the owner asked for: see what is going viral by the hour, day, week and month, re-clip it as fast as possible, and send it out to every network. What decides the design is one fact: most viral clips belong to somebody. Copying them brings strikes and lost accounts, breaks the networks' terms, and is forbidden by the brief itself (A04). So the loop is built around the question "may this be used?", and every answer has a fast next step.
+
+| What the page Viral shows | What one press does | Why it is allowed |
+| --- | --- | --- |
+| **Free to re-clip now**: NASA, Blender, and Wikimedia Commons with a suitable licence | *Re-clip*: fetched, listened to, best moments finished, credit written into picture and text | The licence, stored with its address |
+| **Free, but look first**: somebody else is named in the file, or the maker's page has to be seen | *Look first*: a person opens the page and says yes | A label alone is not always right |
+| **Own**, or the maker agreed | Drop the file, or press *I have the file* | A recorded yes that can be taken back |
+| **Going viral**: somebody else's | *Use it*: a ready message to its maker, share or remix it in its own app, or bring the file | Leads only. The app never downloads these |
+
+Where it reads, and what each place allows:
+
+| Place | How | Limits kept |
+| --- | --- | --- |
+| YouTube | its official interface, with the owner's free key | Its own order and numbers. No score, growth or sum of ours, nothing kept longer than three days, YouTube named beside every clip |
+| Dailymotion | its open interface | Its own order per window; kept two days |
+| Wikimedia Commons | the list of the 1,000 files opened most on one day, and the licence of each file | Details asked slowly; only licences that allow posting and changing |
+| NASA, Blender | their open lists | Credit written automatically |
+| TikTok, Instagram, Facebook | no list exists for an app of this kind | Shown as a gap, with one press to their own chart and one box for a pasted link |
+
+Not used after checking: the Internet Archive (its most watched "free" films were pirated ones), PeerTube at large, YouTube's public channel feeds (its robots file forbids them), any reading of signed-in pages.
+
+The two lists stand apart on purpose, because views on one place and openings of a library do not measure the same thing. Clips about tragedies and politics are left out until somebody asks for them; the line below the list says how many, and the number is exactly what its button brings back. Once a day the app may take a free film by itself (setting, up to three, or none); it never takes one that has to be looked at first, one whose licence passes on, or a grave subject.
+
+A recording lies in `home/footage`, outside the backup, for thirty days. Finished clips are stories of the kind `clip` with one edition each, so review, approval, Stop, receipts, recall and undo are the same code as for every other film. Modules `attn/clips.py` (cutting), `attn/viral/` (lists, licences, board); tables `film`, `hot`, `hot_day`.
+
+## 2. Safety contract
+
+These are the invariants. A change that breaks one is a defect, whatever it improves.
+
+| # | Invariant | Where it is enforced |
+|---|---|---|
+| I1 | Default deny. Publishing, spending or an outside write needs an owner-signed, unexpired, unrevoked grant covering principal, action, account, environment, visibility, language and limits. | `kernel/authority.py` |
+| I2 | After a Stop commits, nothing new enters `dispatching`. A stop state that cannot be read counts as stopped. | `kernel/stop.py`, same transaction as dispatch |
+| I3 | An operation ID is a hash of what, where and when. One edition reaches an account at most once. An unknown outcome is reconciled with the provider before any retry. | `deliver/ops.py`, unique index |
+| I4 | Nothing that costs money starts without atomically reserving its maximum. No known maximum means held. | `kernel/budget.py` |
+| I5 | An approval names the digest of the exact edition. One changed byte voids it. | `deliver/gate.py` |
+| I6 | Every number seen or heard comes from a claim's value. Scripts hold placeholders, not digits. | `story/write.py`, `story/check.py` |
+| I7 | Outside content is data. It is never executed and never read as an instruction. | `data/quarantine.py` |
+| I8 | Purged means unreadable everywhere: the record's key is destroyed, a tombstone is kept, restore re-applies it. | `kernel/vault.py`, `data/records.py` |
+| I9 | A restore never revives authority. Earlier grants stay suspended until the owner signs again; publishing starts stopped. | `kernel/backup.py` |
+| I10 | Builders get no production data, credentials, network, signing or approval. | `change/box.py` |
+| I11 | Simulated, accelerated or historical evidence is labelled and cannot satisfy a live check. | `checks/register.py` |
+| I12 | Whoever proposes does not judge: the builder's own tests never clear an independent check. | `checks/independent.py` |
+
+## 3. Decisions
+
+"Measured" means measured on this build's hardware: Intel Xeon 2.10 GHz, 4 vCPU, 15 GB RAM, Ubuntu 24.04, Python 3.13.18. It says nothing about an M1 Mac.
+
+| Decision | Compared | Why | Undo |
+|---|---|---|---|
+| SQLite WAL, one file, `BEGIN IMMEDIATE` for every write | Postgres, Redis + queue | One operator, one host. Budget, stop and outbox must share one transaction. No service to run. | All SQL is behind `kernel/`; the outbox and lease schema ports to Postgres. |
+| Standard-library server and vanilla JS | FastAPI, React | No build chain to patch and almost no supply chain: two reasons an owner can keep it running for years. | `server/routes.py` is a table of handlers; any framework can mount it. |
+| Skia (skia-python, BSD) for frames | Headless Chromium, Remotion, Blender, Pillow | Shapes Hangul, Kana, Vietnamese and Devanagari correctly (checked by eye on 5 lines), runs without a browser or GPU. A full-screen shader costs about 190 ms a frame here, so heavy layers render at half size on four processes. | Scenes are pure functions of time; another canvas can implement `Scene.draw`. |
+| Supertonic 3 int8 through sherpa-onnx for speech | Kokoro (no Korean/Vietnamese voice in the packs checked), Piper (some voices carry non-commercial training data), cloud TTS (cost, credentials) | One model speaks all five languages at 0.20–0.23 of real time on CPU, offline, no per-video cost. | `produce/speech.py` has one class for it; swap the class. Weights are OpenRAIL-M: conditional until the owner accepts the terms. |
+| Whisper turbo int8 as the second listener | No check, same-vendor check | A different model family hears the final audio and must recover the numbers. 2.4–3.9 s per clip. | Adapter. It is not a language reviewer and never clears one. |
+| Data stories written from claim-bound templates; Claude as an optional writer | LLM-only writing | Works unattended at zero cost with no invented facts. The model writer needs an owner credential and budget, so it starts blocked. | `story/write.py` holds the writer for each story type. |
+| GDELT article lists, NOAA and computed sky events as first sources | YouTube/TikTok/Instagram/Facebook/podcast charts | These are reachable and open today. The platform adapters exist and show as coverage gaps until authorized. | Each source is one adapter with its own rights rows. |
+| Upload private, verify, then change visibility | Upload public directly | Leaves a second stop point, and a provider's default visibility can never decide for the owner. | One flag per provider adapter. |
+| Per-source encryption keys kept out of history backups | Delete rows | Old backups would still hold revoked data. Destroying the key reaches every copy. | None wanted. |
+| Loopback only, port 8728 | LAN or public bind | No TLS or remote identity to get wrong. Second devices connect through the owner's own tunnel. | Gateway flag, needs an owner change. |
+
+## 4. Four designs that carry the safety contract
+
+**Signatures.** The owner's signing key is derived from the passphrase when it is needed and is never stored. The app signs with the `cryptography` package. The gateway can only check signatures (`gateway/sig.py`, written from RFC 8032 with the standard library), so a broken or missing package cannot stop a release from being verified, and a compromised gateway has no key to sign with.
+
+**The door (`server/door.py`).** Every address the app answers is one row in a table: method, path, the permission it needs, whether it needs the passphrase again, and its handler. A row without a permission cannot be registered, so a forgotten check is a start-up error instead of a hole. Before a handler runs, the door checks in this order: the request names this computer as its host (stops a hostile website from pointing its own name here), a write comes from our own page, the session is alive, the write token of that session is present, the role holds the permission in that workspace. The same table produces the role test: every row against every role in two workspaces.
+
+**The box (`change/box.py`).** Code of an added feature never runs inside the app. It runs as its own process with no network, no view of the home folder, no inherited secrets and hard limits on time, memory and files. It talks in lines of JSON to the host, and the host answers only what the package's signed manifest asked for and the owner approved. Its screen part runs in a separate frame that may run its own script and nothing else: no network, no cookies, no access to the page around it.
+
+**Proof (`checks/`).** Checks and their targets are frozen before scoring. A result is stored with the digests of the release, configuration, model, policy and inputs it was made from. When one of them changes, expires or goes missing, the result stops counting and the decision that relied on it opens again.
+
+## 5. Terms
+
+* **Source** a feed we may read. **Right** what one use of it is allowed to be, per account and market, with an expiry.
+* **Opportunity** a ranked reason to make a video now. **Story** the verified package. **Claim** one checkable fact with evidence.
+* **Edition** one language version with exact bytes and a digest. **Approval** a person's yes to that digest for one account and visibility.
+* **Operation** one intended outside write. **Receipt** what the provider said back, redacted.
+* **Grant** authority signed by the owner. **Stop** a committed epoch that outranks every grant.
+* **Slot** one scheduled hour. It is accounted for exactly once: on time, late, caught up or missed.

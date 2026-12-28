@@ -1,0 +1,78 @@
+{
+"items": [
+{
+"referer": "all-referers",
+"media_type": "video",
+"year": "2026",
+"month": "12",
+"day": "24",
+"files": [
+{
+"file_path": "/wikipedia/commons/e/e3/President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm",
+"requests": 556614,
+"rank": 1
+},
+{
+"file_path": "/wikipedia/commons/3/36/%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm",
+"requests": 548604,
+"rank": 2
+},
+{
+"file_path": "/wikipedia/commons/7/79/Cory_Booker's_25-hour_speech.webm",
+"requests": 546912,
+"rank": 3
+},
+{
+"file_path": "/wikipedia/commons/4/44/Double_pendulum_simultaneous_realisations.ogv",
+"requests": 546295,
+"rank": 4
+},
+{
+"file_path": "/wikipedia/commons/4/46/Putting_Pants_on_Philip_(1927).webm",
+"requests": 545404,
+"rank": 5
+},
+{
+"file_path": "/wikipedia/commons/4/4e/Plasma_globe_23s.webm",
+"requests": 545036,
+"rank": 6
+},
+{
+"file_path": "/wikipedia/commons/a/a5/Fireworks_in_summer.webm",
+"requests": 111156,
+"rank": 7
+},
+{
+"file_path": "/wikipedia/commons/5/59/Signal_for_Help(_demonstrative_example_).ogg",
+"requests": 82109,
+"rank": 8
+},
+{
+"file_path": "/wikipedia/commons/a/ad/Aurora_Australis_from_ISS_2011_-_1.ogv",
+"requests": 80851,
+"rank": 9
+},
+{
+"file_path": "/wikipedia/commons/d/de/ISS_Assembly.webm",
+"requests": 77633,
+"rank": 10
+},
+{
+"file_path": "/wikipedia/commons/0/0b/ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm",
+"requests": 76895,
+"rank": 11
+},
+{
+"file_path": "/wikipedia/commons/0/0c/It's_A_Wonderful_Life_trailer_(1946).webm",
+"requests": 53277,
+"rank": 12
+},
+{
+"file_path": "/wikipedia/en/b/b0/Michael_Jackson_moonwalk_Motown_25_excerpt.ogv",
+"requests": 12909,
+"rank": 64
+}
+]
+}
+]
+}

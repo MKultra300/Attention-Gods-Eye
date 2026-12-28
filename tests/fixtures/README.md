@@ -1,0 +1,1 @@
+Real NOAA Space Weather Prediction Center bulletins, recorded unchanged on 23 December 2026. `three_day.0030.txt` lists a G1 hour in its table and rules out G1 in its text; `three_day.1230.txt` is NOAA's own correction 12 hours later. US government data, no copyright claimed; no NOAA endorsement implied.

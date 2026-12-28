@@ -1,3 +1,0 @@
--r media/requirements.txt
--r story-requirements.txt
-playwright==1.62.0

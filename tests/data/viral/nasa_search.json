@@ -1,0 +1,286 @@
+{
+"collection": {
+"version": "1.1",
+"href": "http://images-api.nasa.gov/search?media_type=video&q=aurora&year_start=2024&page_size=20",
+"items": [
+{
+"href": "https://images-assets.nasa.gov/video/How Can I See the Northern Lights/collection.json",
+"data": [
+{
+"center": "HQ",
+"date_created": "2025-03-17T00:00:00Z",
+"description": "Want to catch a glimpse of the northern lights? You’ll need dark skies, the right location, good space weather and a little patience!   Auroras happen when charged particles from the Sun interact with Earth's magnetic field, creating dazzling light shows in the sky. A NASA scientist shares tips on where, when and how to see these stunning displays.   ✨ Learn more & track auroras: https://www.aurorasaurus.org ✨ How to find and photograph auroras: https://science.nasa.gov/feature/nasas-guide-to-finding-and-photographing-auroras/   Producers: Scott Bednar, Pedro Cota, Jessie Wilde Editor: Pedro Cota   Credit: NASA",
+"keywords": [
+"Northern Lights",
+"Aurora"
+],
+"media_type": "video",
+"nasa_id": "How Can I See the Northern Lights",
+"title": "How Can I See the Northern Lights? We Asked a NASA Expert"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/How Can I See the Northern Lights/How Can I See the Northern Lights~large.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 800,
+"size": 20014,
+"height": 450
+},
+{
+"href": "https://images-assets.nasa.gov/video/How Can I See the Northern Lights/How Can I See the Northern Lights~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 400,
+"size": 7278,
+"height": 225
+},
+{
+"href": "https://images-assets.nasa.gov/video/How Can I See the Northern Lights/How Can I See the Northern Lights~small.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 200,
+"size": 3779,
+"height": 112
+},
+{
+"href": "https://images-assets.nasa.gov/video/How Can I See the Northern Lights/How Can I See the Northern Lights~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"width": 300,
+"size": 4846,
+"height": 168
+},
+{
+"href": "https://images-assets.nasa.gov/video/How Can I See the Northern Lights/How Can I See the Northern Lights.srt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/20250324_NSL_EZIE/collection.json",
+"data": [
+{
+"center": "GSFC",
+"date_created": "2025-03-24T00:00:00Z",
+"description": "Join NASA experts to talk about EZIE, a trio of just-launched NASA spacecraft that will study powerful electric currents in the sky. When colorful auroras glow, intense currents called “electrojets” flow. EZIE will help us better understand these electric currents by looking at the invisible magnetic fingerprints they leave in Earth’s upper atmosphere.",
+"description_508": "NASA Science Live: Aurora Glow, Electric Flow & the EZIE Mission [Episode #63]",
+"keywords": [
+"Joy Ng",
+"Dr. Larry Kepko",
+"Dr. Nelli Mosavi-Hoyer",
+"Sun",
+"EZIE",
+"Aurora",
+"Solar System",
+"Heliophysics",
+"Sun Science",
+"Spacecraft",
+"Satellites",
+"Electrojets",
+"Space Weather",
+"NSL",
+"NASA Science Live"
+],
+"location": "GSFC/Virtual",
+"media_type": "video",
+"nasa_id": "20250324_NSL_EZIE",
+"secondary_creator": "Emily Furfaro",
+"title": "NASA Science Live: Aurora Glow, Electric Flow & the EZIE Mission [Episode #63]"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/20250324_NSL_EZIE/20250324_NSL_EZIE~large.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 800,
+"size": 25545,
+"height": 450
+},
+{
+"href": "https://images-assets.nasa.gov/video/20250324_NSL_EZIE/20250324_NSL_EZIE~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 400,
+"size": 11944,
+"height": 225
+},
+{
+"href": "https://images-assets.nasa.gov/video/20250324_NSL_EZIE/20250324_NSL_EZIE~small.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 200,
+"size": 5194,
+"height": 112
+},
+{
+"href": "https://images-assets.nasa.gov/video/20250324_NSL_EZIE/20250324_NSL_EZIE~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"width": 300,
+"size": 8057,
+"height": 168
+},
+{
+"href": "https://images-assets.nasa.gov/video/20250324_NSL_EZIE/20250324_NSL_EZIE.srt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/NASA Minute Feb. 13, 2026/collection.json",
+"data": [
+{
+"center": "HQ",
+"date_created": "2026-02-13T00:00:00Z",
+"description": "Whether working in orbit or preparing for missions to the Moon and beyond, NASA continues to advance scientific discovery and exploration on every front, every day. Here’s the latest from this week in your NASA Minute.",
+"keywords": [
+"NASA",
+"NASA Press Secretary Bethany Stevens",
+"SpaceX Crew-12 Launch",
+"NASA Astronaut Jessica Meir",
+"NASA Astronaut Jack Hathaway",
+"Sophie Adenot of ESA",
+"Andrey Fedyaev of Roscosmos",
+"European Space Agency",
+"Artemis II Mission",
+"Geophysical Non-Equilibrium Ionospheric System Science",
+"The Black and Diffuse Aurora Science Surveyor",
+"America's Golden Age of Exploration",
+"Black Auroras",
+"GNEISS",
+"Dragon",
+"Orion",
+"International Space Station",
+"Space Launch System Rocket"
+],
+"media_type": "video",
+"nasa_id": "NASA Minute Feb. 13, 2026",
+"title": "NASA Minute: Feb. 13, 2026"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/NASA Minute Feb. 13, 2026/NASA Minute Feb. 13, 2026~large.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 800,
+"size": 36405,
+"height": 800
+},
+{
+"href": "https://images-assets.nasa.gov/video/NASA Minute Feb. 13, 2026/NASA Minute Feb. 13, 2026~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 400,
+"size": 15824,
+"height": 400
+},
+{
+"href": "https://images-assets.nasa.gov/video/NASA Minute Feb. 13, 2026/NASA Minute Feb. 13, 2026~small.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 200,
+"size": 6469,
+"height": 200
+},
+{
+"href": "https://images-assets.nasa.gov/video/NASA Minute Feb. 13, 2026/NASA Minute Feb. 13, 2026~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"width": 300,
+"size": 11978,
+"height": 300
+},
+{
+"href": "https://images-assets.nasa.gov/video/NASA Minute Feb. 13, 2026/NASA Minute Feb. 13, 2026.srt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/JPL-20240429-MARSf-0001-Mars Report NASA Scientists Gear Up for Solar Storms at Mars/collection.json",
+"data": [
+{
+"center": "JPL",
+"date_created": "2024-04-29T00:00:00Z",
+"description_508": "The Sun’s activity will be at its peak in 2024, providing a rare opportunity to study how solar storms and radiation could affect future astronauts and robots on Mars. This peak period – called solar maximum – will be observed by NASA’s MAVEN (Mars Atmospheric and Volatiles EvolutioN) orbiter and Curiosity rover. Learn how both spacecraft have a big year ahead in this video featuring MAVEN Principal Investigator Shannon Curry of the Laboratory for Atmospheric and Space Physics at the University of Colorado Boulder.   Solar maximum occurs roughly every 11 years. During this period, the Sun is especially prone to throwing fiery tantrums in a variety of forms, such as solar flares and coronal mass ejections. These events launch radiation deep into space. When a series of these solar events erupt, it’s called a solar storm.   Earth’s magnetic field largely shields our home planet from the effects of these storms. But Mars lost its global magnetic field long ago, leaving the Red Planet more vulnerable to the Sun’s energetic particles. Researchers are excited to potentially gather data on just how intense solar activity can get at Mars. Among the preparations space agencies will need to make for sending humans to the Red Planet is what kind of radiation protection astronauts would require.    NASA’s Goddard Space Flight Center in Greenbelt, Maryland, manages the MAVEN mission.  NASA’s Jet Propulsion Laboratory in Southern California leads the Curiosity mission.  Learn more: https://www.jpl.nasa.gov/news/nasa-scientists-gear-up-for-solar-storms-at-mars  For more information on MAVEN, go to: https://science.nasa.gov/mission/maven/  For more information on Curiosity, go to: https://science.nasa.gov/mission/msl-curiosity/ ",
+"keywords": [
+"NASA",
+"let Propulsion Laboratory: PL",
+"LASP",
+"Laboratory for Atmospheric and Space Physics University of Colorado",
+"Mars: Mars Report",
+"Mars exploration",
+"Red Planet: MAVEN: Mars Atmosphere and Volatile EvolutioN",
+"Curiosity Rover",
+"Curiosity orbiter: spacecrafi",
+"horizon",
+"exploration",
+"robots",
+"robotics",
+"robotic exploration: Tech",
+"technologyi engineering: space",
+"science",
+"astronaut",
+"solar flare",
+"solar activity space weather auroras",
+"radiation",
+"Shannon Curry",
+"the Sun",
+"solar",
+"solar storm"
+],
+"media_type": "video",
+"nasa_id": "JPL-20240429-MARSf-0001-Mars Report NASA Scientists Gear Up for Solar Storms at Mars",
+"photographer": "NASA's let Propulsion Laboratory",
+"title": "How Solar Storms This Year Will Help Mars Astronauts in the Future (Mars Report - April 2024) "
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/JPL-20240429-MARSf-0001-Mars Report NASA Scientists Gear Up for Solar Storms at Mars/JPL-20240429-MARSf-0001-Mars Report NASA Scientists Gear Up for Solar Storms at Mars~large.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 800,
+"size": 49000,
+"height": 450
+},
+{
+"href": "https://images-assets.nasa.gov/video/JPL-20240429-MARSf-0001-Mars Report NASA Scientists Gear Up for Solar Storms at Mars/JPL-20240429-MARSf-0001-Mars Report NASA Scientists Gear Up for Solar Storms at Mars~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 400,
+"size": 17000,
+"height": 225
+},
+{
+"href": "https://images-assets.nasa.gov/video/JPL-20240429-MARSf-0001-Mars Report NASA Scientists Gear Up for Solar Storms at Mars/JPL-20240429-MARSf-0001-Mars Report NASA Scientists Gear Up for Solar Storms at Mars~small.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 200,
+"size": 7700,
+"height": 112
+},
+{
+"href": "https://images-assets.nasa.gov/video/JPL-20240429-MARSf-0001-Mars Report NASA Scientists Gear Up for Solar Storms at Mars/JPL-20240429-MARSf-0001-Mars Report NASA Scientists Gear Up for Solar Storms at Mars~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"width": 300,
+"size": 12000,
+"height": 168
+},
+{
+"href": "https://images-assets.nasa.gov/video/JPL-20240429-MARSf-0001-Mars Report NASA Scientists Gear Up for Solar Storms at Mars/JPL-20240429-MARSf-0001-Mars Report NASA Scientists Gear Up for Solar Storms at Mars.srt",
+"rel": "captions"
+}
+]
+}
+],
+"metadata": {
+"total_hits": 4
+}
+}
+}

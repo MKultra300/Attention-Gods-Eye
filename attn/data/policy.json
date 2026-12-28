@@ -1,0 +1,375 @@
+{
+ "schema": "attn.policy.v1",
+ "checked": "2026-12-23",
+ "how": "Terms marked 'summary' were read as search summaries of the official page because this build machine cannot open those hosts. Read the page itself before enabling the use.",
+ "uses": [
+  "access",
+  "storage",
+  "analysis",
+  "rendering",
+  "scheduling",
+  "publishing",
+  "analytics"
+ ],
+ "subjects": {
+  "source:gdelt": {
+   "terms": "https://www.gdeltproject.org/about.html",
+   "basis": "summary",
+   "recheck_days": 90,
+   "note": "Unlimited use including commercial, with citation and a link. Headlines belong to their publishers.",
+   "allowed": [
+    "access",
+    "storage",
+    "analysis",
+    "analytics"
+   ],
+   "denied": {
+    "rendering": "Headlines and articles are leads only. They never appear in a video.",
+    "scheduling": "Leads only.",
+    "publishing": "Leads only."
+   }
+  },
+  "source:noaa_swpc": {
+   "terms": "https://registry.opendata.aws/noaa-space-weather",
+   "basis": "summary",
+   "recheck_days": 180,
+   "note": "Open US government data. Credit NOAA, claim no endorsement, never present changed data as original.",
+   "allowed": [
+    "access",
+    "storage",
+    "analysis",
+    "rendering",
+    "scheduling",
+    "publishing",
+    "analytics"
+   ],
+   "denied": {}
+  },
+  "source:noaa_goes": {
+   "terms": "https://registry.opendata.aws/noaa-goes/",
+   "basis": "summary",
+   "recheck_days": 180,
+   "note": "Open US government images. Say that colour was added.",
+   "allowed": [
+    "access",
+    "storage",
+    "analysis",
+    "rendering",
+    "scheduling",
+    "publishing",
+    "analytics"
+   ],
+   "denied": {}
+  },
+  "source:sky": {
+   "terms": "https://github.com/cosinekitty/astronomy/blob/master/LICENSE",
+   "basis": "file",
+   "recheck_days": 365,
+   "note": "Computed on this machine with two MIT-licensed programs. The results are ours.",
+   "allowed": [
+    "access",
+    "storage",
+    "analysis",
+    "rendering",
+    "scheduling",
+    "publishing",
+    "analytics"
+   ],
+   "denied": {}
+  },
+  "source:youtube_trends": {
+   "terms": "https://developers.google.com/youtube/terms/developer-policies",
+   "basis": "read",
+   "checked": "2026-12-26",
+   "recheck_days": 30,
+   "note": "Needs the owner's own free key. YouTube's data is shown in YouTube's own order and never turned into numbers of our own, stays a few days (30 are allowed), and its videos are never downloaded. YouTube has no chart of everything any more, so the app asks for the most watched new short clips of each country.",
+   "allowed": [],
+   "conditional": {
+    "access": "The owner connects a key.",
+    "storage": "A few days, 30 at most.",
+    "analysis": "Shown as YouTube gives it. Nothing is computed from it.",
+    "analytics": "Own channel only."
+   },
+   "denied": {
+    "rendering": "Leads only: a clip of somebody else is opened, never downloaded.",
+    "scheduling": "Leads only.",
+    "publishing": "Leads only."
+   }
+  },
+  "source:tiktok_trends": {
+   "terms": "https://developers.tiktok.com/docs/en/research-api-faq",
+   "basis": "summary",
+   "recheck_days": 30,
+   "note": "The Research API is for non-commercial researchers. A commercial channel does not qualify.",
+   "allowed": [],
+   "denied": {
+    "access": "Research API excludes commercial use.",
+    "storage": "No access.",
+    "analysis": "No access.",
+    "rendering": "Leads only.",
+    "scheduling": "Leads only.",
+    "publishing": "Leads only.",
+    "analytics": "No access."
+   }
+  },
+  "source:instagram_trends": {
+   "terms": "https://developers.facebook.com/documentation/instagram-platform/content-publishing",
+   "basis": "summary",
+   "recheck_days": 30,
+   "note": "No chart of rising posts is offered to general apps. Own-account data needs the owner's login.",
+   "allowed": [],
+   "conditional": {
+    "access": "Owner connects a professional account.",
+    "storage": "Own account only.",
+    "analysis": "Own account only.",
+    "analytics": "Own account only."
+   },
+   "denied": {
+    "rendering": "Leads only.",
+    "scheduling": "Leads only.",
+    "publishing": "Leads only."
+   }
+  },
+  "source:facebook_trends": {
+   "terms": "https://developers.facebook.com/documentation/video-api/guides/reels-publishing",
+   "basis": "summary",
+   "recheck_days": 30,
+   "note": "No chart of rising reels is offered to general apps. Own-Page data needs the owner's login.",
+   "allowed": [],
+   "conditional": {
+    "access": "Owner connects a Page.",
+    "storage": "Own Page only.",
+    "analysis": "Own Page only.",
+    "analytics": "Own Page only."
+   },
+   "denied": {
+    "rendering": "Leads only.",
+    "scheduling": "Leads only.",
+    "publishing": "Leads only."
+   }
+  },
+  "source:podcast_charts": {
+   "terms": "https://podcasters.apple.com/support/3146-apple-podcasts-charts",
+   "basis": "summary",
+   "recheck_days": 30,
+   "note": "Charts are per market and category. No terms for automated reading were found, so automated reading stays off.",
+   "allowed": [],
+   "unknown": {
+    "access": "Automation terms not found.",
+    "storage": "Automation terms not found.",
+    "analysis": "Automation terms not found.",
+    "analytics": "Automation terms not found."
+   },
+   "denied": {
+    "rendering": "Leads only.",
+    "scheduling": "Leads only.",
+    "publishing": "Leads only."
+   }
+  },
+  "platform:youtube@test": {
+   "terms": "",
+   "basis": "own",
+   "recheck_days": 365,
+   "note": "The built-in test service on this computer. Nothing leaves the machine.",
+   "allowed": [
+    "access",
+    "storage",
+    "analysis",
+    "rendering",
+    "scheduling",
+    "publishing",
+    "analytics"
+   ],
+   "denied": {}
+  },
+  "platform:youtube@live": {
+   "terms": "https://developers.google.com/youtube/terms/developer-policies",
+   "basis": "summary",
+   "recheck_days": 30,
+   "note": "Always send visibility, made-for-kids and altered-content fields. From 2 Nov 2026 an upload without a visibility may become public.",
+   "allowed": [],
+   "conditional": {
+    "access": "Owner signs in and consents.",
+    "storage": "Own analytics up to 36 months under the derived-metrics policy, other data 30 days.",
+    "analysis": "Own channel only.",
+    "rendering": "Original work only.",
+    "scheduling": "Owner authorizes scheduled public posts.",
+    "publishing": "Owner authorizes the channel. Unverified API projects need Google's audit.",
+    "analytics": "Own channel only."
+   },
+   "denied": {}
+  },
+  "platform:tiktok@live": {
+   "terms": "https://developers.tiktok.com/docs/en/content-sharing-guidelines",
+   "basis": "summary",
+   "recheck_days": 30,
+   "note": "Unaudited apps can post privately only, and an internal tool is not an accepted use. Export and post by hand.",
+   "allowed": [],
+   "conditional": {
+    "rendering": "Original work only.",
+    "analytics": "Owner signs in."
+   },
+   "denied": {
+    "access": "Needs an audited public app.",
+    "storage": "No access.",
+    "analysis": "No access.",
+    "scheduling": "Needs an audited public app.",
+    "publishing": "Needs an audited public app. Use the export."
+   }
+  },
+  "platform:instagram@live": {
+   "terms": "https://developers.facebook.com/documentation/instagram-platform/content-publishing",
+   "basis": "summary",
+   "recheck_days": 30,
+   "note": "Professional account and app review needed. Official pages disagree on 50 or 100 posts a day, so read the live limit.",
+   "allowed": [],
+   "conditional": {
+    "access": "Owner signs in and Meta approves the app.",
+    "storage": "Own account only.",
+    "analysis": "Own account only.",
+    "rendering": "Original work only.",
+    "scheduling": "Meta approves the app.",
+    "publishing": "Meta approves the app.",
+    "analytics": "Own account only."
+   },
+   "denied": {}
+  },
+  "platform:facebook@live": {
+   "terms": "https://developers.facebook.com/documentation/video-api/guides/reels-publishing",
+   "basis": "summary",
+   "recheck_days": 30,
+   "note": "Page access and app review needed. 30 API posts in any 24 hours.",
+   "allowed": [],
+   "conditional": {
+    "access": "Owner signs in and Meta approves the app.",
+    "storage": "Own Page only.",
+    "analysis": "Own Page only.",
+    "rendering": "Original work only.",
+    "scheduling": "Meta approves the app.",
+    "publishing": "Meta approves the app.",
+    "analytics": "Own Page only."
+   },
+   "denied": {}
+  },
+  "platform:export@live": {
+   "terms": "",
+   "basis": "own",
+   "recheck_days": 365,
+   "note": "A folder on this computer that you post yourself.",
+   "allowed": [
+    "access",
+    "storage",
+    "analysis",
+    "rendering",
+    "scheduling",
+    "publishing",
+    "analytics"
+   ],
+   "denied": {}
+  },
+  "dataset:silso_sunspots": {
+   "terms": "https://www.sidc.be/SILSO/infosnmtot",
+   "basis": "summary",
+   "recheck_days": 180,
+   "note": "Monthly sunspot numbers are CC BY-NC 4.0. NOAA republishes them. A channel that earns money may not use them.",
+   "allowed": [
+    "access"
+   ],
+   "denied": {
+    "storage": "Licensed for non-commercial use only.",
+    "analysis": "Licensed for non-commercial use only.",
+    "rendering": "Licensed for non-commercial use only.",
+    "scheduling": "Licensed for non-commercial use only.",
+    "publishing": "Licensed for non-commercial use only.",
+    "analytics": "Licensed for non-commercial use only."
+   }
+  },
+  "source:dailymotion": {
+   "terms": "https://developers.dailymotion.com/v0/reference/api-list-videos",
+   "basis": "read",
+   "checked": "2026-12-26",
+   "recheck_days": 90,
+   "note": "Dailymotion documents this interface for reading public data, and it answers without a key. Its documentation calls it the older version, so it can end one day. Its general terms could not be opened where this app was built: read them before you build a business on this list.",
+   "allowed": [
+    "access",
+    "storage",
+    "analysis"
+   ],
+   "denied": {
+    "rendering": "Leads only: a clip of somebody else is opened, never downloaded.",
+    "scheduling": "Leads only.",
+    "publishing": "Leads only.",
+    "analytics": "No access."
+   }
+  },
+  "source:commons": {
+   "terms": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+   "basis": "read",
+   "checked": "2026-12-26",
+   "recheck_days": 180,
+   "note": "Every film carries its own licence. Only public domain, CC0, CC BY and CC BY-SA are used; the maker is named, and a clip from a CC BY-SA film carries the same licence. People who can be recognised, trade marks and signs may still have rights.",
+   "allowed": [
+    "access",
+    "storage",
+    "analysis",
+    "rendering",
+    "scheduling",
+    "publishing",
+    "analytics"
+   ],
+   "denied": {}
+  },
+  "source:nasa": {
+   "terms": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+   "basis": "summary",
+   "checked": "2026-12-26",
+   "recheck_days": 180,
+   "note": "NASA's films are generally free to use. Films in its library that name somebody else have to be looked at first. Never suggest that NASA supports you.",
+   "allowed": [
+    "access",
+    "storage",
+    "analysis",
+    "rendering",
+    "scheduling",
+    "publishing",
+    "analytics"
+   ],
+   "denied": {}
+  },
+  "source:blender": {
+   "terms": "https://video.blender.org/about",
+   "basis": "read",
+   "checked": "2026-12-26",
+   "recheck_days": 180,
+   "note": "Films of the Blender Foundation. Only those that name a free licence on their own page are used, and the maker is named.",
+   "allowed": [
+    "access",
+    "storage",
+    "analysis",
+    "rendering",
+    "scheduling",
+    "publishing",
+    "analytics"
+   ],
+   "denied": {}
+  },
+  "source:links": {
+   "terms": "https://developers.tiktok.com/doc/embed-videos",
+   "basis": "read",
+   "checked": "2026-12-26",
+   "recheck_days": 180,
+   "note": "You paste the address of a clip. YouTube and TikTok are asked for its public name, no other page is opened. The clip stays with its maker.",
+   "allowed": [
+    "access",
+    "storage",
+    "analysis"
+   ],
+   "denied": {
+    "rendering": "Leads only: a clip of somebody else is opened, never downloaded.",
+    "scheduling": "Leads only.",
+    "publishing": "Leads only.",
+    "analytics": "No access."
+   }
+  }
+ }
+}

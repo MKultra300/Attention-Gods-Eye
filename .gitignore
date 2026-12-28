@@ -1,10 +1,10 @@
-.env
-.runtime/
 __pycache__/
 *.pyc
-*.sqlite*
-.venv/
-*.log
-*.tmp
-
-Private studio/
+/var/
+/.venv*
+/dist/
+/models
+*.attnpkg.tmp
+node_modules/
+.DS_Store
+tests/.times.json

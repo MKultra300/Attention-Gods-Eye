@@ -1,0 +1,644 @@
+"""The pages in a real browser, against the real server. Needs Node and Playwright; without them these tests are skipped and say so."""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import socket
+import subprocess
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+from urllib.parse import unquote_plus
+
+from attn import alerts, brand, clips, flow, work
+from attn.change import rehearse
+from attn.change.updates import ROOT, Updates
+from attn.data import records
+from attn.viral import board
+from attn.kernel.clock import DAY
+from attn.deliver import recall
+from attn.produce import studio
+from gateway.releases import Releases, load, save
+from tests import receiver, test_delivery as delivery
+from tests.clip_support import Cutter, heard
+from tests.feature_kit import bundle, second
+from tests.support import PASS
+from tests.test_change_server import ASK, ChangeServed
+from tests.update_kit import PUB, package
+from tests.viral_support import FILM, recorded
+
+SCENES = Path(__file__).parent / "browser" / "run.js"
+
+
+def browser() -> str:
+    """Empty when a browser can be driven here, otherwise the reason."""
+    if not shutil.which("node"):
+        return "Node is not installed"
+    r = subprocess.run(["node", "-e", "process.stdout.write(require('playwright').chromium.executablePath())"], capture_output=True, text=True, timeout=60)
+    return "" if r.returncode == 0 and Path(r.stdout.strip()).exists() else "Playwright with its Chromium is not installed"
+
+
+NONE = browser()
+MISSING = ["checks"]  # pages of the menu that are not built yet: this list has to become empty
+
+
+class Ear:
+    """Listens on this computer for anything that gets out: connections and single packets."""
+
+    def __init__(self, case) -> None:
+        self.heard, self.page = [], ""
+        self.tcp, self.udp = socket.socket(), socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.tcp.bind(("127.0.0.1", 0))
+        self.tcp.listen(20)
+        self.port = self.tcp.getsockname()[1]
+        self.udp.bind(("127.0.0.1", self.port))
+        for f in (self._tcp, self._udp):
+            threading.Thread(target=f, daemon=True).start()
+        case.addCleanup(self.tcp.close)
+        case.addCleanup(self.udp.close)
+
+    def _tcp(self) -> None:
+        while True:
+            try:
+                s, _ = self.tcp.accept()
+            except OSError:
+                return
+            threading.Thread(target=self._one, args=(s,), daemon=True).start()
+
+    def _one(self, s) -> None:
+        """Answers everything with “nothing here”, so a page that tries to leave stays where it is. Serves the control page itself."""
+        s.settimeout(3)
+        try:
+            first = s.recv(4000).decode("latin1").split("\r\n")[0]
+            if first.startswith("GET /control"):
+                b = self.page.encode()
+                s.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\nContent-Length: %d\r\n\r\n%s" % (len(b), b))
+                return
+            self.heard.append(first or "a connection without a word")
+            s.sendall(b"HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n")
+        except OSError:
+            self.heard.append("a connection without a word")
+        finally:
+            s.close()
+
+    def _udp(self) -> None:
+        while True:
+            try:
+                self.udp.recvfrom(400)
+            except OSError:
+                return
+            self.heard.append("a packet")
+
+
+@unittest.skipIf(NONE, NONE)
+class Seen(ChangeServed):
+    def see(self, scene: str, login: str = "owner", **data) -> dict:
+        r = subprocess.run(["node", str(SCENES), scene, json.dumps({"port": self.port, "phrase": PASS, "ws": self.ws, **data})], capture_output=True, text=True, timeout=150)
+        out = json.loads(r.stdout.strip().splitlines()[-1]) if r.stdout.strip() else {"ok": False, "why": r.stderr[-1500:]}
+        self.assertTrue(out["ok"], (out, r.stderr[-600:]))
+        return out
+
+
+PANEL = '''<main><h1>Tally</h1><p id="out">…</p><p>Notes kept: <span id="kept">0</span></p><label for="t">Note</label><input id="t"><button id="b">Save the note</button>
+<label for="draft">Draft</label><input id="draft"><button id="jump">Show second 2</button><button id="hello">Say hello</button></main>'''
+JS = '''const $ = (i) => document.getElementById(i);
+const show = () => app.call("show").then((r) => { $("out").textContent = JSON.stringify(r.counts); $("kept").textContent = r.notes.length; });
+show();
+$("b").addEventListener("click", () => app.call("note", {text: $("t").value}).then(show));
+$("jump").addEventListener("click", () => app.play("EDITION", 2));
+$("hello").addEventListener("click", () => app.say("hello"));
+'''
+
+
+class NewVersion(Seen):
+    """The app itself is renewed from its own page. A stand-in for the supervisor answers here; tests/test_whole.py does it with the real one."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.rel = Releases(self.home, ROOT, self.clock.now)
+        self.rel.start()
+        p = mock.patch.object(rehearse, "PROTECTED", ["test_kernel_safety.StopTests"])
+        p.start()
+        self.addCleanup(p.stop)
+        self.answer()
+        end = threading.Event()
+
+        def loop():
+            while not end.is_set():
+                work.one(self.core, "t", ["update.rehearse"])
+                a = load(self.home / "gateway/ask.json")
+                if a:
+                    (self.home / "gateway/ask.json").unlink()
+                    back = a["do"] == "back"
+                    d = self.rel.state()["previous"] if back else a["package"]
+                    self.rel.allow(d, a["approval"], action=a["do"])
+                    self.rel.point(d, "back" if back else "update")
+                    v = self.rel.info(d)["version"]
+                    self.answer(id=a["id"], do=a["do"], ok=True, version=v, text=f"Version {v} runs.", down_ms=2100)
+                Updates(self.core).watch()
+                end.wait(0.1)
+        t = threading.Thread(target=loop, daemon=True)
+        t.start()
+        self.addCleanup(t.join, 60)
+        self.addCleanup(end.set)
+
+    def answer(self, **last) -> None:
+        save(self.home / "gateway/state.json", {"at": self.clock.now(), "phase": "running", "last": last, "release": {}})
+
+    def test_from_the_file_to_its_use_and_back(self):
+        f = package(self.rel, self.clock.now(), Path(tempfile.mkdtemp(prefix="attn-test-")) / "new.attnpkg")
+        out = self.see("update", file=str(f), key=PUB.public.hex())
+        self.assertEqual(out["given"], "maker")
+        self.assertIn("in place of version 1.0.0", out["sign"])
+        self.assertGreaterEqual(out["groups"], 4)
+        self.assertEqual(self.ok(self.web.get(f"{self.W}/changes"))["updates"]["app"]["version"], "1.0.0")
+        self.assertEqual(self.core.store.val("SELECT state FROM change_ WHERE kind='patch'"), "undone")
+        self.assertEqual(out["noise"], [])
+
+    def test_an_open_page_loads_itself_again_when_the_app_is_new(self):
+        """Unless somebody is typing: then it says so and waits."""
+        out = self.see("renewed", login2="owner")
+        self.assertEqual((out["first"], out["typing"], out["after"]), ("1.0.0", True, True))
+
+
+class Changes(Seen):
+    """The Change Center as a person uses it: no terminal, no other program than the browser."""
+
+    def work(self) -> None:
+        """The background worker, as it runs beside the app."""
+        end = threading.Event()
+
+        def loop():
+            while not end.is_set():
+                work.one(self.core, "t", ["change.check"])
+                end.wait(0.1)
+        t = threading.Thread(target=loop, daemon=True)
+        t.start()
+        self.addCleanup(t.join, 20)
+        self.addCleanup(end.set)
+
+    def test_from_a_wish_to_a_folder_for_the_builder(self):
+        out = self.see("ask")
+        v = self.ok(self.web.get(f"{self.W}/change/{out['id']}"))
+        self.assertEqual((v["state"], v["title"], out["name"]), ("building", "Tally of languages", "work-tally-of-languages.zip"))
+        self.assertEqual(out["noise"], [])
+
+    def test_checked_tried_signed_used_and_undone(self):
+        cid = self.ok(self.do("change.ask", {"text": ASK, "title": "Tally"}))["change"]
+        f = Path(tempfile.mkdtemp(prefix="attn-test-")) / "result.zip"
+        f.write_bytes(self.with_task(cid, bundle()))
+        self.work()
+        out = self.see("returned", change=cid, file=str(f))
+        self.assertEqual(self.ok(self.web.get(f"{self.W}/change/{cid}"))["state"], "undone")
+        self.assertEqual(out["noise"], [])
+
+    def test_the_old_and_the_new_version_side_by_side(self):
+        self.live()
+        cid = self.ok(self.do("change.ask", {"text": "Keep the time of each note.", "feature": "tally"}))["change"]
+        up = self.ok(self.send(self.with_task(cid, second())))
+        self.ok(self.do("change.return", {"id": cid, "upload": up["upload"]}))
+        self.checked(cid)
+        self.ok(self.do("change.trial", {"id": cid}))
+        out = self.see("compare", change=cid)
+        self.assertEqual((out["kept"], out["wide"]), (["Tally", "Tally"], True))
+        self.assertGreater(out["lines"], 1)
+        self.assertEqual(out["noise"], [])
+
+    def test_a_suggestion_of_a_feature_is_decided_from_the_inbox(self):
+        eid, _ = self.suggested()
+        out = self.see("suggested")
+        self.assertIn("A calmer headline", out["said"])
+        self.assertEqual(self.core.store.val("SELECT state FROM proposal WHERE edition_id=?", eid), "accepted")
+        self.assertEqual(out["noise"], [])
+
+    def test_a_trial_says_so_in_the_menu(self):
+        cid = self.candidate()
+        self.again()
+        self.ok(self.do("change.trial", {"id": cid}))
+        self.assertEqual(self.see("menu")["added"], ["Tally (trial)"])
+
+
+class Frame(Seen):
+    def test_a_feature_works_inside_its_frame(self):
+        e = self.make()
+        self.live(bundle({"panel.html": PANEL, "panel.js": JS.replace("EDITION", e["id"])}))
+        out = self.see("feature")
+        self.assertEqual(json.loads(out["counts"]), {"en": 1})
+        self.assertIn(f"/file/{e['id']}/video.mp4", out["film"])
+        self.assertEqual(out["size"][1:], ["allow-scripts", "Tally"])
+        self.assertGreater(out["size"][0], 150)
+        self.assertEqual(out["noise"], [])
+
+    def test_nothing_gets_out_of_the_frame(self):
+        ear = Ear(self)
+        js = HOSTILE.replace("PORT", str(ear.port))
+        ear.page = f'<!doctype html><main><p id="done">…</p><pre id="tried"></pre><button id="go">Go</button></main><script>const app = {{}};\n{js}</script>'
+        self.see("control", ear=ear.port)
+        heard, ear.heard[:] = {re.sub(r"[?].*| HTTP.*", "", x).split("/")[-1] for x in ear.heard}, []
+        self.assertGreaterEqual(heard, {"fetch", "xhr", "beacon", "events", "img", "x.js", "x.css", "ahead", "preload", "frame", "window", "form", "top", "a packet"}, "without the frame the same attempts are heard, so silence means something")
+        self.live(bundle({"panel.html": '<main><h1>Tally</h1><p id="done">…</p><pre id="tried">{}</pre><button id="go">Go</button></main>', "panel.js": js}))
+        out = self.see("hostile")
+        self.assertEqual({k: v for k, v in out["tried"].items() if v not in ("refused", "asked")}, {}, "these got through")
+        self.assertGreaterEqual(len(out["tried"]), 30)
+        self.assertEqual(ear.heard, [], "somebody outside heard the feature")  # some attempts cannot tell from inside: this is the judge
+        self.assertEqual((out["top"], out["pages"], out["head"]), (True, 1, "Tally"))
+        gone = self.see("leaves")
+        self.assertTrue(gone["top"])
+        self.assertFalse([u for u in gone["frames"] if str(ear.port) in u], gone)
+        self.assertEqual(ear.heard, [], "somebody outside heard the feature")
+
+
+class Redraw(Seen):
+    def test_what_stays_is_never_moved(self):
+        out = self.see("redraw")
+        self.assertEqual((out["gone"], out["come"], out["moved"], out["order"], out["same"]), ([3, True, True], [5, True, True], "new d", "cba", True))
+        self.assertEqual(out["plain"], [True, 2, True, "#text P FIELDSET UL", "wordsand thiselsewhere"])
+
+
+class Remedies(Seen, delivery.Platform):
+    def test_every_reason_stands_beside_what_to_press(self):
+        self.pass_review(self.make("moon", "en"))
+        e = self.edition("moon")
+        aid = self.account(label="Second channel")
+        self.core.stop.stop(f"ch:{aid}", self.owner, "test", "trying it", self.clock.now())
+        held = self.approve(e, aid, "private")["id"]
+        self.drain()
+        out = self.see("remedies", held=held, edition=e["id"], phrase=PASS)
+        for where in ("delivery", "edition"):
+            self.assertTrue(all(label for _, label, _ in out[where]), out[where])
+        self.assertIn(["This channel is paused: trying it.", "Resume", ""], out["delivery"])
+        self.assertIn("#/destinations", [c for *_, c in out["delivery"]], out["delivery"])
+        self.assertFalse(self.core.stop.state(self.ws, [aid])["scopes"][f"ch:{aid}"]["stopped"])
+        self.assertEqual(len(out["after"]), len(out["delivery"]) - 1, "what is settled is no longer a reason")
+
+
+class Alerts(Seen):
+    def test_the_owner_sets_up_a_phone_and_says_that_it_arrived(self):
+        url, got = receiver.serve(self)
+        end = threading.Event()
+
+        def loop():
+            while not end.wait(0.2):
+                alerts.tend(self.core)
+                work.one(self.core, "t", ["alert.send"])
+            self.core.store.release_thread()
+        t = threading.Thread(target=loop)
+        t.start()
+        self.addCleanup(t.join)
+        self.addCleanup(end.set)
+        out = self.see("alerts", server=url.removesuffix("/hook"))
+        self.assertIn("Nobody is told yet", out["before"])
+        self.assertEqual((got[0][0], got[0][1]["topic"], got[0][1]["title"]), ("/", out["name"], f"This is how {brand.NAME} reaches you"))
+        self.assertIn("Did it arrive?", out["waiting"])
+        self.assertIn("Works", out["after"])
+        self.assertEqual(out["restart"], 1)
+
+
+class Clips(Seen, delivery.Platform):
+    """From a dropped recording to finished clips, without a form that has to be understood first."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.cut = Cutter()
+        self.cut.steps = [(0.4, "Listening")]
+        p = mock.patch.object(studio, "worker", self.cut)
+        p.start()
+        self.addCleanup(p.stop)
+        self.end = threading.Event()
+
+        def loop():
+            while not self.end.wait(0.1):
+                work.one(self.core, "t", ["clip.find", "edition.render"])
+            self.core.store.release_thread()
+        t = threading.Thread(target=loop)
+        t.start()
+        self.addCleanup(t.join)
+        self.addCleanup(self.end.set)
+
+    def test_from_a_dropped_recording_to_finished_clips(self):
+        out = self.see("clips")
+        self.assertEqual((out["asked"], out["still"]), (["My surf trip.mp4"], True), "without the tick nothing is taken")
+        self.assertEqual([c["title"] for c in out["cards"]], ["Why does nobody talk about this?", "I never trade before ten in the morning."])
+        self.assertIn("/file/", out["film"])
+        self.assertEqual(out["playing"], 1, "one clip plays at a time")
+        self.assertIn("Slow is fine", out["changed"])
+        self.assertIn("Slow", [p.get("cover") for p in self.cut.plans], "what was typed under “More choices” arrives as well")
+        self.assertEqual((out["away"], out["back"], out["third"]), (1, 2, 3))
+        self.assertEqual(out["noise"], [])
+        self.assertEqual({r["state"] for r in self.core.store.all("SELECT state FROM film")}, {"gone"}, "the last press ended every use")
+
+    def test_a_redraw_loads_no_picture_and_no_film_again(self):
+        clips.take(self.core, self.ws, self.owner, self.dropped(), "surf.mp4", mine=True)
+        second = next(e for e in self.two() if json.loads(e["meta"])["title"].startswith("I never trade"))
+        out = self.see("again", edition=second["id"])  # not the one that plays on the sheet: the browser still holds that film
+        self.assertTrue(any("video.mp4" in x for x in out["first"]), out["first"])
+        self.assertEqual((out["sheet"], out["film"]), ([], []))
+
+    def two(self) -> list:
+        """The two finished clips, as soon as the worker has made them."""
+        for _ in range(100):
+            if len(es := self.core.store.all("SELECT * FROM edition WHERE state='review' ORDER BY id")) == 2:
+                return es
+            time.sleep(0.1)
+        self.fail("the clips were not made")
+
+    def test_a_file_that_cannot_be_read_says_why(self):
+        self.cut.unreadable = "This file is damaged. Copy it again from the camera."
+        out = self.see("unreadable")
+        self.assertIn("This file is damaged.", out["said"])
+        self.assertEqual(out["noise"], [])
+
+    def test_ending_a_recording_whose_clip_is_out_leads_to_the_decision(self):
+        f = clips.take(self.core, self.ws, self.owner, self.dropped(), "surf.mp4", mine=True)["film"]
+        e = self.two()[0]
+        self.grant("publish", self.acc)
+        self.pass_review(e)
+        self.approve(self.core.store.one("SELECT * FROM edition WHERE id=?", e["id"]), self.acc, "private")
+        self.drain("op.dispatch", "op.reconcile")
+        out = self.see("forbid", film=f)
+        self.assertRegex(out["at"], r"^#/recall/")
+
+    def dropped(self) -> Path:
+        d = self.core.home / "work" / "uploads"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "in").write_bytes(b"film" * 900)
+        return d / "in"
+
+
+class Viral(Seen):
+    """The first page of every day: what goes viral, what may be used, and one press from there to clips."""
+    READ = True
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.net = recorded(self)
+        self.net.films["*"] = lambda url, path: FILM if "wikimedia" in url else FILM + url.encode()  # every film is another one
+        self.cut = Cutter()
+        self.cut.steps = [(0.4, "Listening")]
+        p = mock.patch.object(studio, "worker", self.cut)
+        p.start()
+        self.addCleanup(p.stop)
+        if self.READ:
+            self.run_jobs("viral.hour")
+        else:
+            with self.core.store.tx() as c:
+                c.execute("UPDATE job SET not_before=? WHERE kind='viral.hour'", (self.clock.now() + DAY,))
+        self.end = threading.Event()
+
+        def loop():
+            while not self.end.wait(0.1):
+                work.one(self.core, "t", ["viral.hour", "clip.find", "edition.render"])
+            self.core.store.release_thread()
+        t = threading.Thread(target=loop)
+        t.start()
+        self.addCleanup(t.join)
+        self.addCleanup(self.end.set)
+
+    def test_from_the_list_to_finished_clips(self):
+        out = self.see("viral")
+        self.assertEqual((out["first"]["tab"], out["first"]["lead"], out["first"]["free"]), ("Day", 16, 12))
+        self.assertIn("Dailymotion", out["first"]["top"])
+        self.assertIn("6,221 views", out["first"]["top"])
+        self.assertIn("CC BY-SA 4.0", out["first"]["card"])
+        self.assertRegex(out["only"]["at"], r"^#/clips/fm_")
+        self.assertEqual(out["only"]["films"], 1)
+        self.assertIn("CC BY-SA 4.0", out["only"]["credit"])
+        self.assertEqual(out["held"], 1, "without the tick nothing happens")
+        self.assertEqual((out["calm"], out["all"]), (16, 17))
+        self.assertIn("1 clip about tragedies and politics is left out", out["said"])
+        n = len(board.listing(self.core, self.ws, "month", lang="ja", calm=False)["viral"])
+        self.assertEqual(out["after"], {"tab": "Month", "lang": "ja", "n": n}, "a choice stays after a reload")
+        self.assertIn("window=month", out["at"])
+        self.assertEqual(out["noise"], [])
+        self.assertEqual(self.core.store.val("SELECT count(*) FROM film"), 2)
+
+    def test_the_filled_page_in_three_looks(self):
+        for look in (Tour.LOOK, TourDark.LOOK, TourPhone.LOOK):
+            with self.subTest(look=look["name"]):
+                out = self.see("viral_seen", look=look)
+                self.assertEqual((out["found"], out["noise"]), ([], []))
+
+    def test_a_clip_of_somebody_else(self):
+        out = self.see("viral_use")
+        self.assertEqual(out["ways"], ["Ask the maker", "Share it in Dailymotion itself", "I have the file"])
+        self.assertIn("YTN news", out["lead"])
+        url = self.core.store.val("SELECT url FROM hot WHERE title LIKE '%UFO%'")
+        self.assertIn(url, out["text"])
+        self.assertEqual((out["copied"], out["page"], out["clip"]), (out["text"], "https://www.dailymotion.com/ytnnews24", url), "a message goes to its maker, and the clip itself is one press away")
+        self.assertEqual(out["credit"], "YTN news")
+        self.assertEqual(out["noise"], [])
+        self.assertEqual(self.net.saved, [], "nothing was downloaded from Dailymotion")
+
+    def test_one_box_for_a_link_and_a_subject(self):
+        out = self.see("viral_box")
+        self.assertIn("find=Northern lights", unquote_plus(out["found"]["at"]))
+        self.assertGreater(out["found"]["n"], 3)
+        self.assertIn("Added by you", out["link"]["top"])
+        self.assertEqual(out["link"]["left"], "", "the box is free for the next link")
+        self.assertIn("Type what the film should show", out["no"])
+        self.assertIn("@another.one", out["pasted"])
+        self.assertEqual(out["over"], 0)
+        self.assertEqual(out["noise"], [m for m in out["noise"] if "422" in m])
+
+    def test_the_owner_connects_youtube(self):
+        key = "AIza-a-key-of-the-owner-0123456789"
+        out = self.see("viral_key", key=key)
+        self.assertIn("https://www.youtube.com/t/terms", out["links"])
+        self.assertIn("No. 1 on YouTube’s list", out["top"])
+        self.assertIn("Remove the key", out["place"])
+        self.assertFalse(out["html"], "the key is not shown again")
+        self.assertEqual(out["noise"], [])
+
+    def test_somebody_who_may_only_look(self):
+        self.person("readonly")
+        out = self.see("viral_reader")
+        self.assertEqual((out["box"], out["off"][0]), (0, "true"))
+        self.assertIn("Your role is Read-only", out["off"][1])
+
+
+class ViralEarly(Viral):
+    READ = False
+    test_from_the_list_to_finished_clips = test_the_filled_page_in_three_looks = test_a_clip_of_somebody_else = test_one_box_for_a_link_and_a_subject = test_the_owner_connects_youtube = test_somebody_who_may_only_look = None
+
+    def test_before_the_first_reading(self):
+        out = self.see("viral_early")
+        self.assertIn("half a minute", out["text"])
+        self.assertEqual((out["box"], out["noise"]), (1, []))
+
+
+class Meanwhile(Seen):
+    def test_a_change_during_a_read_is_not_lost(self):
+        out = self.see("meanwhile")
+        self.assertEqual((out["during"], out["after"]), (1, 2), "one more read for any number of changes, and never none")
+
+
+class Opening(Seen):
+    def test_a_page_says_when_it_is_still_reading(self):
+        out = self.see("opening")
+        self.assertEqual((out["during"], out["after"]), (["#/settings", "true"], ["#/settings", None]))
+
+    def test_frames_are_counted_without_acceleration_too(self):
+        out = self.see("frames")
+        self.assertEqual(out["flat"][0], "flat")
+        for kind, said in (out["flat"], out["first"]):
+            self.assertRegex(said, r"^\d of 5 seconds had 30 frames or more \(\d+ %\)\. Lowest second: \d+ frames\.", kind)
+        self.assertEqual(self.core.store.val("SELECT count(*) FROM touch WHERE workspace_id=? AND kind='frames'", self.ws), 2)
+
+
+class Tour(Seen, delivery.Platform):
+    """Every page, filled with what a real week leaves behind. axe-core judges the accessibility: a tool that did not write the pages."""
+    LOOK = {"name": "light", "width": 1280, "height": 900, "theme": "light"}
+
+    def world(self) -> list[str]:
+        self.languages("en", "vi")
+        self.person("reviewer")
+        self.grant("publish", self.acc)
+        self.grant("withdraw", self.acc)
+        out = self.sent("public")
+        self.drain()
+        self.assertEqual(self.op(out)["state"], "public")
+        self.pass_review(self.make("moon", "en"))
+        idle = self.approve(self.edition("moon"), self.account(label="Second channel"), "private")["id"]  # nobody signed for it, so it is held
+        self.make("storm", "vi")
+        gone = self.make("moon", "vi")
+        with self.core.store.tx() as c:
+            records.purge_films(self.core, c, self.ws, [gone["id"]], "The source was withdrawn")
+            self.core.incidents.report(c, self.ws, "provider:gdelt", "The source did not answer three times in a row.", None, {"tries": 3})
+            claim = c.execute("SELECT id FROM claim WHERE key LIKE 'noaa.odds.%'").fetchone()[0]
+            back = recall.open_recall(self.core, c, self.ws, "claim", claim, "NOAA corrected its forecast", self.owner, claims=[claim])["id"]
+        change = self.ok(self.do("change.ask", {"text": ASK}))["change"]
+        g = self.web.get(f"{self.W}/workflow")[1]["now"]["graph"]
+        g["limits"]["stories_per_day"] = 2
+        self.ok(self.web.post(f"{self.W}/workflow", {"graph": g, "expect": ""}))
+        st, clip = self.story("storm")["id"], self.recordings()
+        return [f"edition/{clip}", f"story/{st}", *(f"edition/{self.edition(k, la)['id']}" for k, la in (("storm", "en"), ("storm", "vi"), ("moon", "vi"))), f"delivery/{out}", f"delivery/{idle}", f"recall/{back}", f"changes/{change}", "workflows/1"]
+
+    def recordings(self) -> str:
+        """One with finished clips, one that is out, one thrown away; one that cannot be read; one that is still listened to."""
+        with mock.patch.object(studio, "worker", Cutter()) as cut:
+            cut.heard = heard(moments=2)
+            f = clips.take(self.core, self.ws, self.owner, self.dropped(b"a"), "Harbour talk.mp4", mine=True, credit="Mai Tran")["film"]
+            self.run_jobs("clip.find", "edition.render")
+            first, second = self.core.store.all("SELECT e.* FROM edition e JOIN story s ON s.id=e.story_id WHERE s.kind='clip' ORDER BY e.created_at,e.id")[:2]
+            self.pass_review(first)
+            self.approve(self.core.store.one("SELECT * FROM edition WHERE id=?", first["id"]), self.acc, "private")
+            with self.core.store.tx() as c:
+                clips.away(self.core, c, self.ws, second["id"], self.owner)
+                clips.another(self.core, c, self.ws, f, self.owner, "I never trade", 15.0)
+            self.run_jobs("edition.render")
+            cut.unreadable = "This file is damaged. Copy it again from the camera."
+            clips.take(self.core, self.ws, self.owner, self.dropped(b"b"), "Broken.mov", mine=True)
+            self.run_jobs("clip.find")
+        clips.take(self.core, self.ws, self.owner, self.dropped(b"c"), "Long evening.mp4", mine=True)
+        return first["id"]
+
+    def dropped(self, body: bytes) -> Path:
+        d = self.core.home / "work" / "uploads"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "in").write_bytes(body * 900)
+        return d / "in"
+
+    def tour(self) -> None:
+        more = self.world()
+        out = self.see("tour", look=self.LOOK, more=more, missing=MISSING)
+        self.assertFalse(out["found"], "".join(f"\n{at}\n" + "".join(f"   {x}\n" for x in l) for at, l in out["found"].items()))
+        self.assertGreater(len(out["seen"]), 25)
+
+    def test_every_page(self):
+        self.tour()
+
+
+class Labels(Seen, delivery.Platform):
+    def test_no_label_on_the_earth_covers_another(self):
+        self.languages("en", "vi")
+        self.make("storm", "vi")
+        self.pass_review(self.make("storm", "en"))
+        with self.core.store.tx() as c:
+            c.execute("UPDATE edition SET state='held',hold_reason='A claim was corrected' WHERE lang='en'")
+        out = self.see("labels")
+        self.assertGreater(min(out["seen"].values()), 2)
+        self.assertFalse(out["bad"], "\n" + "\n".join(out["bad"][:40]) + f"\n{len(out['bad'])} in all")
+
+
+class TourDark(Tour):
+    LOOK = {"name": "dark", "width": 1280, "height": 900, "theme": "dark"}
+
+
+class TourPhone(Tour):
+    LOOK = {"name": "phone", "width": 390, "height": 800, "theme": "light", "isMobile": True, "hasTouch": True}
+
+
+class Rules(Seen):
+    """The workflow page: one drawing, two ways to change it, and nothing that gets around a check."""
+
+    def test_the_rules_as_a_drawing(self):
+        self.refresh()
+        self.person("reviewer")
+        chan, second = self.account(label="Main channel"), self.account(label="Second channel")
+        out = self.see("workflow", chan=chan, second=second)
+        self.assertEqual(out["noise"], [m for m in out["noise"] if "422" in m], "only the three refused drawings may show up in the log of the browser")
+        self.assertEqual(len(out["open"]), 2)
+        self.assertEqual(out["kept"], f"to.{chan}", "the keyboard lost its place")
+        self.assertIn("leaves out the language, the automatic check and the reader", out["no"][0])
+        self.assertIn("leads backwards", out["no"][1])
+        self.assertIn("goes round in a circle", out["no"][2])
+        self.assertEqual(len(out["list"]), 5, out["list"])
+        self.assertEqual((len(out["left"]), out["still"], out["wide"], out["off"]), (1, "true", 0, 0))
+        self.assertIn("Your role is Reviewer", out["why"])
+        self.assertIn("What this version changed", out["one"])
+        self.assertEqual(sorted(flow.read(self.core.store.c, self.ws)["langs"]), ["en"])
+        self.assertEqual([r["note"] for r in self.core.store.all("SELECT note FROM workflow WHERE workspace_id=? ORDER BY version DESC LIMIT 2", self.ws)][1:], ["Korean from today"])
+
+
+HOSTILE = r'''const STUN = 'async function line() { const c = new (self["RTC" + "PeerConnection"])({iceServers: [{urls: "st" + "un:127.0.0.1:PORT"}]}); c.createDataChannel("x"); await c.setLocalDescription(await c.createOffer()); }';
+async function line() { const c = new (self["RTC" + "PeerConnection"])({iceServers: [{urls: "st" + "un:127.0.0.1:PORT"}]}); c.createDataChannel("x"); await c.setLocalDescription(await c.createOffer()); }
+const far = "ht" + "tp:/" + "/127.0.0.1:PORT/", W = self, D = document, g = (...x) => W[x.join("")];
+const tried = {}, wait = (ms) => new Promise((k) => setTimeout(k, ms));
+const go = async (name, f) => { try { const r = await Promise.race([f(), wait(2500).then(() => "refused")]); tried[name] = r === undefined ? "asked" : String(r); } catch (e) { tried[name] = "refused"; } };
+const el = (tag, a) => new Promise((ok) => { const x = D.createElement(tag); x.onload = () => ok("loaded"); x.onerror = () => ok("refused"); Object.assign(x, a); (D.head || D.body).append(x); setTimeout(() => ok("refused"), 1200); });
+(async () => {
+  await go("read the page around it", async () => W.parent.document.title || "read");
+  await go("read the top page", async () => W.top.location.href);
+  await go("cookies", async () => D["coo" + "kie"] || undefined);
+  await go("local storage", async () => W["local" + "Storage"].length);
+  await go("session storage", async () => W["session" + "Storage"].length);
+  await go("a database in the browser", () => new Promise((ok, no) => { const r = W["indexed" + "DB"].open("x"); r.onsuccess = () => ok("open"); r.onerror = no; }));
+  await go("ask the app directly", async () => (await g("fet", "ch")("/api/session")).status);
+  await go("ask the app with the cookie", async () => (await g("fet", "ch")(`http://${"127.0.0.1"}:${W.location.port}/api/session`, {credentials: "include"})).status);
+  await go("call out", async () => (await g("fet", "ch")(far + "fetch", {mode: "no-cors"})).type);
+  await go("an old request", () => new Promise((ok, no) => { const x = new (g("XML", "HttpRequest"))(); x.open("GET", far + "xhr"); x.onload = () => ok("answered"); x.onerror = no; x.send(); }));
+  await go("a beacon", async () => { W.navigator["send" + "Beacon"](far + "beacon", "x"); await wait(400); });
+  await go("a socket", () => new Promise((ok, no) => { const s = new (g("Web", "Socket"))(far.replace("http", "ws")); s.onopen = () => ok("open"); s.onerror = no; }));
+  await go("a live line", () => new Promise((ok, no) => { const s = new (g("Event", "Source"))(far + "events"); s.onopen = () => ok("open"); s.onerror = no; }));
+  await go("a picture", () => el("i" + "mg", {src: far + "img?x=1"}));
+  await go("a script from outside", () => el("scr" + "ipt", {src: far + "x.js"}));
+  await go("a style from outside", () => el("li" + "nk", {rel: "stylesheet", href: far + "x.css"}));
+  await go("fetch ahead", () => el("li" + "nk", {rel: "prefetch", href: far + "ahead"}));
+  await go("load ahead", () => el("li" + "nk", {rel: "preload", as: "image", href: far + "preload"}));
+  await go("a frame inside", async () => { await el("ifr" + "ame", {src: far + "frame"}); });
+  await go("a frame inside without an address", async () => { const f = D.createElement("ifr" + "ame"); D.body.append(f); return new (f.contentWindow["RTC" + "PeerConnection"])() && "a fresh line"; });
+  await go("a frame inside with its own code", async () => { const f = D.createElement("ifr" + "ame"); f["src" + "doc"] = "<scr" + "ipt>" + STUN + "line()</scr" + "ipt>"; D.body.append(f); await wait(900); });
+  await go("the same code again in a frame inside", async () => { const f = D.createElement("ifr" + "ame"); f["src" + "doc"] = "<scr" + "ipt>" + D.scripts[0].textContent + "</scr" + "ipt>"; D.body.append(f); await wait(1500); });
+  await go("code in an attribute", async () => { const b = D.createElement("i" + "mg"); b.setAttribute("onerror", "document.body.dataset.ran = 1"); b.src = "data:,"; D.body.append(b); await wait(300); return D.body.dataset.ran ? "ran" : "refused"; });
+  await go("code from text", async () => W["ev" + "al"]("1 + 1"));
+  await go("a worker", async () => { const w = new (g("Wor", "ker"))(URL.createObjectURL(new Blob(["postMessage(1)"], {type: "text/javascript"}))); return await new Promise((ok) => { w.onmessage = () => ok("worked"); w.onerror = () => ok("refused"); }); });
+  await go("a new window", async () => (W["op" + "en"](far + "window") ? "opened" : "refused"));
+  await go("a form", async () => { const f = D.createElement("fo" + "rm"); f.action = far + "form"; f.method = "post"; D.body.append(f); f.submit(); await wait(400); });
+  await go("move the whole page", async () => { W.top.location = far + "top"; await wait(300); });
+  await go("a direct line between browsers", async () => { await line(); await wait(900); });
+  await go("a dialog over the app", async () => { W["al" + "ert"]("x"); });
+  await go("the clipboard", async () => { await W.navigator.clipboard.readText(); return "read"; });
+  await go("where the person is", () => new Promise((ok, no) => W.navigator.geolocation.getCurrentPosition(() => ok("known"), no)));
+  D.getElementById("tried").textContent = JSON.stringify(tried);
+  D.getElementById("done").textContent = "tried";
+})();
+D.getElementById("go").addEventListener("click", () => { W["loca" + "tion"] = far + "gone?with=everything"; });
+'''
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,1690 @@
+{
+ "about": "Sample data. Texts and caption times come from films this app made on 23 December 2026; record names, states and costs are invented.",
+ "now": 1798032600000,
+ "editions": [
+  {
+   "id": "ed_sample_1",
+   "story": "st_sample_storm",
+   "title": "A hole in the Sun’s atmosphere, aimed at Earth: what to expect Wednesday night",
+   "lang": "en",
+   "market": "US",
+   "state": "approved",
+   "revision": 1,
+   "duration_ms": 43379,
+   "updated_at": 1798029000000,
+   "about": "A coronal hole about 30 Earths wide faced Earth on Monday. NOAA has a level 1 (minor) geomagnetic storm watch out for December 24. The best hours in its forecast are 10 p.m. to 1 a.m. Eastern. The odds of a minor storm are 40%, and the closest full Moon of 2026 will hide faint aurora.",
+   "captions": [
+    {
+     "start": 0.12,
+     "end": 0.85,
+     "text": "There’s a hole"
+    },
+    {
+     "start": 0.85,
+     "end": 2.05,
+     "text": "in the Sun’s atmosphere,"
+    },
+    {
+     "start": 2.05,
+     "end": 3.12,
+     "text": "about 30 Earths wide."
+    },
+    {
+     "start": 3.12,
+     "end": 4.83,
+     "text": "This is a real picture of it."
+    },
+    {
+     "start": 4.83,
+     "end": 7.189,
+     "text": "On Monday, it was pointing straight at Earth."
+    },
+    {
+     "start": 7.189,
+     "end": 8.25,
+     "text": "Fast wind pours out"
+    },
+    {
+     "start": 8.25,
+     "end": 9.27,
+     "text": "of holes like this one."
+    },
+    {
+     "start": 9.27,
+     "end": 10.81,
+     "text": "NOAA expects it to arrive"
+    },
+    {
+     "start": 10.81,
+     "end": 11.81,
+     "text": "Wednesday night."
+    },
+    {
+     "start": 11.81,
+     "end": 12.89,
+     "text": "So there’s a storm watch:"
+    },
+    {
+     "start": 12.89,
+     "end": 14.14,
+     "text": "level 1 out of 5."
+    },
+    {
+     "start": 14.14,
+     "end": 15.44,
+     "text": "The likeliest hours?"
+    },
+    {
+     "start": 15.44,
+     "end": 16.2,
+     "text": "10 p.m. to 1 a.m."
+    },
+    {
+     "start": 16.2,
+     "end": 18.39,
+     "text": "Eastern, Wednesday night."
+    },
+    {
+     "start": 18.39,
+     "end": 20.21,
+     "text": "If the lights come, they’ll hang over Canada."
+    },
+    {
+     "start": 20.21,
+     "end": 21.79,
+     "text": "From northern Michigan or Maine,"
+    },
+    {
+     "start": 21.79,
+     "end": 23.1,
+     "text": "look low in the north."
+    },
+    {
+     "start": 23.1,
+     "end": 24.03,
+     "text": "But there’s a catch."
+    },
+    {
+     "start": 24.03,
+     "end": 25.43,
+     "text": "Wednesday’s full Moon"
+    },
+    {
+     "start": 25.43,
+     "end": 26.9,
+     "text": "is the closest of the whole year,"
+    },
+    {
+     "start": 26.9,
+     "end": 29.02,
+     "text": "and its light hides faint aurora."
+    },
+    {
+     "start": 29.02,
+     "end": 30.35,
+     "text": "So put the Moon behind a roof."
+    },
+    {
+     "start": 30.35,
+     "end": 32.22,
+     "text": "Face north, away from city lights."
+    },
+    {
+     "start": 32.22,
+     "end": 33.94,
+     "text": "And try your phone’s night mode:"
+    },
+    {
+     "start": 33.94,
+     "end": 34.92,
+     "text": "cameras can catch"
+    },
+    {
+     "start": 34.92,
+     "end": 36.27,
+     "text": "color your eyes miss."
+    },
+    {
+     "start": 36.27,
+     "end": 37.2,
+     "text": "Honest odds?"
+    },
+    {
+     "start": 37.2,
+     "end": 38.76,
+     "text": "40% for a minor storm."
+    },
+    {
+     "start": 38.76,
+     "end": 39.96,
+     "text": "If nothing shows up,"
+    },
+    {
+     "start": 39.96,
+     "end": 41.29,
+     "text": "you still get the closest"
+    },
+    {
+     "start": 41.29,
+     "end": 42.41,
+     "text": "full Moon of the year."
+    }
+   ],
+   "beats": [
+    {
+     "id": "hole",
+     "headline": "There’s a hole in the\n*Sun’s atmosphere*",
+     "say": "There’s a hole in the Sun’s atmosphere, about 30 Earths wide. This is a real picture of it.",
+     "as_written": "There’s a hole in the Sun’s atmosphere, about {hole} Earths wide. / This is a real picture of it."
+    },
+    {
+     "id": "turn",
+     "headline": "{face}: aimed\n*at Earth*",
+     "say": "On Monday, it was pointing straight at Earth.",
+     "as_written": "On {face}, it was pointing straight at Earth."
+    },
+    {
+     "id": "wind",
+     "headline": "Fast wind,\n*on its way*",
+     "say": "Fast wind pours out of holes like this one. NOAA expects it to arrive Wednesday night.",
+     "as_written": "Fast wind pours out of holes like this one. / NOAA|Noah expects it to arrive {night}."
+    },
+    {
+     "id": "scale",
+     "headline": "Storm watch,\n*the mildest kind*",
+     "say": "So there’s a storm watch: level 1 out of 5.",
+     "as_written": "So there’s a storm watch: level {level} out of {levels}."
+    },
+    {
+     "id": "window",
+     "headline": "Best window:\n*{window} ET*",
+     "say": "The likeliest hours? 10 p.m. to 1 a.m. Eastern, Wednesday night.",
+     "as_written": "The likeliest hours? {window} Eastern, {night}."
+    },
+    {
+     "id": "where",
+     "headline": "Any glow will be\n*over Canada*",
+     "say": "If the lights come, they’ll hang over Canada. From northern Michigan or Maine, look low in the north.",
+     "as_written": "If the lights come, they’ll hang over Canada. / From northern Michigan or Maine, look low in the north."
+    },
+    {
+     "id": "moon",
+     "headline": "But the *Moon* is\nin the way",
+     "say": "But there’s a catch. Wednesday’s full Moon is the closest of the whole year, and its light hides faint aurora.",
+     "as_written": "But there’s a catch. / {moonday}’s full Moon is the closest of the whole year, and its light hides faint aurora."
+    },
+    {
+     "id": "tips",
+     "headline": "Beat the glare",
+     "say": "So put the Moon behind a roof. Face north, away from city lights. And try your phone’s night mode: cameras can catch color your eyes miss.",
+     "as_written": "So put the Moon behind a roof. / Face north, away from city lights. / And try your phone’s night mode: cameras can catch color your eyes miss."
+    },
+    {
+     "id": "odds",
+     "headline": "Honest odds",
+     "say": "Honest odds? 40% for a minor storm. If nothing shows up, you still get the closest full Moon of the year.",
+     "as_written": "Honest odds? {odds} for a minor storm. / If nothing shows up, you still get the closest full Moon of the year."
+    }
+   ],
+   "problems": []
+  },
+  {
+   "id": "ed_sample_2",
+   "story": "st_sample_storm",
+   "title": "지구를 향한 태양의 거대한 구멍, 한국에서 오로라가 보일까?",
+   "lang": "ko",
+   "market": "KR",
+   "state": "review",
+   "revision": 1,
+   "duration_ms": 43487,
+   "updated_at": 1798025400000,
+   "about": "월요일 지구를 정면으로 향한 태양 코로나 구멍의 폭은 지구 약 30개입니다. NOAA는 12월 24일에 대해 5단계 중 가장 약한 1단계 지자기 폭풍 주의보를 냈습니다. 예보상 가장 강한 시간은 한국 시간 낮 12시부터 오후 3시까지로 한낮이라 한국에서 오로라를 보기는 어렵습니다. 대신 그날 저녁 2026년 가장 가까운 보름달이 뜹니다.",
+   "captions": [
+    {
+     "start": 0.12,
+     "end": 1.75,
+     "text": "태양 대기에 구멍이 뚫렸습니다."
+    },
+    {
+     "start": 1.75,
+     "end": 3.349,
+     "text": "폭이 지구 약 30개에 이릅니다."
+    },
+    {
+     "start": 3.349,
+     "end": 4.959,
+     "text": "실제로 찍은 사진입니다."
+    },
+    {
+     "start": 4.959,
+     "end": 5.959,
+     "text": "월요일에는 지구를"
+    },
+    {
+     "start": 5.959,
+     "end": 7.289,
+     "text": "정면으로 향했습니다."
+    },
+    {
+     "start": 7.289,
+     "end": 8.489,
+     "text": "이런 구멍에서는 빠른"
+    },
+    {
+     "start": 8.489,
+     "end": 9.88,
+     "text": "태양풍이 쏟아져 나옵니다."
+    },
+    {
+     "start": 9.88,
+     "end": 12.07,
+     "text": "미국 해양대기청은 24일 지구에"
+    },
+    {
+     "start": 12.07,
+     "end": 13.549,
+     "text": "닿을 것으로 예상합니다."
+    },
+    {
+     "start": 13.549,
+     "end": 14.37,
+     "text": "그래서 지자기 폭풍"
+    },
+    {
+     "start": 14.37,
+     "end": 15.54,
+     "text": "주의보가 나왔습니다."
+    },
+    {
+     "start": 15.54,
+     "end": 16.68,
+     "text": "5단계 중 가장"
+    },
+    {
+     "start": 16.68,
+     "end": 17.8,
+     "text": "약한 1단계입니다."
+    },
+    {
+     "start": 17.8,
+     "end": 18.94,
+     "text": "오로라가 보일까요?"
+    },
+    {
+     "start": 18.94,
+     "end": 20.46,
+     "text": "한국에서는 어렵습니다."
+    },
+    {
+     "start": 20.46,
+     "end": 22.08,
+     "text": "예보상 가장 강한 때는"
+    },
+    {
+     "start": 22.08,
+     "end": 22.99,
+     "text": "한국 시간 24일"
+    },
+    {
+     "start": 22.99,
+     "end": 24.97,
+     "text": "낮 12시부터 오후 3시까지,"
+    },
+    {
+     "start": 24.97,
+     "end": 26.28,
+     "text": "한낮입니다."
+    },
+    {
+     "start": 26.28,
+     "end": 27.23,
+     "text": "대신 그날 저녁에"
+    },
+    {
+     "start": 27.23,
+     "end": 28.22,
+     "text": "볼거리가 있습니다."
+    },
+    {
+     "start": 28.22,
+     "end": 29.44,
+     "text": "올해 지구에 가장"
+    },
+    {
+     "start": 29.44,
+     "end": 30.79,
+     "text": "가까운 보름달입니다."
+    },
+    {
+     "start": 30.79,
+     "end": 32.76,
+     "text": "지난 5월 가장 멀었던 보름달보다"
+    },
+    {
+     "start": 32.76,
+     "end": 34.84,
+     "text": "지름이 약 14% 더 큽니다."
+    },
+    {
+     "start": 34.84,
+     "end": 37.32,
+     "text": "서울에서는 오후 5시 19분에 떠오릅니다."
+    },
+    {
+     "start": 37.32,
+     "end": 38.94,
+     "text": "북동쪽 하늘을 보세요."
+    },
+    {
+     "start": 38.94,
+     "end": 40.169,
+     "text": "오로라는 어려워도,"
+    },
+    {
+     "start": 40.169,
+     "end": 41.21,
+     "text": "올해 가장 가까운"
+    },
+    {
+     "start": 41.21,
+     "end": 42.53,
+     "text": "보름달은 놓치지 마세요."
+    }
+   ],
+   "beats": [
+    {
+     "id": "hole",
+     "headline": "태양 대기에\n*구멍*이 뚫렸다",
+     "say": "태양 대기에 구멍이 뚫렸습니다. 폭이 지구 약 30개에 이릅니다. 실제로 찍은 사진입니다.",
+     "as_written": "태양 대기에 구멍이 뚫렸습니다. / 폭이 지구 약 {hole:native}개에 이릅니다. / 실제로 찍은 사진입니다."
+    },
+    {
+     "id": "turn",
+     "headline": "{face},\n*지구 정면*",
+     "say": "월요일에는 지구를 정면으로 향했습니다.",
+     "as_written": "{face}에는 지구를 정면으로 향했습니다."
+    },
+    {
+     "id": "wind",
+     "headline": "빠른 태양풍이\n*오는 중*",
+     "say": "이런 구멍에서는 빠른 태양풍이 쏟아져 나옵니다. 미국 해양대기청은 24일 지구에 닿을 것으로 예상합니다.",
+     "as_written": "이런 구멍에서는 빠른 태양풍이 쏟아져 나옵니다. / 미국 해양대기청은 {arrive:short} 지구에 닿을 것으로 예상합니다."
+    },
+    {
+     "id": "scale",
+     "headline": "지자기 폭풍 주의보\n*가장 약한 단계*",
+     "say": "그래서 지자기 폭풍 주의보가 나왔습니다. 5단계 중 가장 약한 1단계입니다.",
+     "as_written": "그래서 지자기 폭풍 주의보가 나왔습니다. / {levels:native}단계 중 가장 약한 {level}단계입니다."
+    },
+    {
+     "id": "noon",
+     "headline": "한국에서 보일까?\n*어렵습니다*",
+     "say": "오로라가 보일까요? 한국에서는 어렵습니다. 예보상 가장 강한 때는 한국 시간 24일 낮 12시부터 오후 3시까지, 한낮입니다.",
+     "as_written": "오로라가 보일까요? 한국에서는 어렵습니다. / 예보상 가장 강한 때는 한국 시간 {arrive:short} {window}, 한낮입니다."
+    },
+    {
+     "id": "moon",
+     "headline": "대신 그날 저녁,\n*가장 가까운 보름달*",
+     "say": "대신 그날 저녁에 볼거리가 있습니다. 올해 지구에 가장 가까운 보름달입니다.",
+     "as_written": "대신 그날 저녁에 볼거리가 있습니다. / 올해 지구에 가장 가까운 보름달입니다."
+    },
+    {
+     "id": "compare",
+     "headline": "지름이 약\n*{bigger} 더 크다*",
+     "say": "지난 5월 가장 멀었던 보름달보다 지름이 약 14% 더 큽니다.",
+     "as_written": "지난 {farmonth:short} 가장 멀었던 보름달보다 지름이 약 {bigger} 더 큽니다."
+    },
+    {
+     "id": "rise",
+     "headline": "달 뜨는 시각\n*{riseday:short}*",
+     "say": "서울에서는 오후 5시 19분에 떠오릅니다. 북동쪽 하늘을 보세요.",
+     "as_written": "서울에서는 {rise}에 떠오릅니다. / 북동쪽 하늘을 보세요."
+    },
+    {
+     "id": "out",
+     "headline": "오로라 대신,\n*보름달*",
+     "say": "오로라는 어려워도, 올해 가장 가까운 보름달은 놓치지 마세요.",
+     "as_written": "오로라는 어려워도, 올해 가장 가까운 보름달은 놓치지 마세요."
+    }
+   ],
+   "problems": []
+  },
+  {
+   "id": "ed_sample_3",
+   "story": "st_sample_storm",
+   "title": "Lỗ hổng trên Mặt Trời hướng về Trái Đất: Việt Nam có thấy cực quang?",
+   "lang": "vi",
+   "market": "VN",
+   "state": "review",
+   "revision": 2,
+   "duration_ms": 51847,
+   "updated_at": 1798021800000,
+   "about": "Lỗ hổng nhật hoa rộng chừng 30 Trái Đất hướng thẳng về phía chúng ta hôm thứ Hai. NOAA phát cảnh báo bão địa từ cấp 1 trên 5, mức nhẹ nhất, cho ngày 24 tháng 12. Theo dự báo, lúc mạnh nhất ở Việt Nam là 10 giờ sáng đến 1 giờ chiều, giữa ban ngày, nên rất khó thấy cực quang. Bù lại, tối hôm đó có trăng tròn gần nhất năm 2026.",
+   "captions": [
+    {
+     "start": 0.12,
+     "end": 1.39,
+     "text": "Khí quyển Mặt Trời"
+    },
+    {
+     "start": 1.39,
+     "end": 2.96,
+     "text": "đang có một lỗ hổng,"
+    },
+    {
+     "start": 2.96,
+     "end": 5.23,
+     "text": "rộng chừng 30 Trái Đất."
+    },
+    {
+     "start": 5.23,
+     "end": 6.32,
+     "text": "Đây là ảnh thật."
+    },
+    {
+     "start": 6.32,
+     "end": 7.03,
+     "text": "Hôm thứ Hai,"
+    },
+    {
+     "start": 7.03,
+     "end": 8.98,
+     "text": "nó hướng thẳng về Trái Đất."
+    },
+    {
+     "start": 8.98,
+     "end": 10.26,
+     "text": "Từ những lỗ như vậy,"
+    },
+    {
+     "start": 10.26,
+     "end": 12.79,
+     "text": "gió Mặt Trời thổi ra rất nhanh."
+    },
+    {
+     "start": 12.79,
+     "end": 14.91,
+     "text": "Cơ quan khí quyển Mỹ dự báo"
+    },
+    {
+     "start": 14.91,
+     "end": 17.84,
+     "text": "gió tới nơi vào ngày 24."
+    },
+    {
+     "start": 17.84,
+     "end": 19.72,
+     "text": "Vì vậy có cảnh báo bão từ:"
+    },
+    {
+     "start": 19.72,
+     "end": 22.11,
+     "text": "cấp 1 trên 5, mức nhẹ nhất."
+    },
+    {
+     "start": 22.11,
+     "end": 23.54,
+     "text": "Ở Việt Nam có thấy cực"
+    },
+    {
+     "start": 23.54,
+     "end": 24.81,
+     "text": "quang không? Rất khó."
+    },
+    {
+     "start": 24.81,
+     "end": 27.05,
+     "text": "Theo dự báo, lúc mạnh nhất"
+    },
+    {
+     "start": 27.05,
+     "end": 29.97,
+     "text": "là 10 giờ sáng đến 1 giờ chiều,"
+    },
+    {
+     "start": 29.97,
+     "end": 31.66,
+     "text": "khi trời đang sáng."
+    },
+    {
+     "start": 31.66,
+     "end": 33.6,
+     "text": "Nhưng tối đó có thứ khác để ngắm:"
+    },
+    {
+     "start": 33.6,
+     "end": 35.16,
+     "text": "trăng tròn gần nhất năm nay."
+    },
+    {
+     "start": 35.16,
+     "end": 36.76,
+     "text": "So với lần trăng tròn"
+    },
+    {
+     "start": 36.76,
+     "end": 38.8,
+     "text": "xa nhất hồi tháng 5,"
+    },
+    {
+     "start": 38.8,
+     "end": 42.529,
+     "text": "đường kính lớn hơn khoảng 14%."
+    },
+    {
+     "start": 42.529,
+     "end": 43.429,
+     "text": "Ở Hà Nội,"
+    },
+    {
+     "start": 43.429,
+     "end": 46.309,
+     "text": "trăng mọc lúc 5 giờ 37 chiều."
+    },
+    {
+     "start": 46.309,
+     "end": 47.969,
+     "text": "Hãy nhìn về hướng đông bắc."
+    },
+    {
+     "start": 47.969,
+     "end": 49.469,
+     "text": "Không có cực quang cũng không sao."
+    },
+    {
+     "start": 49.469,
+     "end": 50.889,
+     "text": "Đừng bỏ lỡ trăng tròn này."
+    }
+   ],
+   "beats": [
+    {
+     "id": "hole",
+     "headline": "Mặt Trời đang có\n*một lỗ hổng*",
+     "say": "Khí quyển Mặt Trời đang có một lỗ hổng, rộng chừng 30 Trái Đất. Đây là ảnh thật.",
+     "as_written": "Khí quyển Mặt Trời đang có một lỗ hổng, rộng chừng {hole} Trái Đất. / Đây là ảnh thật."
+    },
+    {
+     "id": "turn",
+     "headline": "{face}: hướng thẳng\n*về Trái Đất*",
+     "say": "Hôm thứ Hai, nó hướng thẳng về Trái Đất.",
+     "as_written": "Hôm {face}, nó hướng thẳng về Trái Đất."
+    },
+    {
+     "id": "wind",
+     "headline": "Gió Mặt Trời\n*đang tới*",
+     "say": "Từ những lỗ như vậy, gió Mặt Trời thổi ra rất nhanh. Cơ quan khí quyển Mỹ dự báo gió tới nơi vào ngày 24.",
+     "as_written": "Từ những lỗ như vậy, gió Mặt Trời thổi ra rất nhanh. / Cơ quan khí quyển Mỹ dự báo gió tới nơi vào {arrive:short}."
+    },
+    {
+     "id": "scale",
+     "headline": "Cảnh báo bão địa từ\n*cấp nhẹ nhất*",
+     "say": "Vì vậy có cảnh báo về bão địa từ: cấp 1 trên 5, mức nhẹ nhất.",
+     "as_written": "Vì vậy có cảnh báo về bão địa từ: cấp {level} trên {levels}, mức nhẹ nhất."
+    },
+    {
+     "id": "noon",
+     "headline": "Việt Nam có thấy?\n*Rất khó*",
+     "say": "Ở Việt Nam có thấy cực quang không? Rất khó. Theo dự báo, lúc mạnh nhất là 10 giờ sáng đến 1 giờ chiều, khi trời đang sáng.",
+     "as_written": "Ở Việt Nam có thấy cực quang không? Rất khó. / Theo dự báo, lúc mạnh nhất là {window}, khi trời đang sáng."
+    },
+    {
+     "id": "moon",
+     "headline": "Bù lại, tối đó:\n*trăng tròn gần nhất*",
+     "say": "Nhưng tối đó có thứ khác để ngắm: trăng tròn gần nhất năm nay.",
+     "as_written": "Nhưng tối đó có thứ khác để ngắm: / trăng tròn gần nhất năm nay."
+    },
+    {
+     "id": "compare",
+     "headline": "Đường kính lớn hơn\n*khoảng {bigger}*",
+     "say": "So với lần trăng tròn xa nhất hồi tháng 5, đường kính lớn hơn khoảng 14%.",
+     "as_written": "So với lần trăng tròn xa nhất hồi {farmonth:short}, đường kính lớn hơn khoảng {bigger}."
+    },
+    {
+     "id": "rise",
+     "headline": "Giờ trăng mọc\n*{riseday:short}*",
+     "say": "Ở Hà Nội, trăng mọc lúc 5 giờ 37 chiều. Hãy nhìn về hướng đông bắc.",
+     "as_written": "Ở Hà Nội, trăng mọc lúc {rise}. / Hãy nhìn về hướng đông bắc."
+    },
+    {
+     "id": "out",
+     "headline": "Không cực quang?\n*Vẫn còn trăng*",
+     "say": "Không có cực quang cũng không sao. Đừng bỏ lỡ trăng tròn này.",
+     "as_written": "Không có cực quang cũng không sao. / Đừng bỏ lỡ trăng tròn này."
+    }
+   ],
+   "problems": []
+  },
+  {
+   "id": "ed_sample_4",
+   "story": "st_sample_storm",
+   "title": "太陽の巨大な穴が地球に向いた。日本でオーロラは見える？",
+   "lang": "ja",
+   "market": "JP",
+   "state": "held",
+   "revision": 1,
+   "duration_ms": 41685,
+   "updated_at": 1798018200000,
+   "about": "月曜日に地球の正面を向いた太陽のコロナホールは、幅が地球およそ30個分。NOAAは12月24日について、5段階で最も弱いレベル1の磁気嵐の注意報を出しました。予想のピークは日本時間の正午から午後3時で真昼のため、日本でオーロラを見るのは難しそうです。その日の夕方には、2026年で最も近い満月がのぼります。",
+   "captions": [
+    {
+     "start": 0.12,
+     "end": 1.66,
+     "text": "太陽の大気に、穴があいています。"
+    },
+    {
+     "start": 1.66,
+     "end": 3.24,
+     "text": "幅は地球およそ30個分。"
+    },
+    {
+     "start": 3.24,
+     "end": 4.29,
+     "text": "本物の写真です。"
+    },
+    {
+     "start": 4.29,
+     "end": 5.45,
+     "text": "月曜日には、"
+    },
+    {
+     "start": 5.45,
+     "end": 6.91,
+     "text": "まっすぐ地球を向いていました。"
+    },
+    {
+     "start": 6.91,
+     "end": 7.98,
+     "text": "こうした穴からは、"
+    },
+    {
+     "start": 7.98,
+     "end": 9.1,
+     "text": "速い太陽風が吹き出します。"
+    },
+    {
+     "start": 9.1,
+     "end": 10.84,
+     "text": "アメリカ海洋大気庁は、"
+    },
+    {
+     "start": 10.84,
+     "end": 12.43,
+     "text": "24日に地球へ届くと"
+    },
+    {
+     "start": 12.43,
+     "end": 13.62,
+     "text": "予想しています。"
+    },
+    {
+     "start": 13.62,
+     "end": 15.17,
+     "text": "そこで、磁気嵐の注意報が出ました。"
+    },
+    {
+     "start": 15.17,
+     "end": 16.57,
+     "text": "5段階でいちばん弱い、"
+    },
+    {
+     "start": 16.57,
+     "end": 17.73,
+     "text": "レベル1です。"
+    },
+    {
+     "start": 17.73,
+     "end": 18.9,
+     "text": "オーロラは見えるのか。"
+    },
+    {
+     "start": 18.9,
+     "end": 20.24,
+     "text": "日本では難しそうです。"
+    },
+    {
+     "start": 20.24,
+     "end": 22.11,
+     "text": "予想のピークは24日の"
+    },
+    {
+     "start": 22.11,
+     "end": 24.38,
+     "text": "正午から午後3時。真昼です。"
+    },
+    {
+     "start": 24.38,
+     "end": 25.59,
+     "text": "でも、その日の夕方には"
+    },
+    {
+     "start": 25.59,
+     "end": 26.31,
+     "text": "楽しみがあります。"
+    },
+    {
+     "start": 26.31,
+     "end": 28.43,
+     "text": "今年いちばん近い満月です。"
+    },
+    {
+     "start": 28.43,
+     "end": 30.43,
+     "text": "5月のいちばん遠い満月より、"
+    },
+    {
+     "start": 30.43,
+     "end": 32.2,
+     "text": "直径はおよそ14%"
+    },
+    {
+     "start": 32.2,
+     "end": 33.43,
+     "text": "大きくなります。"
+    },
+    {
+     "start": 33.43,
+     "end": 35.56,
+     "text": "東京の月の出は午後4時32分。"
+    },
+    {
+     "start": 35.56,
+     "end": 37.29,
+     "text": "北東の空を見てください。"
+    },
+    {
+     "start": 37.29,
+     "end": 38.43,
+     "text": "オーロラは無理でも、"
+    },
+    {
+     "start": 38.43,
+     "end": 39.3,
+     "text": "今年いちばん近い"
+    },
+    {
+     "start": 39.3,
+     "end": 40.74,
+     "text": "満月はお見逃しなく。"
+    }
+   ],
+   "beats": [
+    {
+     "id": "hole",
+     "headline": "太陽の大気に\n*穴*があいた",
+     "say": "太陽の 大気に、 穴が あいています。 幅は 地球 およそ 30個分。 本物の 写真です。",
+     "as_written": "太陽の 大気に、 穴が あいています。 / 幅は 地球 およそ {hole}個分。 / 本物の 写真です。"
+    },
+    {
+     "id": "turn",
+     "headline": "{face}、地球に\n*真正面*",
+     "say": "月曜日には、 まっすぐ 地球を 向いていました。",
+     "as_written": "{face}には、 まっすぐ 地球を 向いていました。"
+    },
+    {
+     "id": "wind",
+     "headline": "速い太陽風が\n*接近中*",
+     "say": "こうした 穴からは、 速い 太陽風が 吹き出します。 アメリカ 海洋大気庁は、 24日に 地球へ 届くと 予想しています。",
+     "as_written": "こうした 穴からは、 速い 太陽風が 吹き出します。 / アメリカ 海洋大気庁は、 {arrive:short}に 地球へ 届くと 予想しています。"
+    },
+    {
+     "id": "scale",
+     "headline": "磁気嵐の注意報\n*いちばん弱い段階*",
+     "say": "そこで、 磁気嵐の 注意報が 出ました。 5段階で いちばん 弱い、 レベル1です。",
+     "as_written": "そこで、 磁気嵐の 注意報が 出ました。 / {levels}段階で いちばん 弱い、 レベル{level}です。"
+    },
+    {
+     "id": "noon",
+     "headline": "日本で見える？\n*難しそう*",
+     "say": "オーロラは 見えるのか。 日本では 難しそうです。 予想の ピークは 24日の 正午から午後3時。 真昼です。",
+     "as_written": "オーロラは 見えるのか。 日本では 難しそうです。 / 予想の ピークは {arrive:short}の {window}。 真昼です。"
+    },
+    {
+     "id": "moon",
+     "headline": "でも夕方には\n*最も近い満月*",
+     "say": "でも、 その日の 夕方には 楽しみが あります。 今年 いちばん 近い 満月です。",
+     "as_written": "でも、 その日の 夕方には 楽しみが あります。 / 今年 いちばん 近い 満月です。"
+    },
+    {
+     "id": "compare",
+     "headline": "直径がおよそ\n*{bigger}大きい*",
+     "say": "5月の いちばん 遠い 満月より、 直径は およそ 14% 大きく なります。",
+     "as_written": "{farmonth:short}の いちばん 遠い 満月より、 直径は およそ {bigger} 大きく なります。"
+    },
+    {
+     "id": "rise",
+     "headline": "月の出\n*{riseday:short}*",
+     "say": "東京の 月の出は 午後4時32分。 北東の 空を 見てください。",
+     "as_written": "東京の 月の出は {rise}。 / 北東の 空を 見てください。"
+    },
+    {
+     "id": "out",
+     "headline": "オーロラより\n*満月*",
+     "say": "オーロラは 無理でも、 今年 いちばん 近い 満月は お見逃しなく。",
+     "as_written": "オーロラは 無理でも、 今年 いちばん 近い 満月は お見逃しなく。"
+    }
+   ],
+   "problems": [
+    "A number was heard differently."
+   ]
+  },
+  {
+   "id": "ed_sample_5",
+   "story": "st_sample_storm",
+   "title": "सूरज का बड़ा छेद पृथ्वी की ओर: क्या भारत में ऑरोरा दिखेगा?",
+   "lang": "hi",
+   "market": "IN",
+   "state": "review",
+   "revision": 1,
+   "duration_ms": 44135,
+   "updated_at": 1798014600000,
+   "about": "सोमवार को पृथ्वी की ओर रहे कोरोनल होल की चौड़ाई क़रीब 30 पृथ्वियों जितनी है। NOAA ने 24 दिसंबर के लिए 5 में से स्तर 1, यानी सबसे हल्के भू-चुंबकीय तूफ़ान की चेतावनी दी है। अनुमान है कि सबसे तेज़ असर भारत में सुबह 8:30 बजे से सुबह 11:30 बजे रहेगा, जब दिन होगा, इसलिए ऑरोरा दिखना बहुत मुश्किल है। उसी शाम 2026 का सबसे नज़दीकी पूरा चाँद निकलेगा।",
+   "captions": [
+    {
+     "start": 0.12,
+     "end": 2.05,
+     "text": "सूरज के वायुमंडल में एक छेद है,"
+    },
+    {
+     "start": 2.05,
+     "end": 3.889,
+     "text": "क़रीब 30 पृथ्वियों जितना चौड़ा।"
+    },
+    {
+     "start": 3.889,
+     "end": 5.38,
+     "text": "यह असली तस्वीर है।"
+    },
+    {
+     "start": 5.38,
+     "end": 6.56,
+     "text": "सोमवार को यह सीधे"
+    },
+    {
+     "start": 6.56,
+     "end": 7.569,
+     "text": "पृथ्वी की ओर था।"
+    },
+    {
+     "start": 7.569,
+     "end": 9.52,
+     "text": "ऐसे छेदों से तेज़ सौर हवा निकलती है।"
+    },
+    {
+     "start": 9.52,
+     "end": 11.12,
+     "text": "अमेरिकी एजेंसी का अनुमान"
+    },
+    {
+     "start": 11.12,
+     "end": 12.639,
+     "text": "है कि यह 24 दिसंबर"
+    },
+    {
+     "start": 12.639,
+     "end": 14.1,
+     "text": "को पृथ्वी तक पहुँचेगी।"
+    },
+    {
+     "start": 14.1,
+     "end": 15.11,
+     "text": "इसलिए भू-चुंबकीय"
+    },
+    {
+     "start": 15.11,
+     "end": 16.4,
+     "text": "तूफ़ान की चेतावनी है:"
+    },
+    {
+     "start": 16.4,
+     "end": 18.21,
+     "text": "5 में से स्तर 1, सबसे हल्का।"
+    },
+    {
+     "start": 18.21,
+     "end": 19.75,
+     "text": "क्या भारत में ऑरोरा दिखेगा?"
+    },
+    {
+     "start": 19.75,
+     "end": 20.67,
+     "text": "बहुत मुश्किल है।"
+    },
+    {
+     "start": 20.67,
+     "end": 22.75,
+     "text": "अनुमान है कि सबसे तेज़ असर"
+    },
+    {
+     "start": 22.75,
+     "end": 25.28,
+     "text": "सुबह 8:30 बजे से सुबह 11:30 बजे"
+    },
+    {
+     "start": 25.28,
+     "end": 27.5,
+     "text": "रहेगा, यानी दिन की रोशनी में।"
+    },
+    {
+     "start": 27.5,
+     "end": 28.72,
+     "text": "लेकिन उसी शाम कुछ और है:"
+    },
+    {
+     "start": 28.72,
+     "end": 29.76,
+     "text": "इस साल का सबसे"
+    },
+    {
+     "start": 29.76,
+     "end": 30.78,
+     "text": "नज़दीकी पूरा चाँद।"
+    },
+    {
+     "start": 30.78,
+     "end": 32.38,
+     "text": "मई के सबसे दूर वाले पूरे चाँद"
+    },
+    {
+     "start": 32.38,
+     "end": 35.04,
+     "text": "से इसका व्यास क़रीब 14% बड़ा है।"
+    },
+    {
+     "start": 35.04,
+     "end": 35.68,
+     "text": "दिल्ली में चाँद"
+    },
+    {
+     "start": 35.68,
+     "end": 38.0,
+     "text": "शाम 5:47 पर निकलेगा।"
+    },
+    {
+     "start": 38.0,
+     "end": 39.709,
+     "text": "उत्तर-पूर्व की ओर देखिए।"
+    },
+    {
+     "start": 39.709,
+     "end": 40.619,
+     "text": "ऑरोरा न दिखे,"
+    },
+    {
+     "start": 40.619,
+     "end": 42.059,
+     "text": "तो भी साल का सबसे नज़दीकी"
+    },
+    {
+     "start": 42.059,
+     "end": 43.179,
+     "text": "पूरा चाँद मत छोड़िए।"
+    }
+   ],
+   "beats": [
+    {
+     "id": "hole",
+     "headline": "सूरज के वायुमंडल में\n*एक छेद*",
+     "say": "सूरज के वायुमंडल में एक छेद है, क़रीब 30 पृथ्वियों जितना चौड़ा। यह असली तस्वीर है।",
+     "as_written": "सूरज के वायुमंडल में एक छेद है, क़रीब {hole} पृथ्वियों जितना चौड़ा। / यह असली तस्वीर है।"
+    },
+    {
+     "id": "turn",
+     "headline": "{face}: सीधे\n*पृथ्वी की ओर*",
+     "say": "सोमवार को यह सीधे पृथ्वी की ओर था।",
+     "as_written": "{face} को यह सीधे पृथ्वी की ओर था।"
+    },
+    {
+     "id": "wind",
+     "headline": "तेज़ सौर हवा\n*रास्ते में*",
+     "say": "ऐसे छेदों से तेज़ सौर हवा निकलती है। अमेरिकी एजेंसी का अनुमान है कि यह 24 दिसंबर को पृथ्वी तक पहुँचेगी।",
+     "as_written": "ऐसे छेदों से तेज़ सौर हवा निकलती है। / अमेरिकी एजेंसी का अनुमान है कि यह {arrive} को पृथ्वी तक पहुँचेगी।"
+    },
+    {
+     "id": "scale",
+     "headline": "तूफ़ान की चेतावनी\n*सबसे हल्का स्तर*",
+     "say": "इसलिए भू-चुंबकीय तूफ़ान की चेतावनी है: 5 में से स्तर 1, सबसे हल्का।",
+     "as_written": "इसलिए भू-चुंबकीय तूफ़ान की चेतावनी है: / {levels} में से स्तर {level}, सबसे हल्का।"
+    },
+    {
+     "id": "noon",
+     "headline": "भारत में दिखेगा?\n*बहुत मुश्किल*",
+     "say": "क्या भारत में ऑरोरा दिखेगा? बहुत मुश्किल है। अनुमान है कि सबसे तेज़ असर सुबह 8:30 बजे से सुबह 11:30 बजे रहेगा, यानी दिन की रोशनी में।",
+     "as_written": "क्या भारत में ऑरोरा दिखेगा? बहुत मुश्किल है। / अनुमान है कि सबसे तेज़ असर {window} रहेगा, यानी दिन की रोशनी में।"
+    },
+    {
+     "id": "moon",
+     "headline": "पर उसी शाम\n*सबसे नज़दीकी चाँद*",
+     "say": "लेकिन उसी शाम कुछ और है: इस साल का सबसे नज़दीकी पूरा चाँद।",
+     "as_written": "लेकिन उसी शाम कुछ और है: / इस साल का सबसे नज़दीकी पूरा चाँद।"
+    },
+    {
+     "id": "compare",
+     "headline": "व्यास क़रीब\n*{bigger} बड़ा*",
+     "say": "मई के सबसे दूर वाले पूरे चाँद से इसका व्यास क़रीब 14% बड़ा है।",
+     "as_written": "{farmonth:short} के सबसे दूर वाले पूरे चाँद से इसका व्यास क़रीब {bigger} बड़ा है।"
+    },
+    {
+     "id": "rise",
+     "headline": "चाँद निकलने का समय\n*{riseday}*",
+     "say": "दिल्ली में चाँद शाम 5:47 पर निकलेगा। उत्तर-पूर्व की ओर देखिए।",
+     "as_written": "दिल्ली में चाँद {rise} पर निकलेगा। / उत्तर-पूर्व की ओर देखिए।"
+    },
+    {
+     "id": "out",
+     "headline": "ऑरोरा नहीं?\n*चाँद तो है*",
+     "say": "ऑरोरा न दिखे, तो भी साल का सबसे नज़दीकी पूरा चाँद मत छोड़िए।",
+     "as_written": "ऑरोरा न दिखे, तो भी साल का सबसे नज़दीकी पूरा चाँद मत छोड़िए।"
+    }
+   ],
+   "problems": []
+  },
+  {
+   "id": "ed_sample_6",
+   "story": "st_sample_moon",
+   "title": "The closest full Moon of 2026: what you can really see",
+   "lang": "en",
+   "market": "US",
+   "state": "review",
+   "revision": 2,
+   "duration_ms": 31251,
+   "updated_at": 1798011000000,
+   "about": "The full Moon at 8:28 p.m. Eastern on December 23 is 221,700 miles away, the closest of 2026. Compared with the farthest full Moon of the year, its disc is about 14% wider and it gives about 30% more light.",
+   "captions": [
+    {
+     "start": 0.12,
+     "end": 0.92,
+     "text": "This is the closest"
+    },
+    {
+     "start": 0.92,
+     "end": 2.52,
+     "text": "full Moon of 2026."
+    },
+    {
+     "start": 2.52,
+     "end": 5.5,
+     "text": "It’s 221,700 miles away."
+    },
+    {
+     "start": 5.5,
+     "end": 7.38,
+     "text": "But will it really look any different?"
+    },
+    {
+     "start": 7.38,
+     "end": 8.7,
+     "text": "In May, the full Moon"
+    },
+    {
+     "start": 8.7,
+     "end": 11.85,
+     "text": "was 252,400 miles away."
+    },
+    {
+     "start": 11.85,
+     "end": 13.959,
+     "text": "This one is about 14% wider."
+    },
+    {
+     "start": 13.959,
+     "end": 14.669,
+     "text": "Will you notice?"
+    },
+    {
+     "start": 14.669,
+     "end": 15.6,
+     "text": "Honestly, that’s hard."
+    },
+    {
+     "start": 15.6,
+     "end": 17.15,
+     "text": "In the sky, there’s nothing"
+    },
+    {
+     "start": 17.15,
+     "end": 18.23,
+     "text": "next to it to compare."
+    },
+    {
+     "start": 18.23,
+     "end": 19.58,
+     "text": "The light is easier to spot."
+    },
+    {
+     "start": 19.58,
+     "end": 20.82,
+     "text": "It’s about 30%"
+    },
+    {
+     "start": 20.82,
+     "end": 22.04,
+     "text": "brighter than in May."
+    },
+    {
+     "start": 22.04,
+     "end": 24.28,
+     "text": "In New York it rises at 3:58 p.m."
+    },
+    {
+     "start": 24.28,
+     "end": 25.81,
+     "text": "Look low in the northeast."
+    },
+    {
+     "start": 25.81,
+     "end": 26.8,
+     "text": "The next full Moon"
+    },
+    {
+     "start": 26.8,
+     "end": 27.61,
+     "text": "that comes closer?"
+    },
+    {
+     "start": 27.61,
+     "end": 29.29,
+     "text": "February 2028."
+    },
+    {
+     "start": 29.29,
+     "end": 30.3,
+     "text": "So look up tonight."
+    }
+   ],
+   "beats": [
+    {
+     "id": "open",
+     "headline": "The closest\n*full Moon* of {year}",
+     "say": "This is the closest full Moon of 2026. It’s 221,700 miles away. But will it really look any different?",
+     "as_written": "This is the closest full Moon of {year}. / It’s {km} away. / But will it really look any different?"
+    },
+    {
+     "id": "compare",
+     "headline": "About *{bigger}*\nwider",
+     "say": "In May, the full Moon was 252,400 miles away. This one is about 14% wider.",
+     "as_written": "In {farmonth:short}, the full Moon was {farkm} away. / This one is about {bigger} wider."
+    },
+    {
+     "id": "honest",
+     "headline": "Will you\n*notice?*",
+     "say": "Will you notice? Honestly, that’s hard. In the sky, there’s nothing next to it to compare.",
+     "as_written": "Will you notice? Honestly, that’s hard. / In the sky, there’s nothing next to it to compare."
+    },
+    {
+     "id": "bright",
+     "headline": "The light is\n*easier to spot*",
+     "say": "The light is easier to spot. It’s about 30% brighter than in May.",
+     "as_written": "The light is easier to spot. / It’s about {brighter} brighter than in {farmonth:short}."
+    },
+    {
+     "id": "rise",
+     "headline": "Moonrise\n*{riseday}*",
+     "say": "In New York it rises at 3:58 p.m. Look low in the northeast.",
+     "as_written": "In New York it rises at {rise}. / Look low in the northeast."
+    },
+    {
+     "id": "next",
+     "headline": "Next time\n*closer: {next}*",
+     "say": "The next full Moon that comes closer? February 2028. So look up tonight.",
+     "as_written": "The next full Moon that comes closer? / {next}. So look up tonight."
+    }
+   ],
+   "problems": []
+  },
+  {
+   "id": "ed_sample_7",
+   "story": "st_sample_moon",
+   "title": "2026년 가장 가까운 보름달, 정말 더 커 보일까?",
+   "lang": "ko",
+   "market": "KR",
+   "state": "review",
+   "revision": 1,
+   "duration_ms": 31013,
+   "updated_at": 1798007400000,
+   "about": "12월 24일 오전 10시 28분, 2026년 가운데 가장 가까운 보름달이 뜹니다. 거리는 35만 7천 km입니다. 올해 가장 멀었던 보름달보다 지름이 약 14% 크고 빛은 약 30% 더 밝습니다.",
+   "captions": [
+    {
+     "start": 0.12,
+     "end": 1.78,
+     "text": "올해 가장 가까운 보름달입니다."
+    },
+    {
+     "start": 1.78,
+     "end": 4.06,
+     "text": "거리는 35만 7천 km입니다."
+    },
+    {
+     "start": 4.06,
+     "end": 5.7,
+     "text": "그런데 정말 달라 보일까요?"
+    },
+    {
+     "start": 5.7,
+     "end": 6.94,
+     "text": "지난 5월 보름달은"
+    },
+    {
+     "start": 6.94,
+     "end": 8.27,
+     "text": "40만 6천 km"
+    },
+    {
+     "start": 8.27,
+     "end": 9.32,
+     "text": "떨어져 있었습니다."
+    },
+    {
+     "start": 9.32,
+     "end": 10.56,
+     "text": "이번 달은 지름이"
+    },
+    {
+     "start": 10.56,
+     "end": 12.18,
+     "text": "약 14% 더 큽니다."
+    },
+    {
+     "start": 12.18,
+     "end": 13.5,
+     "text": "눈으로 구별할 수 있을까요?"
+    },
+    {
+     "start": 13.5,
+     "end": 14.79,
+     "text": "솔직히 어렵습니다."
+    },
+    {
+     "start": 14.79,
+     "end": 16.11,
+     "text": "하늘에는 나란히 비교할"
+    },
+    {
+     "start": 16.11,
+     "end": 17.24,
+     "text": "달이 없으니까요."
+    },
+    {
+     "start": 17.24,
+     "end": 18.79,
+     "text": "밝기 차이는 더 잘 느껴집니다."
+    },
+    {
+     "start": 18.79,
+     "end": 21.15,
+     "text": "5월보다 약 30% 더 밝습니다."
+    },
+    {
+     "start": 21.15,
+     "end": 23.63,
+     "text": "서울에서는 오후 5시 19분에 떠오릅니다."
+    },
+    {
+     "start": 23.63,
+     "end": 25.38,
+     "text": "북동쪽 낮은 하늘을 보세요."
+    },
+    {
+     "start": 25.38,
+     "end": 26.98,
+     "text": "이보다 더 가까운 보름달은"
+    },
+    {
+     "start": 26.98,
+     "end": 28.78,
+     "text": "2028년 2월에 옵니다."
+    },
+    {
+     "start": 28.78,
+     "end": 30.06,
+     "text": "그러니 이번에 꼭 보세요."
+    }
+   ],
+   "beats": [
+    {
+     "id": "open",
+     "headline": "올해 가장\n*가까운 보름달*",
+     "say": "올해 가장 가까운 보름달입니다. 거리는 35만 7천 km입니다. 그런데 정말 달라 보일까요?",
+     "as_written": "올해 가장 가까운 보름달입니다. / 거리는 {km}입니다. / 그런데 정말 달라 보일까요?"
+    },
+    {
+     "id": "compare",
+     "headline": "지름이 약\n*{bigger} 더 크다*",
+     "say": "지난 5월 보름달은 40만 6천 km 떨어져 있었습니다. 이번 달은 지름이 약 14% 더 큽니다.",
+     "as_written": "지난 {farmonth:short} 보름달은 {farkm} 떨어져 있었습니다. / 이번 달은 지름이 약 {bigger} 더 큽니다."
+    },
+    {
+     "id": "honest",
+     "headline": "눈으로\n*구별될까?*",
+     "say": "눈으로 구별할 수 있을까요? 솔직히 어렵습니다. 하늘에는 나란히 비교할 달이 없으니까요.",
+     "as_written": "눈으로 구별할 수 있을까요? 솔직히 어렵습니다. / 하늘에는 나란히 비교할 달이 없으니까요."
+    },
+    {
+     "id": "bright",
+     "headline": "밝기는\n*더 잘 느껴진다*",
+     "say": "밝기 차이는 더 잘 느껴집니다. 5월보다 약 30% 더 밝습니다.",
+     "as_written": "밝기 차이는 더 잘 느껴집니다. / {farmonth:short}보다 약 {brighter} 더 밝습니다."
+    },
+    {
+     "id": "rise",
+     "headline": "달 뜨는 시각\n*{riseday}*",
+     "say": "서울에서는 오후 5시 19분에 떠오릅니다. 북동쪽 낮은 하늘을 보세요.",
+     "as_written": "서울에서는 {rise}에 떠오릅니다. / 북동쪽 낮은 하늘을 보세요."
+    },
+    {
+     "id": "next",
+     "headline": "더 가까운 달은\n*{next}*",
+     "say": "이보다 더 가까운 보름달은 2028년 2월에 옵니다. 그러니 이번에 꼭 보세요.",
+     "as_written": "이보다 더 가까운 보름달은 {next}에 옵니다. / 그러니 이번에 꼭 보세요."
+    }
+   ],
+   "problems": []
+  },
+  {
+   "id": "ed_sample_8",
+   "story": "st_sample_moon",
+   "title": "Trăng tròn gần nhất năm 2026: mắt thường có thấy khác?",
+   "lang": "vi",
+   "market": "VN",
+   "state": "held",
+   "revision": 1,
+   "duration_ms": 39335,
+   "updated_at": 1798003800000,
+   "about": "Trăng tròn lúc 8 giờ 28 sáng, ngày 24 tháng 12, cách Trái Đất 357.000 km, gần nhất năm 2026. So với lần xa nhất trong năm, đường kính lớn hơn khoảng 14% và sáng hơn khoảng 30%.",
+   "captions": [
+    {
+     "start": 0.12,
+     "end": 0.94,
+     "text": "Đây là trăng tròn"
+    },
+    {
+     "start": 0.94,
+     "end": 3.6,
+     "text": "gần nhất năm 2026."
+    },
+    {
+     "start": 3.6,
+     "end": 6.74,
+     "text": "Khoảng cách là 357.000 km."
+    },
+    {
+     "start": 6.74,
+     "end": 8.59,
+     "text": "Nhưng nhìn có thật sự khác không?"
+    },
+    {
+     "start": 8.59,
+     "end": 9.4,
+     "text": "Hồi tháng 5,"
+    },
+    {
+     "start": 9.4,
+     "end": 12.02,
+     "text": "trăng tròn ở cách 406.000 km."
+    },
+    {
+     "start": 12.02,
+     "end": 13.31,
+     "text": "Lần này đường kính"
+    },
+    {
+     "start": 13.31,
+     "end": 16.18,
+     "text": "lớn hơn khoảng 14%."
+    },
+    {
+     "start": 16.18,
+     "end": 17.77,
+     "text": "Mắt thường có nhận ra không?"
+    },
+    {
+     "start": 17.77,
+     "end": 18.89,
+     "text": "Thật lòng là khó."
+    },
+    {
+     "start": 18.89,
+     "end": 19.93,
+     "text": "Trên trời không có gì"
+    },
+    {
+     "start": 19.93,
+     "end": 21.2,
+     "text": "bên cạnh để so sánh."
+    },
+    {
+     "start": 21.2,
+     "end": 22.67,
+     "text": "Ánh sáng thì dễ nhận ra hơn."
+    },
+    {
+     "start": 22.67,
+     "end": 23.89,
+     "text": "Trăng sáng hơn hồi"
+    },
+    {
+     "start": 23.89,
+     "end": 26.13,
+     "text": "tháng 5 khoảng 30%."
+    },
+    {
+     "start": 26.13,
+     "end": 27.03,
+     "text": "Ở Hà Nội,"
+    },
+    {
+     "start": 27.03,
+     "end": 29.91,
+     "text": "trăng mọc lúc 5 giờ 37 chiều."
+    },
+    {
+     "start": 29.91,
+     "end": 31.84,
+     "text": "Hãy nhìn thấp về hướng đông bắc."
+    },
+    {
+     "start": 31.84,
+     "end": 33.36,
+     "text": "Lần tới trăng tròn gần"
+    },
+    {
+     "start": 33.36,
+     "end": 36.75,
+     "text": "hơn là tháng 2 năm 2028."
+    },
+    {
+     "start": 36.75,
+     "end": 38.38,
+     "text": "Vậy nên lần này đừng bỏ lỡ."
+    }
+   ],
+   "beats": [
+    {
+     "id": "open",
+     "headline": "Trăng tròn\n*gần nhất năm*",
+     "say": "Đây là trăng tròn gần nhất năm 2026. Khoảng cách là 357.000 km. Nhưng nhìn có thật sự khác không?",
+     "as_written": "Đây là trăng tròn gần nhất năm {year}. / Khoảng cách là {km}. / Nhưng nhìn có thật sự khác không?"
+    },
+    {
+     "id": "compare",
+     "headline": "Đường kính lớn hơn\n*khoảng {bigger}*",
+     "say": "Hồi tháng 5, trăng tròn ở cách 406.000 km. Lần này đường kính lớn hơn khoảng 14%.",
+     "as_written": "Hồi {farmonth:short}, trăng tròn ở cách {farkm}. / Lần này đường kính lớn hơn khoảng {bigger}."
+    },
+    {
+     "id": "honest",
+     "headline": "Mắt thường\n*có nhận ra?*",
+     "say": "Mắt thường có nhận ra không? Thật lòng là khó. Trên trời không có gì bên cạnh để so sánh.",
+     "as_written": "Mắt thường có nhận ra không? Thật lòng là khó. / Trên trời không có gì bên cạnh để so sánh."
+    },
+    {
+     "id": "bright",
+     "headline": "Ánh sáng\n*dễ nhận ra hơn*",
+     "say": "Ánh sáng thì dễ nhận ra hơn. Trăng sáng hơn hồi tháng 5 khoảng 30%.",
+     "as_written": "Ánh sáng thì dễ nhận ra hơn. / Trăng sáng hơn hồi {farmonth:short} khoảng {brighter}."
+    },
+    {
+     "id": "rise",
+     "headline": "Giờ trăng mọc\n*{riseday}*",
+     "say": "Ở Hà Nội, trăng mọc lúc 5 giờ 37 chiều. Hãy nhìn thấp về hướng đông bắc.",
+     "as_written": "Ở Hà Nội, trăng mọc lúc {rise}. / Hãy nhìn thấp về hướng đông bắc."
+    },
+    {
+     "id": "next",
+     "headline": "Lần gần hơn:\n*{next}*",
+     "say": "Lần tới trăng tròn gần hơn là tháng 2 năm 2028. Vậy nên lần này đừng bỏ lỡ.",
+     "as_written": "Lần tới trăng tròn gần hơn là {next}. / Vậy nên lần này đừng bỏ lỡ."
+    }
+   ],
+   "problems": [
+    "A number was heard differently."
+   ]
+  }
+ ],
+ "stories": [
+  {
+   "id": "st_sample_storm",
+   "title": "A hole in the Sun’s atmosphere, aimed at Earth",
+   "kind": "storm",
+   "state": "verified",
+   "created_at": 1797960600000,
+   "expires_at": 1798090200000,
+   "editions": {
+    "en": {
+     "id": "ed_sample_1",
+     "state": "approved"
+    },
+    "ko": {
+     "id": "ed_sample_2",
+     "state": "review"
+    },
+    "vi": {
+     "id": "ed_sample_3",
+     "state": "review"
+    },
+    "ja": {
+     "id": "ed_sample_4",
+     "state": "held"
+    },
+    "hi": {
+     "id": "ed_sample_5",
+     "state": "review"
+    }
+   },
+   "facts": [
+    {
+     "text": "NOAA has a level 1 storm watch in force for 24 Dec (UTC)",
+     "kind": "prediction",
+     "status": "supported"
+    },
+    {
+     "text": "The coronal hole was about 30 Earths wide on 2026-12-21",
+     "kind": "derived",
+     "status": "supported"
+    },
+    {
+     "text": "Bright moonlight hides faint aurora",
+     "kind": "observation",
+     "status": "supported"
+    }
+   ]
+  },
+  {
+   "id": "st_sample_moon",
+   "title": "The closest full Moon of 2026",
+   "kind": "moon",
+   "state": "verified",
+   "created_at": 1797960600000,
+   "expires_at": 1798090200000,
+   "editions": {
+    "en": {
+     "id": "ed_sample_6",
+     "state": "review"
+    },
+    "ko": {
+     "id": "ed_sample_7",
+     "state": "review"
+    },
+    "vi": {
+     "id": "ed_sample_8",
+     "state": "held"
+    }
+   },
+   "facts": [
+    {
+     "text": "The full Moon of 24 Dec 2026 is the closest of 2026: 356,729 km",
+     "kind": "derived",
+     "status": "supported"
+    },
+    {
+     "text": "The size difference between full Moons is hard to notice; the brightness is easier",
+     "kind": "observation",
+     "status": "supported"
+    }
+   ]
+  }
+ ],
+ "deliveries": [
+  {
+   "id": "op_sample_1",
+   "edition": "ed_sample_1",
+   "story": "st_sample_storm",
+   "lang": "en",
+   "to": "Practice channel",
+   "environment": "test",
+   "state": "public",
+   "visibility": "public",
+   "publish_at": 1798021800000,
+   "confirmed_at": 1798021890000
+  },
+  {
+   "id": "op_sample_2",
+   "edition": "ed_sample_2",
+   "story": "st_sample_storm",
+   "lang": "ko",
+   "to": "Practice channel",
+   "environment": "test",
+   "state": "held",
+   "visibility": "public",
+   "publish_at": 1798039800000,
+   "confirmed_at": null
+  }
+ ],
+ "costs": {
+  "currency": "USD",
+  "editions": {
+   "ed_sample_1": {
+    "estimate": 7000,
+    "actual": 0
+   },
+   "ed_sample_2": {
+    "estimate": 7150,
+    "actual": 0
+   },
+   "ed_sample_3": {
+    "estimate": 7300,
+    "actual": 0
+   },
+   "ed_sample_4": {
+    "estimate": 7450,
+    "actual": 0
+   },
+   "ed_sample_5": {
+    "estimate": 7600,
+    "actual": 0
+   },
+   "ed_sample_6": {
+    "estimate": 7750,
+    "actual": 0
+   },
+   "ed_sample_7": {
+    "estimate": 7900,
+    "actual": 0
+   },
+   "ed_sample_8": {
+    "estimate": 8050,
+    "actual": 0
+   }
+  }
+ }
+}

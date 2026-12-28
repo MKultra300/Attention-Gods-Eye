@@ -1,0 +1,99 @@
+{
+"kind": "youtube#searchListResponse",
+"etag": "written-by-hand",
+"nextPageToken": "CAMQAA",
+"regionCode": "US",
+"pageInfo": {
+"totalResults": 1000000,
+"resultsPerPage": 50
+},
+"items": [
+{
+"kind": "youtube#searchResult",
+"etag": "x",
+"id": {
+"kind": "youtube#video",
+"videoId": "aaaaaaaaa01"
+},
+"snippet": {
+"publishedAt": "2026-12-26T01:12:09Z",
+"channelId": "UCaaaaaaaaa01aaaaaaaaa01",
+"title": "Cat opens the fridge again",
+"description": "",
+"channelTitle": "Fridge Cat",
+"thumbnails": {
+"default": {
+"url": "https://i.ytimg.com/vi/aaaaaaaaa01/default.jpg",
+"width": 120,
+"height": 90
+},
+"medium": {
+"url": "https://i.ytimg.com/vi/aaaaaaaaa01/mqdefault.jpg",
+"width": 320,
+"height": 180
+}
+},
+"liveBroadcastContent": "none",
+"publishTime": "2026-12-26T01:12:09Z"
+}
+},
+{
+"kind": "youtube#searchResult",
+"etag": "x",
+"id": {
+"kind": "youtube#video",
+"videoId": "aaaaaaaaa02"
+},
+"snippet": {
+"publishedAt": "2026-12-26T01:40:51Z",
+"channelId": "UCaaaaaaaaa02aaaaaaaaa02",
+"title": "This pass should not be possible &amp; yet",
+"description": "",
+"channelTitle": "Second Row",
+"thumbnails": {
+"default": {
+"url": "https://i.ytimg.com/vi/aaaaaaaaa02/default.jpg",
+"width": 120,
+"height": 90
+},
+"medium": {
+"url": "https://i.ytimg.com/vi/aaaaaaaaa02/mqdefault.jpg",
+"width": 320,
+"height": 180
+}
+},
+"liveBroadcastContent": "none",
+"publishTime": "2026-12-26T01:40:51Z"
+}
+},
+{
+"kind": "youtube#searchResult",
+"etag": "x",
+"id": {
+"kind": "youtube#video",
+"videoId": "aaaaaaaaa03"
+},
+"snippet": {
+"publishedAt": "2026-12-26T01:02:00Z",
+"channelId": "UCaaaaaaaaa03aaaaaaaaa03",
+"title": "Live: city camera",
+"description": "",
+"channelTitle": "City Camera",
+"thumbnails": {
+"default": {
+"url": "https://i.ytimg.com/vi/aaaaaaaaa03/default.jpg",
+"width": 120,
+"height": 90
+},
+"medium": {
+"url": "https://i.ytimg.com/vi/aaaaaaaaa03/mqdefault.jpg",
+"width": 320,
+"height": 180
+}
+},
+"liveBroadcastContent": "live",
+"publishTime": "2026-12-26T01:02:00Z"
+}
+}
+]
+}

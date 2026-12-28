@@ -1,0 +1,123 @@
+{
+ "schema": "attn.references.v1",
+ "checked": "2026-12-23",
+ "recheck_days": 365,
+ "how": "Summarised from web search results on the checked date, not copied word for word. The pages could not be opened from the build machine: open each one before the first public post.",
+ "claims": {
+  "ref.moonlight": {
+   "text": "Bright moonlight hides faint aurora",
+   "evidence": [
+    {
+     "origin": "NOAA SWPC",
+     "url": "https://swpc-drupal.woc.noaa.gov/content/tips-viewing-aurora",
+     "says": "The full moon will also diminish the apparent brightness of the aurora"
+    }
+   ]
+  },
+  "ref.camera": {
+   "text": "Cameras can record aurora colour that eyes miss",
+   "evidence": [
+    {
+     "origin": "NOAA SWPC",
+     "url": "https://swpc-drupal.woc.noaa.gov/content/tips-viewing-aurora",
+     "says": "cameras are often more sensitive than the eye"
+    }
+   ]
+  },
+  "ref.gscale": {
+   "text": "NOAA storm levels run from G1 (minor) to G5 (extreme)",
+   "evidence": [
+    {
+     "origin": "NOAA SWPC",
+     "url": "https://swpc.noaa.gov/noaa-space-weather-scales",
+     "says": "G1 Minor Kp=5 … G5 Extreme Kp=9"
+    }
+   ]
+  },
+  "ref.hole_wind": {
+   "text": "Fast solar wind flows out of coronal holes and reaches Earth in about three days",
+   "evidence": [
+    {
+     "origin": "NASA",
+     "url": "https://science.nasa.gov/blogs/solar-cycle-25/2020/08/07/coronal-holes-and-fast-solar-wind/",
+     "says": "coronal holes … source of fast solar wind"
+    },
+    {
+     "origin": "NOAA",
+     "url": "https://repository.library.noaa.gov/view/noaa/66018/noaa_66018_DS1.pdf",
+     "says": "hole at disk centre, stream about 3 days later"
+    }
+   ]
+  },
+  "ref.flare_scale": {
+   "text": "Each flare class letter is ten times stronger than the one before",
+   "evidence": [
+    {
+     "origin": "NASA",
+     "url": "https://science.nasa.gov/sun/solar-storms-and-flares/",
+     "says": "each letter represents a ten-fold increase in energy output"
+    }
+   ]
+  },
+  "ref.hard_to_see": {
+   "text": "The size difference between full Moons is hard to notice; the brightness is easier",
+   "evidence": [
+    {
+     "origin": "NASA",
+     "url": "https://science.nasa.gov/moon/supermoons/",
+     "says": "14 percent doesn't make a big difference in detectable size"
+    },
+    {
+     "origin": "National Geographic",
+     "url": "https://www.nationalgeographic.com/science/article/december-2026-supermoon",
+     "says": "most people notice the increase in brightness more readily than the increase in apparent size"
+    }
+   ]
+  },
+  "ref.month_rule": {
+   "text": "A lunar month starts on the local day of the new Moon",
+   "evidence": [
+    {
+     "origin": "Hong Kong public holidays 2027",
+     "url": "https://www.gov.hk/en/about/abouthk/holiday/2027.htm",
+     "says": "Lunar New Year's Day 2027: 6 February"
+    },
+    {
+     "origin": "KASI calendar data",
+     "url": "https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027",
+     "says": "설날 2027-02-07"
+    }
+   ]
+  },
+  "ref.new_year_2027": {
+   "text": "Official 2027 dates: Vietnam and China 6 February, Korea 7 February",
+   "evidence": [
+    {
+     "origin": "Vietnam tourism calendar",
+     "url": "https://www.vietnamtourism.com/en/calendar",
+     "says": "Tết 2027: February 6"
+    },
+    {
+     "origin": "Korea AeroSpace Administration, via Financial News",
+     "url": "https://www.fnnews.com/news/202606290904291637",
+     "says": "2027년 설날 2월 7일"
+    },
+    {
+     "origin": "Office Holidays, China",
+     "url": "https://www.officeholidays.com/holidays/china/chinese-new-year",
+     "says": "Spring Festival 2027: February 6"
+    }
+   ]
+  },
+  "ref.clocks": {
+   "text": "Korea is one hour ahead of China and two hours ahead of Vietnam",
+   "evidence": [
+    {
+     "origin": "IANA time zone database",
+     "url": "https://www.iana.org/time-zones",
+     "says": "Asia/Seoul +09, Asia/Shanghai +08, Asia/Ho_Chi_Minh +07"
+    }
+   ]
+  }
+ }
+}

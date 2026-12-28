@@ -1,0 +1,552 @@
+{
+"collection": {
+"version": "1.1",
+"href": "https://images-api.nasa.gov/asset/?orderby=recent",
+"items": [
+{
+"href": "https://images-assets.nasa.gov/image/MAF_20261120_CS6 lift_VAC-200/collection.json",
+"data": [
+{
+"center": "MAF",
+"date_created": "2026-11-20T00:00:00Z",
+"description": "Teams at Michoud Assembly Facility in New Orleans offload the 25- foot-long engine section barrel from the vertical assembly center tooling on Nov. 20, 2026. The engine section barrel is the sixth to be manufactured and will be used on the SLS (Space Launch System) rocket’s core stage. Having mated the barrel to a ring – which will serve as an attachment point for the liquid hydrogen tank later in the production process – teams will now move the flight hardware to another production area in the factory for its next phase of production. The engine section is one of five major elements that make up the 212-foot-tall SLS rocket stage; and houses various avionic systems, the engine thrust structure, and four RS-25 engines. The core stage produces more than two million pounds of thrust to help launch NASA’s Orion spacecraft, astronauts, and supplies beyond Earth’s orbit and to the lunar surface for Artemis.",
+"description_508": "These images and video show the aluminum, 25-foot-long engine section barrel as it’s offloaded from the large, blue in-feeder of the nearly 200-foot- tall vertical assembly center tool.",
+"keywords": [
+"Artemis",
+"Core Stage",
+"Michoud Assembly Facility",
+"New Orleans",
+"SLS"
+],
+"location": "NASA Michoud Assembly Facility",
+"media_type": "image",
+"nasa_id": "MAF_20261120_CS6 lift_VAC-200",
+"photographer": "NASA/SBSEIPEL",
+"title": "Sixth SLS Core Stage Engine Section Barrel Lifted Out Of Vertical Assembly Center",
+"album": [
+"Michoud_Artemis_VI"
+]
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/image/MAF_20261120_CS6 lift_VAC-200/MAF_20261120_CS6 lift_VAC-200~large.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 1919,
+"size": 257024,
+"width": 1280
+},
+{
+"href": "https://images-assets.nasa.gov/image/MAF_20261120_CS6 lift_VAC-200/MAF_20261120_CS6 lift_VAC-200~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 1280,
+"size": 135168,
+"width": 853
+},
+{
+"href": "https://images-assets.nasa.gov/image/MAF_20261120_CS6 lift_VAC-200/MAF_20261120_CS6 lift_VAC-200~small.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 640,
+"size": 45056,
+"width": 426
+},
+{
+"href": "https://images-assets.nasa.gov/image/MAF_20261120_CS6 lift_VAC-200/MAF_20261120_CS6 lift_VAC-200~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"height": 640,
+"size": 45056,
+"width": 426
+},
+{
+"href": "https://images-assets.nasa.gov/image/MAF_20261120_CS6 lift_VAC-200/MAF_20261120_CS6 lift_VAC-200~orig.jpg",
+"rel": "canonical",
+"render": "image",
+"height": 7515,
+"width": 5010,
+"size": 22020096
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/jsc2026m000970_Space_Station_Astronauts_Record_Christmas_Message_261222/collection.json",
+"data": [
+{
+"center": "JSC",
+"date_created": "2026-12-23T00:00:00Z",
+"description": "Aboard the International Space Station, NASA Expedition 75 Flight Engineers Jessica Watkins, Luke Delaney, and Anil Menon as well as Canadian Space Agency (CSA) astronaut Josh Kutryk sent well wishes from the space station to those back on Earth this holiday season during a prerecorded message December 14. The quartet is in the midst of a long duration mission living and working aboard the microgravity laboratory. The goal of their mission is to advance scientific knowledge and demonstrate new t",
+"keywords": [
+"Expedition 75",
+"ISS",
+"International Space Station",
+"2026 Christmas Message",
+"CSA",
+"Canadian Space Agency",
+"Jessica Watkins",
+"Luke Delaney",
+"Anil Menon",
+"Josh Kutryk",
+"NASA"
+],
+"media_type": "video",
+"nasa_id": "jsc2026m000970_Space_Station_Astronauts_Record_Christmas_Message_261222",
+"title": "Space Station Astronauts Record Christmas Message – Wednesday, December 23, 2026"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/jsc2026m000970_Space_Station_Astronauts_Record_Christmas_Message_261222/jsc2026m000970_Space_Station_Astronauts_Record_Christmas_Message_261222~large.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 450,
+"size": 41653,
+"width": 800
+},
+{
+"href": "https://images-assets.nasa.gov/video/jsc2026m000970_Space_Station_Astronauts_Record_Christmas_Message_261222/jsc2026m000970_Space_Station_Astronauts_Record_Christmas_Message_261222~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 225,
+"size": 17425,
+"width": 400
+},
+{
+"href": "https://images-assets.nasa.gov/video/jsc2026m000970_Space_Station_Astronauts_Record_Christmas_Message_261222/jsc2026m000970_Space_Station_Astronauts_Record_Christmas_Message_261222~small.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 112,
+"size": 6666,
+"width": 200
+},
+{
+"href": "https://images-assets.nasa.gov/video/jsc2026m000970_Space_Station_Astronauts_Record_Christmas_Message_261222/jsc2026m000970_Space_Station_Astronauts_Record_Christmas_Message_261222~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"height": 168,
+"size": 12743,
+"width": 300
+},
+{
+"href": "https://images-assets.nasa.gov/video/jsc2026m000970_Space_Station_Astronauts_Record_Christmas_Message_261222/jsc2026m000970_Space_Station_Astronauts_Record_Christmas_Message_261222.srt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/NASA Best of 2026/collection.json",
+"data": [
+{
+"center": "HQ",
+"date_created": "2026-12-22T00:00:00Z",
+"description": "As 2026 comes to a close, NASA reflects on a year defined by ignition, innovation, and exploration. Across Earth, the Moon, and deep space, we continued advancing America's leadership in space while inspiring the next generation of explorers.",
+"keywords": [
+"NASA"
+],
+"media_type": "video",
+"nasa_id": "NASA Best of 2026",
+"title": "NASA: Best of 2026"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/NASA Best of 2026/NASA Best of 2026~large.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 450,
+"size": 32754,
+"width": 800
+},
+{
+"href": "https://images-assets.nasa.gov/video/NASA Best of 2026/NASA Best of 2026~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 225,
+"size": 14760,
+"width": 400
+},
+{
+"href": "https://images-assets.nasa.gov/video/NASA Best of 2026/NASA Best of 2026~small.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 112,
+"size": 6539,
+"width": 200
+},
+{
+"href": "https://images-assets.nasa.gov/video/NASA Best of 2026/NASA Best of 2026~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"height": 168,
+"size": 11057,
+"width": 300
+},
+{
+"href": "https://images-assets.nasa.gov/video/NASA Best of 2026/NASA Best of 2026.srt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/MAF_20261104_CS6_ES_Barrel_to_VAC/collection.json",
+"data": [
+{
+"center": "MAF",
+"date_created": "2026-11-04T00:00:00Z",
+"description": "Teams at Michoud Assembly Facility in New Orleans load the 25-foot-long engine section barrel into the vertical assembly center on Nov. 4, 2026. The engine section barrel is the sixth to be manufactured and will be used on the SLS (Space Launch System) rocket’s core stage. On the vertical assembly center tooling, teams will mate the flight hardware to a ring, which will serve as an attachment point for the liquid hydrogen tank later in the production process. The engine section is one of five ma",
+"description_508": "These images and video show the aluminum, 25-foot-long engine section barrel as it’s loaded onto a large, blue in-feeder of the nearly 200-foot-tall vertical assembly center tool.",
+"keywords": [
+"SLS",
+"Michoud Assembly Facility",
+"Artemis",
+"New Orleans",
+"Core Stage"
+],
+"location": "NASA Michoud Assembly Facility",
+"media_type": "video",
+"nasa_id": "MAF_20261104_CS6_ES_Barrel_to_VAC",
+"photographer": "NASA/Eric Bordelon, Evan Deroche",
+"title": "Sixth SLS Core Stage Engine Section Barrel Enters Vertical Assembly Center",
+"album": [
+"Michoud_Artemis_VI",
+"Space_Launch_System"
+]
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/MAF_20261104_CS6_ES_Barrel_to_VAC/MAF_20261104_CS6_ES_Barrel_to_VAC~large.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 450,
+"size": 57582,
+"width": 800
+},
+{
+"href": "https://images-assets.nasa.gov/video/MAF_20261104_CS6_ES_Barrel_to_VAC/MAF_20261104_CS6_ES_Barrel_to_VAC~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 225,
+"size": 24174,
+"width": 400
+},
+{
+"href": "https://images-assets.nasa.gov/video/MAF_20261104_CS6_ES_Barrel_to_VAC/MAF_20261104_CS6_ES_Barrel_to_VAC~small.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 112,
+"size": 8484,
+"width": 200
+},
+{
+"href": "https://images-assets.nasa.gov/video/MAF_20261104_CS6_ES_Barrel_to_VAC/MAF_20261104_CS6_ES_Barrel_to_VAC~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"height": 168,
+"size": 15179,
+"width": 300
+},
+{
+"href": "https://images-assets.nasa.gov/video/MAF_20261104_CS6_ES_Barrel_to_VAC/MAF_20261104_CS6_ES_Barrel_to_VAC.srt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/MAF_20261104_CS6_ES_Barrel_to_VAC_TL/collection.json",
+"data": [
+{
+"center": "MAF",
+"date_created": "2026-11-04T00:00:00Z",
+"description": "Teams at Michoud Assembly Facility in New Orleans load the 25-foot- long engine section barrel into the vertical assembly center on Nov. 4, 2026. The engine section barrel is the sixth to be manufactured and will be used on the SLS (Space Launch System) rocket’s core stage. On the vertical assembly center tooling, teams will mate the flight hardware to a ring, which will serve as an attachment point for the liquid hydrogen tank later in the production process. The engine section is one of five m",
+"description_508": "These images and video show the aluminum, 25-foot-long engine section barrel as it’s loaded onto a large, blue in-feeder of the nearly 200-foot-tall vertical assembly center tool.",
+"keywords": [
+"SLS",
+"Michoud Assembly Facility",
+"Artemis",
+"New Orleans",
+"Core Stage"
+],
+"location": "NASA Michoud Assembly Facility",
+"media_type": "video",
+"nasa_id": "MAF_20261104_CS6_ES_Barrel_to_VAC_TL",
+"photographer": "NASA/Evan Deroche, Eric Bordelon",
+"title": " Sixth SLS Core Stage Engine Section Barrel Enters Vertical Assembly Center",
+"album": [
+"Michoud_Artemis_VI",
+"Space_Launch_System"
+]
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/MAF_20261104_CS6_ES_Barrel_to_VAC_TL/MAF_20261104_CS6_ES_Barrel_to_VAC_TL~large.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 450,
+"size": 56022,
+"width": 800
+},
+{
+"href": "https://images-assets.nasa.gov/video/MAF_20261104_CS6_ES_Barrel_to_VAC_TL/MAF_20261104_CS6_ES_Barrel_to_VAC_TL~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 225,
+"size": 21183,
+"width": 400
+},
+{
+"href": "https://images-assets.nasa.gov/video/MAF_20261104_CS6_ES_Barrel_to_VAC_TL/MAF_20261104_CS6_ES_Barrel_to_VAC_TL~small.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 112,
+"size": 7416,
+"width": 200
+},
+{
+"href": "https://images-assets.nasa.gov/video/MAF_20261104_CS6_ES_Barrel_to_VAC_TL/MAF_20261104_CS6_ES_Barrel_to_VAC_TL~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"height": 168,
+"size": 15053,
+"width": 300
+},
+{
+"href": "https://images-assets.nasa.gov/video/MAF_20261104_CS6_ES_Barrel_to_VAC_TL/MAF_20261104_CS6_ES_Barrel_to_VAC_TL.srt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/jsc2026m000972_Moon_Base_Update_December_2026_261221/collection.json",
+"data": [
+{
+"center": "JSC",
+"date_created": "2026-12-21T00:00:00Z",
+"description": "As NASA prepares to send Artemis astronauts to live and work on the Moon Base, humanity’s first permanent lunar outpost, how they are supported from Earth will be critical to mission operations. Mission control capabilities must evolve beyond today's model to provide integrated oversight and coordination across multiple surface missions while NASA continues to maintain mission authority.  Join NASA as we go forward to the Moon and on to Mars -- discover the latest on Earth, the Solar System and ",
+"keywords": [
+"Moon Base Update December 2026",
+"Johnson Space Center",
+"JSC",
+"Artemis"
+],
+"media_type": "video",
+"nasa_id": "jsc2026m000972_Moon_Base_Update_December_2026_261221",
+"title": "Moon Base Update: December 2026 – Monday, December 21, 2026"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/jsc2026m000972_Moon_Base_Update_December_2026_261221/jsc2026m000972_Moon_Base_Update_December_2026_261221~large.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 450,
+"size": 32648,
+"width": 800
+},
+{
+"href": "https://images-assets.nasa.gov/video/jsc2026m000972_Moon_Base_Update_December_2026_261221/jsc2026m000972_Moon_Base_Update_December_2026_261221~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 225,
+"size": 15016,
+"width": 400
+},
+{
+"href": "https://images-assets.nasa.gov/video/jsc2026m000972_Moon_Base_Update_December_2026_261221/jsc2026m000972_Moon_Base_Update_December_2026_261221~small.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 112,
+"size": 6403,
+"width": 200
+},
+{
+"href": "https://images-assets.nasa.gov/video/jsc2026m000972_Moon_Base_Update_December_2026_261221/jsc2026m000972_Moon_Base_Update_December_2026_261221~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"height": 168,
+"size": 9934,
+"width": 300
+},
+{
+"href": "https://images-assets.nasa.gov/video/jsc2026m000972_Moon_Base_Update_December_2026_261221/jsc2026m000972_Moon_Base_Update_December_2026_261221.srt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/MCC_Of_The_Future_YouTube/collection.json",
+"data": [
+{
+"center": "JSC",
+"date_created": "2026-12-21T00:00:00Z",
+"description": "Behind every milestone in human spaceflight are dedicated teams here on Earth.   From the first human landing on the Moon during Apollo to the achievements of Artemis, Mission Control at NASA’s Johnson Space Center has helped turn ambitious exploration goals into reality.   As NASA builds the Moon Base, we're now advancing mission operations capabilities to support lunar exploration on an unprecedented scale and enable a sustained human presence on the Moon.",
+"keywords": [
+"Moon Base",
+"Mission Control",
+"Johnson Space Center"
+],
+"media_type": "video",
+"nasa_id": "MCC_Of_The_Future_YouTube",
+"title": "NASA's Mission Control of the Future"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/MCC_Of_The_Future_YouTube/MCC_Of_The_Future_YouTube~large.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 450,
+"size": 16721,
+"width": 800
+},
+{
+"href": "https://images-assets.nasa.gov/video/MCC_Of_The_Future_YouTube/MCC_Of_The_Future_YouTube~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 225,
+"size": 8822,
+"width": 400
+},
+{
+"href": "https://images-assets.nasa.gov/video/MCC_Of_The_Future_YouTube/MCC_Of_The_Future_YouTube~small.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 112,
+"size": 3450,
+"width": 200
+},
+{
+"href": "https://images-assets.nasa.gov/video/MCC_Of_The_Future_YouTube/MCC_Of_The_Future_YouTube~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"height": 168,
+"size": 5970,
+"width": 300
+},
+{
+"href": "https://images-assets.nasa.gov/video/MCC_Of_The_Future_YouTube/MCC_Of_The_Future_YouTube.srt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/Moon_Base_Architecture_MCF-4K/collection.json",
+"data": [
+{
+"center": "JSC",
+"date_created": "2026-12-21T00:00:00Z",
+"description": "Establishing a sustained human presence on the Moon will require new capabilities here on Earth.   As NASA builds the Moon Base, an increasingly complex network of crewed and robotic missions, scientific investigations, and surface infrastructure will require an integrated approach to mission operations.   This new era of lunar exploration will require a new approach to mission operations here on Earth. Building on the legacy of Apollo and the achievements of Artemis, NASA is advancing mission o",
+"keywords": [
+"Moon Base",
+"Mission Control",
+"Johnson Space Center"
+],
+"location": "NASA's Johnson Space Center",
+"media_type": "video",
+"nasa_id": "Moon_Base_Architecture_MCF-4K",
+"title": "NASA Connects Lunar Operations at the Moon Base"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/Moon_Base_Architecture_MCF-4K/Moon_Base_Architecture_MCF-4K~large.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 450,
+"size": 19489,
+"width": 800
+},
+{
+"href": "https://images-assets.nasa.gov/video/Moon_Base_Architecture_MCF-4K/Moon_Base_Architecture_MCF-4K~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 225,
+"size": 7634,
+"width": 400
+},
+{
+"href": "https://images-assets.nasa.gov/video/Moon_Base_Architecture_MCF-4K/Moon_Base_Architecture_MCF-4K~small.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 112,
+"size": 3272,
+"width": 200
+},
+{
+"href": "https://images-assets.nasa.gov/video/Moon_Base_Architecture_MCF-4K/Moon_Base_Architecture_MCF-4K~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"height": 168,
+"size": 5903,
+"width": 300
+},
+{
+"href": "https://images-assets.nasa.gov/video/Moon_Base_Architecture_MCF-4K/Moon_Base_Architecture_MCF-4K.srt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/iss075m263551059_SpaceX_Dragon_Spacecraft_Relocates_to_a_Different_Docking_Port_on_Space_Station_261221/collection.json",
+"data": [
+{
+"center": "JSC",
+"date_created": "2026-12-21T00:00:00Z",
+"description": "The SpaceX Dragon “Grace” undocked from the forward port of the Harmony module of the International Space Station and relocated for a docking to the zenith port of Harmony on Dec. 21. Aboard the Dragon for the brief flight were Crew-13 members which includes NASA astronauts Jessica Watkins and Luke Delaney as well as CSA (Canadian Space Agency) astronaut Josh Kutryk and Roscosmos cosmonaut Sergey Teteryatnikov. The maneuver opened the forward port of Harmony for the arrival of the Starliner-1 sp",
+"keywords": [
+"Expedition 75",
+"SpaceX Dragon Relocation",
+"SpaceX Crew 13",
+"ISS",
+"International Space Station"
+],
+"media_type": "video",
+"nasa_id": "iss075m263551059_SpaceX_Dragon_Spacecraft_Relocates_to_a_Different_Docking_Port_on_Space_Station_261221",
+"title": "SpaceX Dragon Spacecraft Relocates to a Different Docking Port on Space Station – Monday, December 21, 2026"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/iss075m263551059_SpaceX_Dragon_Spacecraft_Relocates_to_a_Different_Docking_Port_on_Space_Station_261221/iss075m263551059_SpaceX_Dragon_Spacecraft_Relocates_to_a_Different_Docking_Port_on_Space_Station_261221~large.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 450,
+"size": 24317,
+"width": 800
+},
+{
+"href": "https://images-assets.nasa.gov/video/iss075m263551059_SpaceX_Dragon_Spacecraft_Relocates_to_a_Different_Docking_Port_on_Space_Station_261221/iss075m263551059_SpaceX_Dragon_Spacecraft_Relocates_to_a_Different_Docking_Port_on_Space_Station_261221~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 225,
+"size": 11760,
+"width": 400
+},
+{
+"href": "https://images-assets.nasa.gov/video/iss075m263551059_SpaceX_Dragon_Spacecraft_Relocates_to_a_Different_Docking_Port_on_Space_Station_261221/iss075m263551059_SpaceX_Dragon_Spacecraft_Relocates_to_a_Different_Docking_Port_on_Space_Station_261221~small.jpg",
+"rel": "alternate",
+"render": "image",
+"height": 112,
+"size": 5092,
+"width": 200
+},
+{
+"href": "https://images-assets.nasa.gov/video/iss075m263551059_SpaceX_Dragon_Spacecraft_Relocates_to_a_Different_Docking_Port_on_Space_Station_261221/iss075m263551059_SpaceX_Dragon_Spacecraft_Relocates_to_a_Different_Docking_Port_on_Space_Station_261221~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"height": 168,
+"size": 9161,
+"width": 300
+},
+{
+"href": "https://images-assets.nasa.gov/video/iss075m263551059_SpaceX_Dragon_Spacecraft_Relocates_to_a_Different_Docking_Port_on_Space_Station_261221/iss075m263551059_SpaceX_Dragon_Spacecraft_Relocates_to_a_Different_Docking_Port_on_Space_Station_261221.srt",
+"rel": "captions"
+}
+]
+}
+]
+}
+}

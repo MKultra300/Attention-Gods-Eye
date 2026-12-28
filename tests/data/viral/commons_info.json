@@ -1,0 +1,1246 @@
+{
+ "batchcomplete": true,
+ "query": {
+  "normalized": [
+   {
+    "fromencoded": false,
+    "from": "File:President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm",
+    "to": "File:President Obama on Death of Osama bin Laden no watermark.webm"
+   },
+   {
+    "fromencoded": false,
+    "from": "File:Деления_инфузорий_Colpidium.webm",
+    "to": "File:Деления инфузорий Colpidium.webm"
+   },
+   {
+    "fromencoded": false,
+    "from": "File:Cory_Booker's_25-hour_speech.webm",
+    "to": "File:Cory Booker's 25-hour speech.webm"
+   },
+   {
+    "fromencoded": false,
+    "from": "File:Double_pendulum_simultaneous_realisations.ogv",
+    "to": "File:Double pendulum simultaneous realisations.ogv"
+   },
+   {
+    "fromencoded": false,
+    "from": "File:Putting_Pants_on_Philip_(1927).webm",
+    "to": "File:Putting Pants on Philip (1927).webm"
+   },
+   {
+    "fromencoded": false,
+    "from": "File:Plasma_globe_23s.webm",
+    "to": "File:Plasma globe 23s.webm"
+   },
+   {
+    "fromencoded": false,
+    "from": "File:Fireworks_in_summer.webm",
+    "to": "File:Fireworks in summer.webm"
+   },
+   {
+    "fromencoded": false,
+    "from": "File:Signal_for_Help(_demonstrative_example_).ogg",
+    "to": "File:Signal for Help( demonstrative example ).ogg"
+   },
+   {
+    "fromencoded": false,
+    "from": "File:Aurora_Australis_from_ISS_2011_-_1.ogv",
+    "to": "File:Aurora Australis from ISS 2011 - 1.ogv"
+   },
+   {
+    "fromencoded": false,
+    "from": "File:ISS_Assembly.webm",
+    "to": "File:ISS Assembly.webm"
+   },
+   {
+    "fromencoded": false,
+    "from": "File:ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm",
+    "to": "File:ScienceCasts- Historic Vegetable Moment on the Space Station.webm"
+   },
+   {
+    "fromencoded": false,
+    "from": "File:It's_A_Wonderful_Life_trailer_(1946).webm\n",
+    "to": "File:It's A Wonderful Life trailer (1946).webm"
+   }
+  ],
+  "pages": [
+   {
+    "pageid": 16647391,
+    "ns": 6,
+    "title": "File:Aurora Australis from ISS 2011 - 1.ogv",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "timestamp": "2011-09-26T11:12:45Z",
+      "size": 1957829,
+      "width": 640,
+      "height": 425,
+      "duration": 33.22222222222222,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Aurora_Australis_from_ISS_2011_-_1.ogv/330px-Aurora_Australis_from_ISS_2011_-_1.ogv.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+      "thumbwidth": 320,
+      "thumbheight": 213,
+      "responsiveUrls": {
+       "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Aurora_Australis_from_ISS_2011_-_1.ogv/500px-Aurora_Australis_from_ISS_2011_-_1.ogv.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Aurora_Australis_from_ISS_2011_-_1.ogv/330px-Aurora_Australis_from_ISS_2011_-_1.ogv.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 320,
+       "height": 213,
+       "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Aurora_Australis_from_ISS_2011_-_1.ogv/500px-Aurora_Australis_from_ISS_2011_-_1.ogv.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Aurora_Australis_from_ISS_2011_-_1.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Aurora_Australis_from_ISS_2011_-_1.ogv",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/16647391",
+      "sha1": "fa5f890bdb306e45214c2f5b87a8609fe7ac1b9b",
+      "extmetadata": {
+       "LicenseShortName": {
+        "value": "Public domain"
+       },
+       "License": {
+        "value": "pd"
+       },
+       "UsageTerms": {
+        "value": "Public domain"
+       },
+       "AttributionRequired": {
+        "value": "false"
+       },
+       "Copyrighted": {
+        "value": "False"
+       },
+       "Restrictions": {
+        "value": ""
+       },
+       "Artist": {
+        "value": "Crew Earth Observations team at Johnson Space Center"
+       },
+       "Credit": {
+        "value": "<p>1. <a rel=\"nofollow\" class=\"external text\" href=\"https://web.archive.org/web/20110924040122/https://www.nasa.gov/topics/shuttle_station/features/20110917-aurora.html\">NASA – Aurora From ISS Orbit</a> at the <a href=\"https://en.wikipedia.org/wiki/Wayback_Machine\" class=\"extiw\" title=\"en:Wayback Machine\">Wayback Machine</a> (archived 2011-09-24)\n</p>\n2. <a rel=\"nofollow\" class=\"external text\" href=\"https://eol.jsc.nasa.gov/Videos/CrewEarthObservationsVideos/#aurora_iss_20110917\">The Gateway to Astronaut Photography of Earth: Time-Lapse Videos – Aurora Australis 1</a>"
+       },
+       "ImageDescription": {
+        "value": "Video of the Aurora Australis taken by the crew of <a href=\"//commons.wikimedia.org/wiki/Category:ISS_Expedition_29\" title=\"Category:ISS Expedition 29\">Expedition 29</a> on board the <a href=\"//commons.wikimedia.org/wiki/International_Space_Station\" title=\"International Space Station\">International Space Station</a>. This sequence of shots was taken September 17, 2011 from 17:22:27 to 17:45:12 GMT, on an ascending pass from south of <a href=\"//commons.wikimedia.org/wiki/Madagascar\" class=\"mw-redirect\" title=\"Madagascar\">Madagascar</a> to just north of <a href=\"//commons.wikimedia.org/wiki/Australia\" title=\"Australia\">Australia</a> over the <a href=\"//commons.wikimedia.org/wiki/Indian_Ocean\" title=\"Indian Ocean\">Indian Ocean</a>."
+       },
+       "DateTimeOriginal": {
+        "value": "2011-09-17"
+       },
+       "Categories": {
+        "value": "PD NASA|Media of the day|NASA videos in 2011|Webarchive template wayback links|ISS Expedition 29 Crew Earth Observations|Videos of aurora australis viewed from space"
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ad/Aurora_Australis_from_ISS_2011_-_1.ogv/Aurora_Australis_from_ISS_2011_-_1.ogv.3x1080p.vp9.fmp4.mpd",
+        "type": "application/dash+xml",
+        "transcodekey": "3x1080p.vp9.fmp4.mpd",
+        "width": 640,
+        "height": 426,
+        "bandwidth": -1
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ad/Aurora_Australis_from_ISS_2011_-_1.ogv/Aurora_Australis_from_ISS_2011_-_1.ogv.3x1080p.vp9.fmp4.m3u8",
+        "type": "application/vnd.apple.mpegurl; charset=utf-8",
+        "transcodekey": "3x1080p.vp9.fmp4.mpd",
+        "width": 640,
+        "height": 426,
+        "bandwidth": -1
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ad/Aurora_Australis_from_ISS_2011_-_1.ogv/Aurora_Australis_from_ISS_2011_-_1.ogv.3x1080p.vp9.mpd",
+        "type": "application/dash+xml",
+        "transcodekey": "3x1080p.vp9.mpd",
+        "width": 640,
+        "height": 426,
+        "bandwidth": -1
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ad/Aurora_Australis_from_ISS_2011_-_1.ogv/Aurora_Australis_from_ISS_2011_-_1.ogv.240p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "240p.vp9.webm",
+        "width": 362,
+        "height": 240,
+        "bandwidth": 89192
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ad/Aurora_Australis_from_ISS_2011_-_1.ogv/Aurora_Australis_from_ISS_2011_-_1.ogv.360p.mpeg4.mov",
+        "type": "video/quicktime; codecs=\"mp4v\"",
+        "transcodekey": "360p.mpeg4.mov",
+        "width": 542,
+        "height": 360,
+        "bandwidth": 623096
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "pageid": 28922191,
+    "ns": 6,
+    "title": "File:ISS Assembly.webm",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "timestamp": "2013-10-09T07:08:34Z",
+      "size": 30031297,
+      "width": 1280,
+      "height": 720,
+      "duration": 119.953,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/ISS_Assembly.webm/330px-ISS_Assembly.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+      "thumbwidth": 320,
+      "thumbheight": 180,
+      "responsiveUrls": {
+       "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/ISS_Assembly.webm/960px-ISS_Assembly.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/ISS_Assembly.webm/330px-ISS_Assembly.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 320,
+       "height": 180,
+       "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/ISS_Assembly.webm/960px-ISS_Assembly.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/d/de/ISS_Assembly.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:ISS_Assembly.webm",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/28922191",
+      "sha1": "ad07795011ad8c4d3c01aa7f334e5823f30e99c3",
+      "extmetadata": {
+       "LicenseShortName": {
+        "value": "Public domain"
+       },
+       "License": {
+        "value": "pd"
+       },
+       "UsageTerms": {
+        "value": "Public domain"
+       },
+       "AttributionRequired": {
+        "value": "false"
+       },
+       "Copyrighted": {
+        "value": "False"
+       },
+       "Restrictions": {
+        "value": ""
+       },
+       "Artist": {
+        "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/@ReelNASA\">NASA Johnson</a>"
+       },
+       "Credit": {
+        "value": "<bdi lang=\"en\" dir=\"ltr\"><a href=\"//commons.wikimedia.org/wiki/Commons:YouTube_files\" title=\"Commons:YouTube files\">YouTube</a>: <a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/watch?v=yRqUPjl3tTQ\"><bdi lang=\"\">International Space Station Assembly</bdi></a> – View/save archived versions on <a rel=\"nofollow\" class=\"external text\" href=\"https://web.archive.org/web/*/https://www.youtube.com/watch?v=yRqUPjl3tTQ\">archive.org</a></bdi>"
+       },
+       "ImageDescription": {
+        "value": "This annotated animation details the assembly of the International Space Station, from the launch of the first segment in 1998 to today and beyond"
+       },
+       "DateTimeOriginal": {
+        "value": "2011-02-26"
+       },
+       "Categories": {
+        "value": "Media from YouTube|PD NASA|WebM videos|Video display resolution 1280 x 720|NASA videos in 2011|Videos of the International Space Station|Videos from the NASA Johnson YouTube channel"
+       }
+      },
+      "mime": "video/webm",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/de/ISS_Assembly.webm/ISS_Assembly.webm.240p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "240p.vp9.webm",
+        "width": 426,
+        "height": 240,
+        "bandwidth": 118912
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/de/ISS_Assembly.webm/ISS_Assembly.webm.480p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "480p.vp9.webm",
+        "width": 854,
+        "height": 480,
+        "bandwidth": 375424
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "pageid": 30050555,
+    "ns": 6,
+    "title": "File:Plasma globe 23s.webm",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "timestamp": "2016-10-04T08:51:16Z",
+      "size": 32277890,
+      "width": 900,
+      "height": 900,
+      "duration": 23.803,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Plasma_globe_23s.webm/330px-Plasma_globe_23s.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+      "thumbwidth": 320,
+      "thumbheight": 320,
+      "responsiveUrls": {
+       "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Plasma_globe_23s.webm/500px-Plasma_globe_23s.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Plasma_globe_23s.webm/330px-Plasma_globe_23s.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 320,
+       "height": 320,
+       "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Plasma_globe_23s.webm/500px-Plasma_globe_23s.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/4e/Plasma_globe_23s.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Plasma_globe_23s.webm",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/30050555",
+      "sha1": "233f7d2ef5918688352e7a191e3f8d64bdc8f796",
+      "extmetadata": {
+       "LicenseShortName": {
+        "value": "CC BY-SA 3.0"
+       },
+       "License": {
+        "value": "cc-by-sa-3.0"
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by-sa/3.0"
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution-Share Alike 3.0"
+       },
+       "AttributionRequired": {
+        "value": "true"
+       },
+       "Copyrighted": {
+        "value": "True"
+       },
+       "Restrictions": {
+        "value": ""
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/wiki/User:Colin\" title=\"User:Colin\">Colin</a>"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>"
+       },
+       "ImageDescription": {
+        "value": "A <a href=\"https://en.wikipedia.org/wiki/Plasma_globe\" class=\"extiw\" title=\"en:Plasma globe\">Plasma globe</a> filmed from above."
+       },
+       "DateTimeOriginal": {
+        "value": "2013-12-07 22:31:23"
+       },
+       "Categories": {
+        "value": "Self-published work|Featured pictures on Wikipedia, English|Media of the day|Featured pictures on Wikipedia, Persian|Files with Assessments template missing SDC Commons no value quality assessment|Videos of plasma lamps|Videos by User:Colin"
+       }
+      },
+      "mime": "video/webm",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/4e/Plasma_globe_23s.webm/Plasma_globe_23s.webm.240p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "240p.vp9.webm",
+        "width": 240,
+        "height": 240,
+        "bandwidth": 320312
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/4e/Plasma_globe_23s.webm/Plasma_globe_23s.webm.360p.mpeg4.mov",
+        "type": "video/quicktime; codecs=\"mp4v\"",
+        "transcodekey": "360p.mpeg4.mov",
+        "width": 360,
+        "height": 360,
+        "bandwidth": 834424
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/4e/Plasma_globe_23s.webm/Plasma_globe_23s.webm.480p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "480p.vp9.webm",
+        "width": 480,
+        "height": 480,
+        "bandwidth": 1274928
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "pageid": 37483895,
+    "ns": 6,
+    "title": "File:It's A Wonderful Life trailer (1946).webm",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "timestamp": "2017-07-02T04:51:17Z",
+      "size": 28745503,
+      "width": 1295,
+      "height": 964,
+      "duration": 104.146,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/It%27s_A_Wonderful_Life_trailer_%281946%29.webm/330px-It%27s_A_Wonderful_Life_trailer_%281946%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+      "thumbwidth": 320,
+      "thumbheight": 238,
+      "responsiveUrls": {
+       "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/It%27s_A_Wonderful_Life_trailer_%281946%29.webm/960px-It%27s_A_Wonderful_Life_trailer_%281946%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/It%27s_A_Wonderful_Life_trailer_%281946%29.webm/330px-It%27s_A_Wonderful_Life_trailer_%281946%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 320,
+       "height": 238,
+       "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/It%27s_A_Wonderful_Life_trailer_%281946%29.webm/960px-It%27s_A_Wonderful_Life_trailer_%281946%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/0c/It%27s_A_Wonderful_Life_trailer_%281946%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:It%27s_A_Wonderful_Life_trailer_(1946).webm",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/37483895",
+      "sha1": "18b69b4f48b4fb07c18d1ca0bcf2bfc20b5ac3e0",
+      "extmetadata": {
+       "LicenseShortName": {
+        "value": "Public domain"
+       },
+       "License": {
+        "value": "pd"
+       },
+       "UsageTerms": {
+        "value": "Public domain"
+       },
+       "AttributionRequired": {
+        "value": "false"
+       },
+       "Copyrighted": {
+        "value": "False"
+       },
+       "Restrictions": {
+        "value": ""
+       },
+       "Artist": {
+        "value": "Frank Capra"
+       },
+       "Credit": {
+        "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/watch?v=LJfZaT8ncYk\">YouTube</a>"
+       },
+       "ImageDescription": {
+        "value": "Theatrical trailer for <i>It's A Wonderful Life</i>"
+       },
+       "DateTimeOriginal": {
+        "value": "1946"
+       },
+       "Categories": {
+        "value": "It's a Wonderful Life (film)|WebM videos|PD US no notice|Files with closed captioning in English|Film trailer videos|Black and white videos|Video display resolution 320 x 240|Videos in English|Videos uploaded by Racconish|Videos of films by Frank Capra"
+       }
+      },
+      "mime": "video/webm",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/0/0c/It%27s_A_Wonderful_Life_trailer_%281946%29.webm?utm_source=commons.wikimedia.org&utm_campaign=api&utm_content=original",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": null,
+        "width": 1295,
+        "height": 964,
+        "bandwidth": 2208092
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "pageid": 55683167,
+    "ns": 6,
+    "title": "File:Fireworks in summer.webm",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "timestamp": "2017-02-01T00:53:37Z",
+      "size": 9973519,
+      "width": 1280,
+      "height": 720,
+      "duration": 27,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Fireworks_in_summer.webm/330px-Fireworks_in_summer.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+      "thumbwidth": 320,
+      "thumbheight": 180,
+      "responsiveUrls": {
+       "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Fireworks_in_summer.webm/960px-Fireworks_in_summer.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Fireworks_in_summer.webm/330px-Fireworks_in_summer.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 320,
+       "height": 180,
+       "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Fireworks_in_summer.webm/960px-Fireworks_in_summer.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Fireworks_in_summer.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Fireworks_in_summer.webm",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/55683167",
+      "sha1": "16fc298e294df9e43e916d8e0ff23ca264275b07",
+      "extmetadata": {
+       "LicenseShortName": {
+        "value": "CC BY-SA 4.0"
+       },
+       "License": {
+        "value": "cc-by-sa-4.0"
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by-sa/4.0"
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution-Share Alike 4.0"
+       },
+       "AttributionRequired": {
+        "value": "true"
+       },
+       "Copyrighted": {
+        "value": "True"
+       },
+       "Restrictions": {
+        "value": ""
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/wiki/User:Joyful_spherical_creature\" title=\"User:Joyful spherical creature\">Joyful spherical creature</a>"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>"
+       },
+       "ImageDescription": {
+        "value": "Video of a fireworks display behind a church"
+       },
+       "DateTimeOriginal": {
+        "value": "2016-06-25"
+       },
+       "Categories": {
+        "value": "Fireworks in Florida|Self-published work|Videos of fireworks"
+       }
+      },
+      "mime": "video/webm",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a5/Fireworks_in_summer.webm/Fireworks_in_summer.webm.240p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "240p.vp9.webm",
+        "width": 426,
+        "height": 240,
+        "bandwidth": 317600
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a5/Fireworks_in_summer.webm/Fireworks_in_summer.webm.360p.mpeg4.mov",
+        "type": "video/quicktime; codecs=\"mp4v\"",
+        "transcodekey": "360p.mpeg4.mov",
+        "width": 640,
+        "height": 360,
+        "bandwidth": 998704
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a5/Fireworks_in_summer.webm/Fireworks_in_summer.webm.480p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "480p.vp9.webm",
+        "width": 854,
+        "height": 480,
+        "bandwidth": 1268856
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "pageid": 74215857,
+    "ns": 6,
+    "title": "File:Double pendulum simultaneous realisations.ogv",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "timestamp": "2018-11-07T18:08:23Z",
+      "size": 41783027,
+      "width": 1920,
+      "height": 1080,
+      "duration": 219.03333333333333,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Double_pendulum_simultaneous_realisations.ogv/330px-Double_pendulum_simultaneous_realisations.ogv.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+      "thumbwidth": 320,
+      "thumbheight": 180,
+      "responsiveUrls": {
+       "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Double_pendulum_simultaneous_realisations.ogv/960px-Double_pendulum_simultaneous_realisations.ogv.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Double_pendulum_simultaneous_realisations.ogv/330px-Double_pendulum_simultaneous_realisations.ogv.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 320,
+       "height": 180,
+       "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Double_pendulum_simultaneous_realisations.ogv/960px-Double_pendulum_simultaneous_realisations.ogv.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/44/Double_pendulum_simultaneous_realisations.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Double_pendulum_simultaneous_realisations.ogv",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/74215857",
+      "sha1": "d3015bb8c7f04808c4f5759e6fdfc93b74d2e9c7",
+      "extmetadata": {
+       "LicenseShortName": {
+        "value": "CC BY-SA 4.0"
+       },
+       "License": {
+        "value": "cc-by-sa-4.0"
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by-sa/4.0"
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution-Share Alike 4.0"
+       },
+       "AttributionRequired": {
+        "value": "true"
+       },
+       "Copyrighted": {
+        "value": "True"
+       },
+       "Restrictions": {
+        "value": ""
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Wrzlprmft&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Wrzlprmft (page does not exist)\">Wrzlprmft</a>"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>"
+       },
+       "ImageDescription": {
+        "value": "Six slow-motion videos of the same double pendulum (built with Lego), recorded with a high-speed camera.\nFor each recording, the double pendulum was excited in the same manner. The videos are temporally aligned to show that the behaviour is similar in the beginning and considerably different later – which is due to the butterfly effect."
+       },
+       "DateTimeOriginal": {
+        "value": "2018-11-07"
+       },
+       "Categories": {
+        "value": "Slow motion videos|Self-published work|Videos of experiments|Videos of double pendulums"
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/44/Double_pendulum_simultaneous_realisations.ogv/Double_pendulum_simultaneous_realisations.ogv.240p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "240p.vp9.webm",
+        "width": 426,
+        "height": 240,
+        "bandwidth": 59392
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/44/Double_pendulum_simultaneous_realisations.ogv/Double_pendulum_simultaneous_realisations.ogv.360p.mpeg4.mov",
+        "type": "video/quicktime; codecs=\"mp4v\"",
+        "transcodekey": "360p.mpeg4.mov",
+        "width": 640,
+        "height": 360,
+        "bandwidth": 378168
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/44/Double_pendulum_simultaneous_realisations.ogv/Double_pendulum_simultaneous_realisations.ogv.480p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "480p.vp9.webm",
+        "width": 854,
+        "height": 480,
+        "bandwidth": 150824
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/44/Double_pendulum_simultaneous_realisations.ogv/Double_pendulum_simultaneous_realisations.ogv.1080p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "1080p.vp9.webm",
+        "width": 1920,
+        "height": 1080,
+        "bandwidth": 563032
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "pageid": 75195255,
+    "ns": 6,
+    "title": "File:ScienceCasts- Historic Vegetable Moment on the Space Station.webm",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "timestamp": "2018-12-19T21:34:47Z",
+      "size": 61577533,
+      "width": 1920,
+      "height": 1080,
+      "duration": 234.701,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm/330px-ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+      "thumbwidth": 320,
+      "thumbheight": 180,
+      "responsiveUrls": {
+       "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm/960px-ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm/330px-ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 320,
+       "height": 180,
+       "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm/960px-ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/0b/ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/75195255",
+      "sha1": "eb7a2bb203c1e9be4cf592173efc19b7049b01b5",
+      "extmetadata": {
+       "LicenseShortName": {
+        "value": "CC BY 3.0"
+       },
+       "License": {
+        "value": "cc-by-3.0"
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by/3.0"
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution 3.0"
+       },
+       "AttributionRequired": {
+        "value": "true"
+       },
+       "Copyrighted": {
+        "value": "True"
+       },
+       "Restrictions": {
+        "value": ""
+       },
+       "Artist": {
+        "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/@NASAScience\">ScienceAtNASA</a>"
+       },
+       "Credit": {
+        "value": "<bdi lang=\"en\" dir=\"ltr\"><a href=\"//commons.wikimedia.org/wiki/Commons:YouTube_files\" title=\"Commons:YouTube files\">YouTube</a>: <a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/watch?v=y9aR2-7sOjg\"><bdi lang=\"\">ScienceCasts: Historic Vegetable Moment on the Space Station</bdi></a> – View/save archived versions on <a rel=\"nofollow\" class=\"external text\" href=\"https://web.archive.org/web/*/https://www.youtube.com/watch?v=y9aR2-7sOjg\">archive.org</a></bdi>"
+       },
+       "Attribution": {
+        "value": "ScienceAtNASA"
+       },
+       "ImageDescription": {
+        "value": "Visit <a rel=\"nofollow\" class=\"external free\" data-mw-original-href=\"http://science.nasa.gov/\" href=\"https://science.nasa.gov/\">http://science.nasa.gov/</a> for more.\n<p>Astronauts recently experienced an historic vegetable moment when they ate a salad made from lettuce grown on board the International Space Station.\n</p><p>Vote for your favorite ScienceCasts subject!\n<a rel=\"nofollow\" class=\"external free\" href=\"https://twitter.com/NASAScienceCast/status/689886854137712640\">https://twitter.com/NASAScienceCast/status/689886854137712640</a>\n</p><p><a rel=\"nofollow\" class=\"external free\" data-mw-original-href=\"http://www.nasa.gov/station\" href=\"https://www.nasa.gov/station\">http://www.nasa.gov/station</a>\n</p><p>How Mold on Space Station Flowers is Helping Get Us to Mars:\n<a rel=\"nofollow\" class=\"external free\" data-mw-original-href=\"http://www.nasa.gov/mission_pages/station/research/news/flowers\" href=\"https://www.nasa.gov/mission_pages/station/research/news/flowers\">http://www.nasa.gov/mission_pages/station/research/news/flowers</a>\n</p><p>ZINNIAS FROM SPACE! NASA Studies the Multiple Benefits of Gardening:\n</p>\n<a rel=\"nofollow\" class=\"external free\" data-mw-original-href=\"http://www.nasa.gov/content/ZINNIAS-FROM-SPACE-NASA-Studies-the-Multiple-Benefits-of-Gardening\" href=\"https://www.nasa.gov/content/ZINNIAS-FROM-SPACE-NASA-Studies-the-Multiple-Benefits-of-Gardening\">http://www.nasa.gov/content/ZINNIAS-FROM-SPACE-NASA-Studies-the-Multiple-Benefits-of-Gardening</a>"
+       },
+       "DateTimeOriginal": {
+        "value": "2016-01-20"
+       },
+       "Categories": {
+        "value": "Vegetable Production System|Videos from YouTube|Files with closed captioning in English|Videos of 2016|Uploaded with video2commons|NASA videos in 2016|License reviewed by YouTubeReviewBot|Videos from the ScienceAtNASA YouTube channel"
+       }
+      },
+      "mime": "video/webm",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/0b/ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm/ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm.240p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "240p.vp9.webm",
+        "width": 426,
+        "height": 240,
+        "bandwidth": 320056
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/0b/ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm/ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm.360p.mpeg4.mov",
+        "type": "video/quicktime; codecs=\"mp4v\"",
+        "transcodekey": "360p.mpeg4.mov",
+        "width": 640,
+        "height": 360,
+        "bandwidth": 1134016
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/0b/ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm/ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm.480p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "480p.vp9.webm",
+        "width": 854,
+        "height": 480,
+        "bandwidth": 797912
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/0b/ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm/ScienceCasts-_Historic_Vegetable_Moment_on_the_Space_Station.webm.1080p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "1080p.vp9.webm",
+        "width": 1920,
+        "height": 1080,
+        "bandwidth": 2520880
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "pageid": 86972901,
+    "ns": 6,
+    "title": "File:President Obama on Death of Osama bin Laden no watermark.webm",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "timestamp": "2020-02-12T21:00:16Z",
+      "size": 116656843,
+      "width": 1922,
+      "height": 1080,
+      "duration": 565.469,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm/330px-President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+      "thumbwidth": 320,
+      "thumbheight": 180,
+      "responsiveUrls": {
+       "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm/960px-President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm/330px-President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 320,
+       "height": 180,
+       "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm/960px-President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/e3/President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/86972901",
+      "sha1": "7548ce2ca43c205dcb4434dd8603665dacb1d61a",
+      "extmetadata": {
+       "LicenseShortName": {
+        "value": "Public domain"
+       },
+       "License": {
+        "value": "pd"
+       },
+       "UsageTerms": {
+        "value": "Public domain"
+       },
+       "AttributionRequired": {
+        "value": "false"
+       },
+       "Copyrighted": {
+        "value": "False"
+       },
+       "Restrictions": {
+        "value": ""
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/wiki/Barack_Obama\" title=\"Barack Obama\">Barack Obama</a> / <a href=\"//commons.wikimedia.org/wiki/White_House\" title=\"White House\">White House</a>"
+       },
+       "Credit": {
+        "value": "Retrieved via email / Chief Official White House Photographer"
+       },
+       "ImageDescription": {
+        "value": "President Obama announces the death of Osama bin Laden, praises those Americans who carried out the operation to kill Osama bin Laden, tells the families of the victims of September 11, 2001 that they have never been forgotten, and calls on Americans to remember the unity of that tragic day."
+       },
+       "DateTimeOriginal": {
+        "value": "circa 2 May 2011, 03:42 UTC (circa 1 May 2011, 23:42 EDT)"
+       },
+       "Categories": {
+        "value": "Executive Office of the President files|Featured media|Media of the day|Files with closed captioning in English|Featured media nominated by Eatcha|Videos in English|Files with closed captioning in German|Files with closed captioning in Spanish|Files with closed captioning in Italian|Featured media of historical videos|Files with closed captioning in Vietnamese|Featured media of the United States|Files with closed captioning in Japanese|Videos of Barack Obama in 2011|President Obama Delivers Remarks on the killing of Osama bin Laden|Videos of press conferences in the United States|Featured media uploaded by Eatcha|Video display resolution 1922 x 1080"
+       }
+      },
+      "mime": "video/webm",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e3/President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm/President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm.240p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "240p.vp9.webm",
+        "width": 426,
+        "height": 240,
+        "bandwidth": 157848
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e3/President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm/President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm.360p.mpeg4.mov",
+        "type": "video/quicktime; codecs=\"mp4v\"",
+        "transcodekey": "360p.mpeg4.mov",
+        "width": 640,
+        "height": 360,
+        "bandwidth": 889928
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e3/President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm/President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm.480p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "480p.vp9.webm",
+        "width": 854,
+        "height": 480,
+        "bandwidth": 320240
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e3/President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm/President_Obama_on_Death_of_Osama_bin_Laden_no_watermark.webm.1080p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "1080p.vp9.webm",
+        "width": 1920,
+        "height": 1078,
+        "bandwidth": 1195936
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "pageid": 104019895,
+    "ns": 6,
+    "title": "File:Деления инфузорий Colpidium.webm",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "timestamp": "2021-04-20T16:56:31Z",
+      "size": 269746604,
+      "width": 1920,
+      "height": 1080,
+      "duration": 150.44,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm/330px-%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+      "thumbwidth": 320,
+      "thumbheight": 180,
+      "responsiveUrls": {
+       "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm/960px-%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm/330px-%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 320,
+       "height": 180,
+       "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm/960px-%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/36/%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/104019895",
+      "sha1": "f017b0b382ee68af8d8847bf518ad2e78f302d6b",
+      "extmetadata": {
+       "LicenseShortName": {
+        "value": "CC BY-SA 4.0"
+       },
+       "License": {
+        "value": "cc-by-sa-4.0"
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by-sa/4.0"
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution-Share Alike 4.0"
+       },
+       "AttributionRequired": {
+        "value": "true"
+       },
+       "Copyrighted": {
+        "value": "True"
+       },
+       "Restrictions": {
+        "value": ""
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Andrei_Savitsky&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Andrei Savitsky (page does not exist)\">Andrei Savitsky</a>"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>"
+       },
+       "ImageDescription": {
+        "value": "Divisions of ciliates <i>Colpidium</i>, phase contrast"
+       },
+       "DateTimeOriginal": {
+        "value": "2020-07-01"
+       },
+       "Categories": {
+        "value": "Colpidium|Featured media|Self-published work|Media of the day|Images from Wiki Science Competition 2021 in Russia|Non-photographic media from Russian Science Photo Competition 2021|National finalists for the Non-photographic media category from Wiki Science Competition 2021|Videos of microbes|Phase contrast microscopic images|Videos of organisms|Featured media of nature|Featured media by Andrei Savitsky|Featured media uploaded by Andrei Savitsky|Uploaded via Campaign:wsc21-ru|Featured media nominated by Mike Peel|Highlighted content from Wiki Science Competition 2021|Files with Russian file names"
+       }
+      },
+      "mime": "video/webm",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/36/%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm/%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm.240p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "240p.vp9.webm",
+        "width": 426,
+        "height": 240,
+        "bandwidth": 320400
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/36/%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm/%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm.360p.mpeg4.mov",
+        "type": "video/quicktime; codecs=\"mp4v\"",
+        "transcodekey": "360p.mpeg4.mov",
+        "width": 640,
+        "height": 360,
+        "bandwidth": 835256
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/36/%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm/%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm.480p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "480p.vp9.webm",
+        "width": 854,
+        "height": 480,
+        "bandwidth": 1276704
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/36/%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm/%D0%94%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F_%D0%B8%D0%BD%D1%84%D1%83%D0%B7%D0%BE%D1%80%D0%B8%D0%B9_Colpidium.webm.1080p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "1080p.vp9.webm",
+        "width": 1920,
+        "height": 1080,
+        "bandwidth": 5102048
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "pageid": 129125462,
+    "ns": 6,
+    "title": "File:Putting Pants on Philip (1927).webm",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "timestamp": "2023-02-27T21:34:30Z",
+      "size": 160015788,
+      "width": 986,
+      "height": 720,
+      "duration": 1197.25,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Putting_Pants_on_Philip_%281927%29.webm/330px-Putting_Pants_on_Philip_%281927%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+      "thumbwidth": 320,
+      "thumbheight": 234,
+      "responsiveUrls": {
+       "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Putting_Pants_on_Philip_%281927%29.webm/960px-Putting_Pants_on_Philip_%281927%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Putting_Pants_on_Philip_%281927%29.webm/330px-Putting_Pants_on_Philip_%281927%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 320,
+       "height": 234,
+       "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Putting_Pants_on_Philip_%281927%29.webm/960px-Putting_Pants_on_Philip_%281927%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/46/Putting_Pants_on_Philip_%281927%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Putting_Pants_on_Philip_(1927).webm",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/129125462",
+      "sha1": "509a0bf6ce874869ea548f99fa47d104a845addf",
+      "extmetadata": {
+       "LicenseShortName": {
+        "value": "Public domain"
+       },
+       "License": {
+        "value": "pd"
+       },
+       "UsageTerms": {
+        "value": "Public domain"
+       },
+       "AttributionRequired": {
+        "value": "false"
+       },
+       "Copyrighted": {
+        "value": "False"
+       },
+       "Restrictions": {
+        "value": ""
+       },
+       "Artist": {
+        "value": "Clyde Bruckman"
+       },
+       "Credit": {
+        "value": "<bdi lang=\"en\" dir=\"ltr\"><a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/watch?v=Lqvj6jebjWs\">YouTube</a> – View/save archived versions on <a rel=\"nofollow\" class=\"external text\" href=\"https://web.archive.org/web/*/https://www.youtube.com/watch?v=Lqvj6jebjWs\">archive.org</a></bdi>"
+       },
+       "ImageDescription": {
+        "value": "American silent short."
+       },
+       "DateTimeOriginal": {
+        "value": "1927"
+       },
+       "Categories": {
+        "value": "Laurel and Hardy|Putting Pants on Philip|Videos from YouTube|Media of the day|PD US expired|Videos of 1927 from the United States|Videos uploaded by Racconish"
+       }
+      },
+      "mime": "video/webm",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/46/Putting_Pants_on_Philip_%281927%29.webm/Putting_Pants_on_Philip_%281927%29.webm.240p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "240p.vp9.webm",
+        "width": 328,
+        "height": 240,
+        "bandwidth": 249712
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/46/Putting_Pants_on_Philip_%281927%29.webm/Putting_Pants_on_Philip_%281927%29.webm.360p.mpeg4.mov",
+        "type": "video/quicktime; codecs=\"mp4v\"",
+        "transcodekey": "360p.mpeg4.mov",
+        "width": 494,
+        "height": 360,
+        "bandwidth": 800936
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/46/Putting_Pants_on_Philip_%281927%29.webm/Putting_Pants_on_Philip_%281927%29.webm.480p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "480p.vp9.webm",
+        "width": 658,
+        "height": 480,
+        "bandwidth": 682016
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "pageid": 143227879,
+    "ns": 6,
+    "title": "File:Signal for Help( demonstrative example ).ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "timestamp": "2023-12-31T12:55:53Z",
+      "size": 3642565,
+      "width": 1080,
+      "height": 1920,
+      "duration": 7.533333333333333,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Signal_for_Help%28_demonstrative_example_%29.ogg/330px-Signal_for_Help%28_demonstrative_example_%29.ogg.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+      "thumbwidth": 320,
+      "thumbheight": 569,
+      "responsiveUrls": {
+       "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Signal_for_Help%28_demonstrative_example_%29.ogg/960px-Signal_for_Help%28_demonstrative_example_%29.ogg.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Signal_for_Help%28_demonstrative_example_%29.ogg/330px-Signal_for_Help%28_demonstrative_example_%29.ogg.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 320,
+       "height": 569,
+       "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Signal_for_Help%28_demonstrative_example_%29.ogg/960px-Signal_for_Help%28_demonstrative_example_%29.ogg.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/59/Signal_for_Help%28_demonstrative_example_%29.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Signal_for_Help(_demonstrative_example_).ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/143227879",
+      "sha1": "f58b314f530ce8fe7b2f27a139ed2fba5bd1e741",
+      "extmetadata": {
+       "LicenseShortName": {
+        "value": "CC BY 4.0"
+       },
+       "License": {
+        "value": "cc-by-4.0"
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by/4.0"
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution 4.0"
+       },
+       "AttributionRequired": {
+        "value": "true"
+       },
+       "Copyrighted": {
+        "value": "True"
+       },
+       "Restrictions": {
+        "value": ""
+       },
+       "Artist": {
+        "value": "GemoWiki"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>"
+       },
+       "ImageDescription": {
+        "value": "This video shows \"The Signal for Help\": a one-handed gesture that can be used to alert others who feel threatened and need help."
+       },
+       "DateTimeOriginal": {
+        "value": "2023-12-31"
+       },
+       "Categories": {
+        "value": "Signal for Help|Self-published work"
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/59/Signal_for_Help%28_demonstrative_example_%29.ogg/Signal_for_Help%28_demonstrative_example_%29.ogg.240p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "240p.vp9.webm",
+        "width": 136,
+        "height": 240,
+        "bandwidth": 71104
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/59/Signal_for_Help%28_demonstrative_example_%29.ogg/Signal_for_Help%28_demonstrative_example_%29.ogg.360p.mpeg4.mov",
+        "type": "video/quicktime; codecs=\"mp4v\"",
+        "transcodekey": "360p.mpeg4.mov",
+        "width": 202,
+        "height": 360,
+        "bandwidth": 495456
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/59/Signal_for_Help%28_demonstrative_example_%29.ogg/Signal_for_Help%28_demonstrative_example_%29.ogg.480p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "480p.vp9.webm",
+        "width": 270,
+        "height": 480,
+        "bandwidth": 307008
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/59/Signal_for_Help%28_demonstrative_example_%29.ogg/Signal_for_Help%28_demonstrative_example_%29.ogg.1080p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "1080p.vp9.webm",
+        "width": 608,
+        "height": 1080,
+        "bandwidth": 1493984
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "pageid": 163105208,
+    "ns": 6,
+    "title": "File:Cory Booker's 25-hour speech.webm",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "timestamp": "2025-04-02T16:23:45Z",
+      "size": 4878758943,
+      "width": 1024,
+      "height": 576,
+      "duration": 90358.008,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Cory_Booker%27s_25-hour_speech.webm/330px-Cory_Booker%27s_25-hour_speech.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+      "thumbwidth": 320,
+      "thumbheight": 180,
+      "responsiveUrls": {
+       "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Cory_Booker%27s_25-hour_speech.webm/960px-Cory_Booker%27s_25-hour_speech.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Cory_Booker%27s_25-hour_speech.webm/330px-Cory_Booker%27s_25-hour_speech.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 320,
+       "height": 180,
+       "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Cory_Booker%27s_25-hour_speech.webm/960px-Cory_Booker%27s_25-hour_speech.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/79/Cory_Booker%27s_25-hour_speech.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Cory_Booker%27s_25-hour_speech.webm",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/163105208",
+      "sha1": "58f5accd89aef7c337119e350621700582ca9ea1",
+      "extmetadata": {
+       "LicenseShortName": {
+        "value": "Public domain"
+       },
+       "License": {
+        "value": "pd"
+       },
+       "UsageTerms": {
+        "value": "Public domain"
+       },
+       "AttributionRequired": {
+        "value": "false"
+       },
+       "Copyrighted": {
+        "value": "False"
+       },
+       "Restrictions": {
+        "value": ""
+       },
+       "Artist": {
+        "value": "U.S. Senate/C-SPAN"
+       },
+       "Credit": {
+        "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.c-span.org/program/us-senate/senate-session/657877\">C-SPAN</a>"
+       },
+       "ImageDescription": {
+        "value": "Senator <a href=\"https://en.wikipedia.org/wiki/Cory_Booker\" class=\"extiw\" title=\"w:Cory Booker\">Cory Booker</a> (D-NJ) delivered the longest-ever Senate floor speech, speaking for over 25 hours in protest of the Republican budget and Department of Government Efficiency (DOGE) cuts being implemented by the Trump administration. The New Jersey senator concluded by quoting civil rights leader and former Representative <a href=\"https://en.wikipedia.org/wiki/John_Lewis\" class=\"extiw\" title=\"w:John Lewis\">John Lewis</a> (D-GA): \"He said for us to go out and cause some 'good trouble, necessary trouble,' to redeem the soul of our nation. I want you to redeem the dream. Let's be bold in America.\" Until Senator Booker's speech, the longest-ever floor speech was given in 1957 by Senator <a href=\"https://en.wikipedia.org/wiki/Strom_Thurmond\" class=\"extiw\" title=\"w:Strom Thurmond\">Strom Thurmond</a>, who filibustered for more than 24 hours against a civil rights bill."
+       },
+       "DateTimeOriginal": {
+        "value": "2025-04-01"
+       },
+       "Categories": {
+        "value": "PD-CSPAN|Video display resolution 1024 x 576|Videos of 2025 from the United States|March 2025 in Washington, D.C.|April 2025 in Washington, D.C.|Videos in American English|Videos by the United States Senate|Videos of the 119th United States Congress|Videos taken on 2025-03-31|Videos taken on 2025-04-01|Cory Booker's 2025 marathon speech"
+       }
+      },
+      "mime": "video/webm",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/7/79/Cory_Booker%27s_25-hour_speech.webm?utm_source=commons.wikimedia.org&utm_campaign=api&utm_content=original",
+        "type": "video/webm; codecs=\"av01.0.04M.08, opus\"",
+        "transcodekey": null,
+        "width": 1024,
+        "height": 576,
+        "bandwidth": 431949
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

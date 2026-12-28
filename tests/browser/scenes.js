@@ -1,0 +1,714 @@
+// What a person does and sees, step by step. Each scene gets a signed-in browser and returns what it saw.
+const nap = (ms) => new Promise((k) => setTimeout(k, ms));
+
+/** What axe-core and a few rules of our own say against the page as it stands. axe has to be on the page. */
+const AXE = require('fs').readFileSync(require('path').join(__dirname, 'vendor', 'axe.min.js'), 'utf8');
+const judge = async (p) => {
+  const say = [];
+  const r = await p.evaluate(async () => {
+    const t = document.querySelector('#main').innerText, wide = [...document.querySelectorAll('#main *')].filter((x) => x.getBoundingClientRect().right > innerWidth + 1 && !x.closest('.scroll, .diff, .ways, svg, .toasts')).slice(0, 3).map((x) => `${x.nodeName}.${x.className?.baseVal ?? x.className}`);
+    const a = await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] });
+    return { h1: document.querySelectorAll('h1').length, odd: t.match(/.{0,40}(undefined|NaN|\[object|Invalid Date|\bnull\b).{0,20}/g), over: document.documentElement.scrollWidth - innerWidth, wide,
+      axe: a.violations.map((v) => `${v.id}: ${v.nodes.length}x ${v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')} ${(n.any[0] || n.all[0] || n.none[0])?.message || ''}`).join(' | ')}`.slice(0, 700)) };
+  });
+  if (r.h1 !== 1) say.push(`${r.h1} main headings`);
+  if (r.odd) say.push(`words of a program: ${r.odd.join(' / ')}`);
+  const lost = await p.evaluate(async () => { const { PAGES } = await import('/js/shell.js'); return [...new Set([...document.querySelectorAll('#app a[href^="#"]')].map((a) => a.getAttribute('href')).filter((x) => !PAGES[x.replace(/^#\/?/, '').split(/[/?]/)[0]]))]; });
+  if (lost.length) say.push(`links that lead nowhere: ${lost.join(', ')}`);
+  if (r.over > 0) say.push(`${r.over} px too wide: ${r.wide.join(', ')}`);
+  r.axe.forEach((x) => say.push(x));
+  return say;
+};
+
+module.exports = {
+  // an added feature on its own page: it shows, it keeps, it asks the app to play a second of a film, and it survives a redraw
+  async feature({ d, open, go, must, shot }) {
+    const p = await open({ at: 'feature/tally' }), f = p.frameLocator('iframe[data-key="tally"]');
+    await f.locator('#out').filter({ hasText: 'en' }).waitFor();
+    const counts = await f.locator('#out').textContent();
+    must((await p.locator('nav.side a', { hasText: 'Tally' }).count()) === 1, 'the menu does not show the feature');
+    await f.locator('#t').fill('first note');
+    await f.locator('#b').click();
+    await f.locator('#kept').filter({ hasText: '1' }).waitFor();
+    await f.locator('#draft').fill('half a sentence');
+    await f.locator('#jump').click(); // asks the app to show the film at second 2
+    await p.locator('#side-film').waitFor();
+    must((await f.locator('#draft').inputValue()) === 'half a sentence', 'the page around the feature threw away what was being typed');
+    const film = await p.locator('#side-film').getAttribute('src');
+    await f.locator('#hello').click();
+    await p.locator('.toast', { hasText: 'Tally: hello' }).waitFor();
+    const size = await p.locator('iframe[data-key="tally"]').evaluate((x) => [x.clientHeight, x.getAttribute('sandbox'), x.title]);
+    await shot(p, 'feature');
+    await go(p, 'home'); await go(p, 'feature/tally');
+    await p.frameLocator('iframe[data-key="tally"]').locator('#kept').filter({ hasText: '1' }).waitFor();
+    return { counts, film, size };
+  },
+
+  // from a wish in plain words to the folder for a builder, without leaving the page
+  async ask({ open, go, must, shot }) {
+    const p = await open({ at: 'changes' });
+    await p.locator('#main button', { hasText: 'Ask for a new feature' }).first().click();
+    await p.locator('dialog textarea[name=text]').fill('Show me how many editions there are for each language. Let me keep notes. Count them in the background.');
+    await p.locator('dialog input[name=title]').fill('Tally');
+    await p.locator('dialog button[type=submit]').click();
+    await p.locator('#main h1', { hasText: 'Tally' }).waitFor();
+    const id = p.url().split('/').pop();
+    must((await p.locator('#main').textContent()).includes('Let me keep notes.'), 'the points of the request are not on the page');
+    await shot(p, 'change-planned');
+    await p.locator('#main button', { hasText: 'Change the plan' }).click();
+    await p.locator('dialog input[name=title]').fill('Tally of languages');
+    await p.locator('dialog button[type=submit]').click();
+    await p.locator('#main h1', { hasText: 'Tally of languages' }).waitFor();
+    const down = p.waitForEvent('download');
+    await p.locator('#main button', { hasText: 'Make the folder' }).click();
+    const name = (await down).suggestedFilename();
+    await p.locator('#main a', { hasText: 'Download' }).waitFor();
+    return { id, name };
+  },
+
+  // the result comes back: checked, tried alone, signed, used, undone
+  async returned({ d, open, go, must, shot }) {
+    const p = await open({ at: `changes/${d.change}` });
+    await p.locator('#main button', { hasText: 'Hand in the result' }).click();
+    await p.locator('dialog input[type=file]').setInputFiles(d.file);
+    await p.locator('dialog button[type=submit]').click();
+    await p.locator('#main .badge', { hasText: 'Being checked' }).first().waitFor();
+    await p.locator('#main .badge', { hasText: 'Ready to try' }).first().waitFor({ timeout: 25000 });
+    await shot(p, 'change-candidate');
+    await p.locator('#main button', { hasText: 'Try it, only for me' }).click();
+    await p.frameLocator('iframe[data-key="tally~trial"]').locator('h1').waitFor();
+    await shot(p, 'change-trial');
+    await p.locator('#main button', { hasText: 'Approve and open it' }).click();
+    must((await p.locator('dialog').textContent()).includes('You sign exactly this'), 'the form does not say what is signed');
+    await p.locator('dialog input[value=all]').check();
+    await p.locator('dialog input[name=phrase]').fill(d.phrase);
+    await p.locator('dialog button[type=submit]').click();
+    await p.locator('nav.side a', { hasText: 'Tally' }).waitFor();
+    await p.locator('#main .badge', { hasText: 'Open to everyone' }).first().waitFor();
+    await shot(p, 'change-full');
+    await go(p, 'changes');
+    await p.locator('#main a', { hasText: 'Tally' }).first().waitFor();
+    await shot(p, 'changes');
+    await go(p, `changes/${d.change}`);
+    await p.locator('#main button', { hasText: 'Undo this change' }).click();
+    if (await p.locator('dialog input[name=__phrase]').count()) await p.locator('dialog input[name=__phrase]').fill(d.phrase);
+    await p.locator('dialog button[type=submit]').click();
+    await p.locator('#main .badge', { hasText: 'Undone' }).first().waitFor();
+    must((await p.locator('nav.side a', { hasText: 'Tally' }).count()) === 0, 'the feature is still in the menu');
+    return {};
+  },
+
+  // the version in use and the next one, side by side, each on its own data
+  async compare({ d, open, shot }) {
+    const p = await open({ at: `changes/${d.change}` });
+    const kept = [];
+    for (const k of ['tally', 'tally~trial']) { const f = p.frameLocator(`iframe[data-key="${k}"]`); await f.locator('h1').waitFor(); kept.push(await f.locator('h1').textContent()); }
+    await shot(p, 'change-compare');
+    const wide = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+    return { kept, wide, lines: await p.locator('#main .diff').count() };
+  },
+
+  // a line of the inbox that asks for a decision, decided where it stands
+  async suggested({ open, must, shot }) {
+    const p = await open({ at: 'inbox' });
+    await p.locator('#main button', { hasText: 'Look at the suggestion' }).click();
+    const said = await p.locator('dialog').textContent();
+    await shot(p, 'suggestion');
+    await p.locator('dialog input[value=true]').check();
+    await p.locator('dialog button[type=submit]').click();
+    await p.locator('#main button', { hasText: 'Look at the suggestion' }).waitFor({ state: 'detached' });
+    return { said };
+  },
+
+  // a new version of the app itself: handed in, its maker trusted, rehearsed on a copy, signed, in use, and back again
+  async update({ d, open, must, shot }) {
+    const p = await open({ at: 'changes' }), main = p.locator('#main'), box = p.locator('dialog'), is = (t, ms = 8000) => main.locator('.head .badge', { hasText: t }).waitFor({ timeout: ms });
+    await shot(p, 'update-app');
+    await main.locator('button', { hasText: 'Hand in an update' }).click();
+    await box.locator('input[type=file]').setInputFiles(d.file);
+    await box.locator('button[type=submit]').click();
+    await is('Publisher not known yet');
+    await shot(p, 'update-stranger');
+    await main.locator('button', { hasText: 'Trust this publisher' }).click();
+    const given = await box.locator('input[name=publisher]').inputValue();
+    await box.locator('input[name=name]').fill('Maker');
+    await box.locator('input[name=key]').fill(d.key);
+    await box.locator('input[name=phrase]').fill(d.phrase);
+    await box.locator('button[type=submit]').click();
+    await is('Checked');
+    await main.locator('button', { hasText: 'Rehearse it' }).click();
+    await is('Being rehearsed');
+    await is('Ready to install', 60000);
+    await main.locator('details', { hasText: 'frozen cases' }).locator('summary').click();
+    const groups = await main.locator('table tbody tr').count();
+    await shot(p, 'update-rehearsed');
+    await main.locator('button', { hasText: 'Install this version' }).click();
+    const sign = await box.locator('.signed').textContent();
+    await shot(p, 'update-sign');
+    await box.locator('input[name=phrase]').fill(d.phrase);
+    await box.locator('button[type=submit]').click();
+    await is('In use', 20000);
+    await shot(p, 'update-active');
+    must((await main.textContent()).includes('2.1 seconds'), 'how long the app was away is not on the page');
+    await main.locator('button', { hasText: 'Go back to version 1.0.0' }).click();
+    await box.locator('input[name=phrase]').fill(d.phrase);
+    await box.locator('button[type=submit]').click();
+    await is('Undone', 20000);
+    return { given, sign, groups };
+  },
+
+  // the server comes back as another version while pages are open
+  async renewed({ open, must }) {
+    const a = await open({ at: 'health' }), b = await open({ at: 'changes' });
+    const first = await a.evaluate(async () => (await (await fetch('/api/session')).json()).version);
+    await b.locator('#main button', { hasText: 'Ask for a new feature' }).first().click();
+    await b.locator('dialog textarea[name=text]').fill('half a sentence');
+    for (const p of [a, b]) {
+      await p.evaluate(() => { window.old = true; });
+      await p.route('**/events*', (r) => r.fulfill({ status: 200, contentType: 'text/event-stream', body: 'event: hello\ndata: {"now":1,"version":"1.0.9"}\n\n' }));
+      await p.context().setOffline(true); await nap(300); await p.context().setOffline(false);
+    }
+    await a.waitForFunction(() => window.old === undefined, null, { timeout: 20000 });
+    must(a.url().endsWith('#/health'), 'the page did not stay where it was');
+    await b.locator('.toast, .banner', { hasText: 'A new version of the app runs' }).waitFor({ timeout: 20000 });
+    return { first, after: true, typing: await b.evaluate(() => window.old === true && document.querySelector('dialog textarea[name=text]').value === 'half a sentence') };
+  },
+
+  // the rules as a drawing: connect with the keyboard and by dragging, get refused with a reason, put a part in force, take it back
+  async workflow({ d, open, go, must, shot }) {
+    const p = await open({ at: 'workflows', width: 1440, height: 1000 }), main = p.locator('#main');
+    const step = (id) => main.locator(`[data-step="${id}"]`), way = (a, b) => main.locator(`path[data-way="${a}>${b}"]`), said = main.locator('[data-role="refused"]');
+    const changes = main.locator('[data-role="changes"]'), settled = () => p.waitForFunction(() => !document.querySelector('#main [aria-busy="true"]'));
+    const drag = async (a, b, drop = true) => {
+      await step(a).scrollIntoViewIfNeeded();
+      const x = await step(a).locator('.port').boundingBox(), y = await step(b).boundingBox();
+      await p.mouse.move(x.x + x.width / 2, x.y + x.height / 2); await p.mouse.down();
+      await p.mouse.move(x.x + 60, x.y + 40, { steps: 4 }); await p.mouse.move(y.x + y.width / 2, y.y + y.height / 2, { steps: 6 });
+      if (drop) { await p.mouse.up(); await settled(); }
+    };
+    await step('story.storm').waitFor();
+    await shot(p, 'flow-in-force');
+    must((await way('storm', 'en').count()) === 1 && (await way('en', d.chan).count()) === 1, 'the routes in force are not drawn');
+    must((await main.locator('.gate').count()) === 3, 'the checks nobody can take out are not shown');
+
+    // keyboard only: add Korean, connect it
+    await main.locator('button', { hasText: 'Add a language' }).focus(); await p.keyboard.press('Enter');
+    await p.locator('dialog label', { hasText: 'Korean' }).click(); await p.locator('dialog button[type=submit]').click();
+    await step('lang.ko').waitFor();
+    const open2 = await main.locator('[data-role="problems"] li').allTextContents();
+    await shot(p, 'flow-unfinished');
+    await p.locator('.sidepanel input[name="from.storm"]').focus(); await p.keyboard.press('Space'); await way('storm', 'ko').waitFor({ state: 'attached' });
+    await p.locator(`.sidepanel input[name="to.${d.chan}"]`).focus(); await p.keyboard.press('Space'); await way('ko', d.chan).waitFor({ state: 'attached' });
+    await settled();
+    const kept = await p.evaluate(() => document.activeElement?.name);
+    must((await main.locator('[data-role="problems"] li').count()) === 0, 'a finished drawing still shows problems');
+
+    // dragging: one connection that works, three that never do
+    await drag('story.quiet_sun', 'lang.ko'); await way('quiet_sun', 'ko').waitFor({ state: 'attached' });
+    const no = [];
+    await drag('story.storm', `to.${d.chan}`); no.push(await said.textContent()); await shot(p, 'flow-refused');
+    await drag('lang.en', 'story.moon'); no.push(await said.textContent());
+    await drag(`to.${d.chan}`, `to.${d.second}`); await way(d.chan, d.second).waitFor({ state: 'attached' });
+    await drag(`to.${d.second}`, `to.${d.chan}`); no.push(await said.textContent());
+    await drag('story.storm', 'lang.ko', false); await p.keyboard.press('Escape'); await p.mouse.up();
+    must((await way('storm', 'ko').count()) === 1, 'a drag that was broken off changed something');
+
+    // the second window sees the draft, a reviewer sees why nothing can be changed
+    const q = await open({ login: 'reviewer', at: 'workflows' });
+    await q.locator('#main path[data-way="storm>ko"]').waitFor({ state: 'attached' });
+    await q.locator('[data-step="lang.ko"]').click();
+    const why = await q.locator('.sidepanel').textContent(), off = await q.locator('.sidepanel input:not(:disabled), .sidepanel select:not(:disabled)').count();
+
+    // look at the changes, leave one out, put the others in force
+    const list = await changes.locator('li').allTextContents();
+    await main.locator('button', { hasText: 'Try both on the last' }).click();
+    await main.locator('[data-role="replay"]').waitFor();
+    await shot(p, 'flow-draft');
+    await changes.locator('li', { hasText: 'waits until a film is out' }).locator('input').uncheck();
+    await main.locator('button', { hasText: /^Put \d+ changes in force$/ }).click();
+    await p.locator('dialog input[name=note]').fill('Korean from today');
+    await p.locator('dialog input[type=password]').fill(d.phrase);
+    await p.locator('dialog button[type=submit]').click();
+    await p.locator('.toast', { hasText: 'In force as version' }).waitFor();
+    await p.waitForFunction(() => document.querySelectorAll('#main [data-role="changes"] li').length === 1);
+    const left = await changes.locator('li').allTextContents();
+    await main.locator('button', { hasText: 'Throw the draft away' }).click(); await p.locator('dialog button[type=submit]').click();
+    await p.waitForFunction(() => !document.querySelector('#main [data-role="changes"]'));
+
+    // the choice survives a reload; then the last change is taken back
+    if (await step('lang.ko').getAttribute('aria-pressed') !== 'true') await step('lang.ko').click();
+    await p.reload(); await step('lang.ko').waitFor();
+    const still = await step('lang.ko').getAttribute('aria-pressed');
+    await main.locator('button', { hasText: 'Undo the last change' }).click(); await p.locator('dialog button[type=submit]').click();
+    await p.waitForFunction(() => !document.querySelector('#main [data-step="lang.ko"]'));
+    await shot(p, 'flow-undone');
+    await main.locator('[data-role="versions"] a').first().click();
+    await main.locator('h1', { hasText: 'Version' }).waitFor();
+    const one = await main.textContent();
+
+    const m = await open({ at: 'workflows', width: 390, height: 800, isMobile: true, hasTouch: true });
+    await m.locator('[data-step="story.storm"]').click();
+    await m.locator('.sidepanel').waitFor();
+    const wide = await m.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    await shot(m, 'flow-phone');
+    const cross = await m.locator('.sidepanel .close').boundingBox(), box = await m.locator('.sidepanel').boundingBox();
+    must(cross && cross.y >= box.y && cross.y < box.y + 60 && cross.x + cross.width <= box.x + box.width + 1, 'the panel cannot be closed on a phone');
+    const n = await open({ at: 'workflows', width: 1280, height: 900, theme: 'dark' });
+    await n.locator('[data-step="lang.en"]').click();
+    await shot(n, 'flow-dark');
+    return { open: open2, kept, no, list, left, why, off, still, one, wide };
+  },
+
+  // every page of the menu, and one of each kind behind it: opens without an error, fits the screen, and passes the checks of axe
+  async tour({ d, open, go, must, shot, noise }) {
+    const p = await open(d.look), found = {}, menu = await p.evaluate(async () => Object.values((await import('/js/shell.js')).PAGES).filter((x) => x.group).map((x) => x.key));
+    await p.evaluate(AXE);
+    const note = (at, what) => (found[at] ??= []).push(what);
+    const look = async (at, name) => {
+      (await judge(p)).forEach((x) => note(at, x));
+      noise.splice(0).forEach((x) => note(at, `console: ${x}`));
+      await shot(p, `tour-${d.look.name}-${name}`);
+    };
+    const all = [...menu.filter((k) => !d.missing.includes(k)), ...d.more];
+    for (const at of all) {
+      try { await go(p, at); await p.waitForFunction(() => !document.querySelector('#main[aria-busy], #main .wait'), null, { timeout: 4000 }); }
+      catch { note(at, `never opens: ${(await p.locator('#main').innerText().catch(() => '')).slice(0, 200)}`); }
+      await p.waitForTimeout(60);
+      await look(at, at.includes('/') ? `${at.split('/')[0]}-${1 + all.filter((x) => x.split('/')[0] === at.split('/')[0]).indexOf(at)}` : at);
+    }
+    for (const [name, words] of [['pause', /^Pause a/], ['find', /^Find/]]) {
+      await p.locator('button:visible', { hasText: words }).first().click();
+      await p.locator('dialog[open]').first().waitFor();
+      await look(`dialog ${name}`, `dialog-${name}`);
+      await p.keyboard.press('Escape');
+      await p.waitForFunction(() => !document.querySelector('dialog[open]'));
+    }
+    await go(p, 'home');
+    await p.locator('button:visible', { hasText: /^Stop all/ }).first().click(); // one press is enough: Stop asks nothing
+    await p.locator('.under', { hasText: 'Stopped' }).first().waitFor();
+    await p.waitForTimeout(200);
+    await look('after Stop', 'stopped');
+    return { found, seen: all };
+  },
+
+  // every reason why something does not go out stands beside what to press against it
+  async remedies({ d, open, go }) {
+    const p = await open({ at: `delivery/${d.held}`, width: 1280, height: 1000 }), rows = () => p.locator('[data-role="reason"]').evaluateAll((l) => l.map((x) => [x.querySelector('span').textContent, x.querySelector('a, button')?.textContent || '', x.querySelector('a')?.getAttribute('href') || '']));
+    await p.locator('[data-role="reason"]').first().waitFor();
+    const delivery = await rows();
+    await go(p, `edition/${d.edition}`);
+    await p.locator('[data-role="reason"]').first().waitFor({ state: 'attached' });
+    const edition = await rows();
+    // paused: the button beside the reason resumes exactly this channel
+    await go(p, `delivery/${d.held}`);
+    await p.locator('[data-role="reason"] button', { hasText: 'Resume' }).click();
+    await p.locator('dialog[open] input[type=password]').fill(d.phrase); await p.keyboard.press('Enter');
+    await p.waitForFunction(() => ![...document.querySelectorAll('[data-role="reason"]')].some((x) => /paused/.test(x.textContent)));
+    return { delivery, edition, after: await rows() };
+  },
+
+  // the owner sets up a phone, sees the first message, and says so
+  async alerts({ d, open, shot, must }) {
+    const p = await open({ at: 'health', width: 1280, height: 900 }), box = p.locator('[data-role="alerts"]'), row = box.locator('[data-role="address"]');
+    const before = await box.locator('.because').innerText();
+    await box.getByRole('button', { name: 'Tell my phone' }).click();
+    const form = p.locator('dialog[open]'), name = await form.locator('input[name=topic]').inputValue();
+    await shot(p, 'alerts-form');
+    await form.locator('input[name=server]').fill(d.server);
+    await form.locator('input[name=sure]').check();
+    await form.locator('button.primary, button[type=submit]').first().click();
+    await row.waitFor();
+    must(!(await box.innerText()).includes(name), 'the secret name stands on the page');
+    await row.getByRole('button', { name: 'It arrived' }).waitFor({ timeout: 12000 });
+    const waiting = await row.locator('.badge').innerText();
+    await shot(p, 'alerts-asked');
+    await row.getByRole('button', { name: 'It arrived' }).click();
+    await row.locator('.badge', { hasText: 'Works' }).waitFor();
+    await shot(p, 'alerts-works');
+    return { before, name, waiting, after: await row.innerText(), restart: await p.getByRole('button', { name: 'Restart the app' }).count() };
+  },
+
+  // a recording is dropped anywhere in the app: a tick, finished clips, a change, thrown away and back, another moment, and the end
+  async clips({ d, open, must, shot }) {
+    const p = await open({ at: 'home' }), main = p.locator('#main'), box = p.locator('dialog[open]'), cards = main.locator('[data-role="clip"]');
+    const hold = await p.evaluateHandle((n) => { const t = new DataTransfer(); t.items.add(new File(['film '.repeat(4000)], n, { type: 'video/mp4' })); return t; }, 'My surf trip.mp4');
+    await p.dispatchEvent('body', 'dragover', { dataTransfer: hold });
+    await p.locator('.veil:visible').waitFor();
+    await p.dispatchEvent('body', 'drop', { dataTransfer: hold }); // on Home, not on a special place: the app takes it, and the browser does not open the file itself
+    await box.waitFor();
+    const asked = await box.locator('[data-role="file"] strong').allInnerTexts();
+    await shot(p, 'clips-asked');
+    await box.locator('button[type=submit]').click();
+    const still = await box.locator('input[name=mine]:invalid').count() === 1;
+    await box.locator('input[name=mine]').check();
+    await box.locator('button[type=submit]').click();
+    await p.waitForFunction(() => location.hash === '#/clips');
+    await p.waitForFunction(() => document.querySelectorAll('[data-role="clip"] img').length === 2, null, { timeout: 15000 });
+    await shot(p, 'clips');
+    const list = await cards.evaluateAll((l) => l.map((x) => ({ title: x.querySelector('h3').textContent, text: x.innerText })));
+    await cards.nth(0).getByRole('button', { name: /^Watch/ }).click();
+    await cards.nth(0).locator('video').waitFor();
+    const film = await cards.nth(0).locator('video').getAttribute('src');
+    must(await cards.nth(0).locator('video').evaluate((v) => v === document.activeElement), 'the keyboard lost its place when the film opened');
+    await cards.nth(1).getByRole('button', { name: /^Watch/ }).click();
+    await cards.nth(1).locator('video').waitFor();
+    const playing = await main.locator('video').count();
+    // a change: the new version comes by itself
+    await cards.nth(0).getByRole('button', { name: 'Change' }).click();
+    await shot(p, 'clips-change');
+    await box.locator('input[name=title]').fill('Slow is fine');
+    must(!(await box.locator('input[name=cover]').isVisible()), 'the form for a change begins with everything at once');
+    await box.getByText('More choices').click();
+    await box.locator('input[name=cover]').fill('Slow');
+    await box.locator('button[type=submit]').click();
+    await main.locator('h3', { hasText: 'Slow is fine' }).waitFor({ timeout: 10000 });
+    await cards.nth(0).locator('img').waitFor({ timeout: 10000 });
+    const changed = await cards.nth(0).innerText();
+    // thrown away, and back with one press
+    await cards.nth(1).getByRole('button', { name: /^Throw away/ }).click();
+    await p.waitForFunction(() => document.querySelectorAll('[data-role="clip"]').length === 1);
+    const away = await cards.count();
+    await p.locator('.toast', { hasText: 'Thrown away' }).getByRole('button', { name: 'Undo' }).click();
+    await p.waitForFunction(() => document.querySelectorAll('[data-role="clip"] img').length === 2, null, { timeout: 10000 });
+    const back = await cards.count();
+    // a moment that somebody remembers
+    await main.getByRole('button', { name: 'Cut another moment' }).click();
+    await box.locator('input[name=words]').fill('the worst part');
+    await box.locator('button[type=submit]').click();
+    await p.waitForFunction(() => document.querySelectorAll('[data-role="clip"] img').length === 3, null, { timeout: 10000 });
+    const third = await cards.count();
+    // the end
+    await main.getByRole('button', { name: 'About this recording' }).click();
+    await shot(p, 'clips-about');
+    await box.getByRole('button', { name: 'Stop using this recording' }).click();
+    await p.locator('dialog[open] textarea[name=why]').fill('They changed their mind');
+    await p.locator('dialog[open] button.danger').click();
+    await main.getByText('They changed their mind').waitFor();
+    must((await p.locator('dialog[open]').count()) === 0, 'a dialog stayed open');
+    return { asked, still, cards: list, film, playing, changed, away, back, third };
+  },
+
+  // what goes viral and what is free: one press makes clips, a look first where it is needed, hidden and back, and a choice that survives a reload
+  async viral({ d, open, go, must, shot }) {
+    const p = await open({ at: 'viral' }), main = p.locator('#main'), box = p.locator('dialog[open]'), free = main.locator('[data-role=free]'), lead = main.locator('[data-role=viral]'), on = main.locator('.tabs [aria-pressed=true]');
+    await free.first().waitFor();
+    await p.waitForFunction(() => [...document.querySelectorAll('#main [data-role] img')].slice(0, 3).every((x) => x.complete && x.naturalWidth > 0));
+    await shot(p, 'viral');
+    const first = { free: await free.count(), lead: await lead.count(), tab: await on.innerText(), top: await lead.first().innerText(), card: await free.filter({ hasText: 'Colpidium' }).innerText() };
+    const c = free.filter({ hasText: 'Colpidium' });
+    await c.getByRole('button', { name: /^Re-clip/ }).click();
+    await c.getByRole('link', { name: /^See the 2 clips/ }).waitFor({ timeout: 15000 });
+    must((await p.evaluate(() => location.hash)) === '#/viral', 'one press led away from the list');
+    await shot(p, 'viral-clipped');
+    await c.getByRole('link', { name: /^See the 2 clips/ }).click();
+    await main.locator('[data-role=clip]').first().waitFor();
+    const only = { at: await p.evaluate(() => location.hash), films: await main.locator('.recording').count(), credit: '' };
+    await main.getByRole('button', { name: 'About this recording' }).click();
+    only.credit = await box.innerText();
+    await p.keyboard.press('Escape');
+    await go(p, 'viral');
+    // somebody else is named in this one: look first
+    await free.first().waitFor();
+    if (await main.getByRole('button', { name: /^Show all/ }).count()) await main.getByRole('button', { name: /^Show all/ }).click();
+    const look = free.filter({ hasText: 'Dragon' });
+    await look.getByRole('button', { name: /^Look first/ }).click();
+    await shot(p, 'viral-look-first');
+    await box.locator('button[type=submit]').click();
+    const held = await box.locator('input[name=sure]:invalid').count();
+    await box.locator('input[name=sure]').check();
+    await box.locator('button[type=submit]').click();
+    await look.getByRole('link', { name: /^See the 2 clips/ }).waitFor({ timeout: 15000 });
+    // hidden, and back
+    const storm = lead.filter({ hasText: 'Storms are lighting' });
+    await storm.getByRole('button', { name: /^Hide/ }).click();
+    await storm.waitFor({ state: 'detached' });
+    await p.locator('.toast', { hasText: 'Hidden' }).getByRole('button', { name: 'Undo' }).click();
+    await storm.waitFor();
+    // the grave ones are counted, and one press away
+    const calm = await lead.count(), said = await main.getByText('left out').innerText();
+    await main.getByRole('button', { name: 'Show them' }).click();
+    await p.waitForFunction((n) => document.querySelectorAll('[data-role=viral]').length > n, calm);
+    const all = await lead.count();
+    // a choice stays after a reload
+    await main.getByRole('button', { name: 'Month', exact: true }).click();
+    await main.locator('select[name=lang]').selectOption('ja');
+    await p.waitForFunction(() => { const l = [...document.querySelectorAll('[data-role=viral] h3 a')]; return l.length > 0 && l.every((a) => a.closest('h3').lang === 'ja'); });
+    const at = await p.evaluate(() => location.hash);
+    await p.reload();
+    await lead.first().waitFor();
+    return { first, only, held, said, calm, all, at, after: { tab: await on.innerText(), lang: await main.locator('select[name=lang]').inputValue(), n: await lead.count() } };
+  },
+
+  // the page as it stands after a real reading, judged by axe in three looks
+  async viral_seen({ d, open, must, shot }) {
+    const p = await open({ ...d.look, at: 'viral' });
+    await p.locator('#main [data-role=free]').first().waitFor();
+    await p.evaluate(AXE);
+    const found = await judge(p);
+    await shot(p, `viral-${d.look.name}`);
+    await p.locator('#main [data-role=viral]').first().getByRole('button', { name: /^Use it/ }).click();
+    await p.locator('dialog[open]').waitFor();
+    found.push(...await judge(p));
+    await shot(p, `viral-use-${d.look.name}`);
+    return { found };
+  },
+
+  // a clip of somebody else: the ways that are fine, a ready message, and the file when there is one
+  async viral_use({ d, open, go, must, shot }) {
+    const p = await open({ at: 'viral', permissions: ['clipboard-read', 'clipboard-write'] }), main = p.locator('#main'), box = p.locator('dialog[open]'), ufo = main.locator('[data-role=viral]', { hasText: 'UFO' });
+    await ufo.getByRole('button', { name: /^Use it/ }).click();
+    const ways = await box.locator('h3').allInnerTexts(), lead = await box.innerText();
+    await box.getByRole('button', { name: 'See the message' }).click();
+    await box.locator('textarea').waitFor();
+    const text = await box.locator('textarea').inputValue();
+    await shot(p, 'viral-ask');
+    await box.getByRole('button', { name: 'Copy the message' }).click();
+    await p.locator('.toast', { hasText: 'Copied' }).waitFor();
+    const copied = await p.evaluate(() => navigator.clipboard.readText()), page = await box.getByRole('link', { name: /^Open the maker/ }).getAttribute('href'), clip = await box.getByRole('link', { name: /^Open the clip/ }).getAttribute('href');
+    await box.locator('input[type=file]').setInputFiles({ name: 'ufo-original.mp4', mimeType: 'video/mp4', buffer: Buffer.from('the original '.repeat(500)) });
+    await p.locator('dialog.taking input[name=mine]').waitFor();
+    const credit = await p.locator('dialog.taking input[name=credit]').inputValue();
+    await p.locator('dialog.taking input[name=mine]').check();
+    await p.locator('dialog.taking button[type=submit]').click();
+    await p.waitForFunction(() => location.hash.startsWith('#/clips'));
+    await go(p, 'viral');
+    await ufo.getByRole('link', { name: /^See the/ }).waitFor({ timeout: 15000 });
+    return { ways, lead, text, copied, page, clip, credit, after: await ufo.innerText() };
+  },
+
+  // one box for a link and for a subject, and a link pasted anywhere in the app
+  async viral_box({ d, open, go, must, shot }) {
+    const p = await open({ at: 'viral', permissions: ['clipboard-read', 'clipboard-write'] }), main = p.locator('#main'), field = main.locator('#look'), lead = main.locator('[data-role=viral]'), free = main.locator('[data-role=free]');
+    await free.first().waitFor();
+    const before = await free.count();
+    await field.fill('Northern lights');
+    await field.press('Enter');
+    await main.getByRole('heading', { name: /Northern lights/ }).waitFor({ timeout: 15000 });
+    await free.first().waitFor();
+    const found = { n: await free.count(), at: await p.evaluate(() => location.hash) };
+    await shot(p, 'viral-found');
+    await main.getByRole('button', { name: 'Back to all free films' }).click();
+    await p.waitForFunction((n) => document.querySelectorAll('[data-role=free]').length === n, before);
+    await field.fill('https://www.tiktok.com/@scout2015/video/6718335390845095173');
+    await field.press('Enter');
+    await lead.first().filter({ hasText: 'TikTok' }).waitFor({ timeout: 15000 });
+    const link = { top: await lead.first().innerText(), left: await field.inputValue() };
+    await field.fill('-- ??');
+    await field.press('Enter');
+    await main.locator('.look [role=alert]', { hasText: /\S/ }).waitFor();
+    await p.evaluate(() => import('/js/main.js').then((m) => m.refresh()));
+    const no = await main.locator('.look [role=alert]').innerText();
+    // copied in another window, pasted here without looking for the box
+    await go(p, 'home');
+    await p.evaluate(() => navigator.clipboard.writeText('Look at this https://www.tiktok.com/@another.one/video/7000000000000000001 #fyp'));
+    await p.keyboard.press('Control+V');
+    await p.waitForFunction(() => location.hash.startsWith('#/viral'));
+    await lead.first().filter({ hasText: '@another.one' }).waitFor({ timeout: 15000 });
+    return { found, link, no, pasted: await lead.first().innerText(), over: await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) };
+  },
+
+  // YouTube's own list needs the owner's free key
+  async viral_key({ d, open, must, shot }) {
+    const p = await open({ at: 'viral' }), main = p.locator('#main'), box = p.locator('dialog[open]'), lead = main.locator('[data-role=viral]');
+    await main.getByRole('button', { name: /^Connect YouTube/ }).click();
+    await box.locator('input[name=value]').waitFor();
+    await shot(p, 'viral-key');
+    const links = await box.locator('a.out').evaluateAll((l) => l.map((a) => a.href));
+    await box.locator('input[name=value]').fill(d.key);
+    if (await box.locator('input[name=__phrase]').count()) await box.locator('input[name=__phrase]').fill(d.phrase);
+    await box.locator('button[type=submit]').click();
+    await lead.first().filter({ hasText: 'YouTube' }).waitFor({ timeout: 15000 });
+    await shot(p, 'viral-youtube');
+    return { links, top: await lead.first().innerText(), place: await main.locator('[data-place=youtube_trends]').innerText(), html: (await p.content()).includes(d.key) };
+  },
+
+  // before the first reading, and for somebody who may only look
+  async viral_early({ d, open, shot }) {
+    const p = await open({ at: 'viral', width: 390, height: 800 }), main = p.locator('#main');
+    await main.getByText('for the first time').waitFor();
+    await shot(p, 'viral-early');
+    return { text: await main.innerText(), box: await main.locator('#look').count() };
+  },
+
+  async viral_reader({ d, open }) {
+    const p = await open({ at: 'viral', login: 'readonly' }), main = p.locator('#main');
+    await main.locator('[data-role=free]').first().waitFor();
+    const b = main.locator('[data-role=free]').first().getByRole('button', { name: /^Re-clip/ });
+    const off = [await b.getAttribute('aria-disabled'), await b.getAttribute('title')];
+    return { box: await main.locator('#look').count(), off };
+  },
+
+  // something changes while the page is still reading: the answer on its way is already old, so the page reads once more
+  async meanwhile({ open }) {
+    const p = await open({ at: 'settings' }); let n = 0, free;
+    await p.waitForFunction(() => !document.querySelector('#main[aria-busy]'));
+    const held = new Promise((k) => { free = k; });
+    await p.route('**/settings', async (r) => { n++; if (n === 1) await held; await r.continue(); });
+    const tell = () => p.evaluate(async () => (await import('/js/store.js')).store.tell('state'));
+    await tell();
+    for (let i = 0; i < 40 && !n; i++) await p.waitForTimeout(25);
+    await tell(); await tell();
+    const during = n;
+    free();
+    await p.waitForTimeout(500);
+    return { during, after: n };
+  },
+
+  // a redraw builds the page anew and throws most of it away: pictures and films of what is thrown away must not be loaded
+  async again({ d, open, go }) {
+    const p = await open({ at: 'clips' }), n = [], many = async () => { for (let i = 0; i < 5; i++) { await p.evaluate(async () => (await import('/js/store.js')).store.tell('acted')); await p.waitForTimeout(120); } };
+    p.on('request', (r) => { const m = r.url().match(/file\/.+/); if (m) n.push(m[0]); });
+    await p.waitForFunction(() => [...document.querySelectorAll('[data-role="clip"] img')].filter((x) => x.complete).length === 2);
+    await p.locator('[data-role="clip"]').first().getByRole('button', { name: /^Watch/ }).click();
+    await p.locator('#main video').waitFor();
+    await p.waitForTimeout(300);
+    n.length = 0;
+    await many();
+    const sheet = n.splice(0);
+    await go(p, `edition/${d.edition}`);
+    await p.locator('#film').waitFor();
+    await p.waitForTimeout(300);
+    const first = n.splice(0);
+    await many();
+    return { sheet, first, film: n.splice(0) };
+  },
+
+  async unreadable({ open, shot }) {
+    const p = await open({ at: 'clips', width: 390, height: 800 }), box = p.locator('dialog[open]');
+    await p.locator('#main input[type=file]').setInputFiles({ name: 'trip.mov', mimeType: 'video/quicktime', buffer: Buffer.from('not a film') });
+    await box.locator('input[name=mine]').check();
+    await box.locator('button[type=submit]').click();
+    await p.locator('#main .because').waitFor({ timeout: 10000 });
+    await shot(p, 'clips-unreadable');
+    return { said: await p.locator('#main .because').innerText() };
+  },
+
+  async forbid({ d, open }) {
+    const p = await open({ at: 'clips' }), box = p.locator('dialog[open]');
+    await p.locator('#main').getByRole('button', { name: 'About this recording' }).click();
+    await box.getByRole('button', { name: 'Stop using this recording' }).click();
+    await p.locator('dialog[open] textarea[name=why]').fill('Not theirs after all');
+    await p.locator('dialog[open] button.danger').click();
+    await p.waitForFunction(() => location.hash.startsWith('#/recall/'));
+    return { at: await p.evaluate(() => location.hash) };
+  },
+
+  // a page says that it is still reading, and which page it is, so nobody has to guess (a screen reader least of all)
+  async opening({ open }) {
+    const p = await open({ at: 'home' }), main = () => p.locator('#main').evaluate((m) => [m.dataset.at, m.getAttribute('aria-busy')]);
+    let free; const held = new Promise((k) => { free = k; });
+    await p.route('**/settings', async (r) => { await held; await r.continue(); });
+    await p.evaluate(() => { location.hash = '#/settings'; });
+    await p.waitForFunction(() => document.querySelector('#main').dataset.at === '#/settings');
+    const during = await main();
+    free();
+    await p.waitForFunction(() => !document.querySelector('#main').hasAttribute('aria-busy'));
+    return { during, after: await main() };
+  },
+
+  // the frames of every second are counted on the globe and on the flat map alike
+  async frames({ open }) {
+    const one = async (flat) => {
+      const p = await open({ at: 'home' }), say = p.locator('#main [role=status]', { hasText: 'of 5 seconds had 30 frames or more' });
+      await p.evaluate((x) => localStorage.setItem('attn:flat', x), flat ? '1' : '0');
+      await p.goto(p.url().replace(/#.*/, '#/globe?measure=5')); await p.reload();
+      await say.waitFor({ timeout: 14000 });
+      return [await p.locator('#stage').getAttribute('data-kind'), await say.textContent()];
+    };
+    const [flat, first] = await Promise.all([one(true), one(false)]);
+    return { flat, first };
+  },
+
+  // turn the Earth all the way round at several sizes: no label may ever cover another one or leave the picture
+  async labels({ open }) {
+    const bad = [], seen = {};
+    for (const [flat, width, height] of [['0', 1280, 900], ['0', 1440, 1000], ['0', 390, 800], ['1', 1280, 900], ['1', 390, 800]]) {
+      const p = await open({ at: 'home', width, height });
+      await p.evaluate((x) => localStorage.setItem('attn:flat', x), flat);
+      await p.goto(p.url().replace(/#.*/, '#/globe')); await p.reload();
+      await p.waitForFunction(() => document.querySelectorAll('.pins button').length > 2);
+      for (let i = 0; i <= 15; i++) {
+        await p.evaluate(() => new Promise((k) => setTimeout(k, 90)));
+        const r = await p.evaluate(() => {
+          const box = document.querySelector('#stage').getBoundingClientRect(), l = [...document.querySelectorAll('.pins button')].map((x) => [x.querySelector('strong, span')?.textContent.slice(0, 24), x.getBoundingClientRect()]).filter(([, b]) => b.width), out = [];
+          for (const [i, [n, a]] of l.entries()) {
+            if (a.left < box.left - 1 || a.top < box.top - 1 || a.right > box.right + 1 || a.bottom > box.bottom + 1) out.push(`${n} leaves the picture`);
+            for (const [m, b] of l.slice(i + 1)) { const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (w > 1 && h > 1) out.push(`${n} and ${m} share ${Math.round(w)} x ${Math.round(h)} px`); }
+          }
+          return out;
+        });
+        r.forEach((x) => bad.push(`${flat === '1' ? 'map' : 'globe'} ${width}, turn ${i}: ${x}`));
+        await p.locator('#stage canvas').first().press(i < 15 ? 'ArrowRight' : 'Home');
+        await p.locator('#stage canvas').first().press(i < 15 ? 'ArrowRight' : 'Home');
+      }
+      seen[`${flat}-${width}`] = await p.locator('.pins button').count();
+      await p.context().close();
+    }
+    return { bad, seen };
+  },
+
+  // redrawing leaves alone what did not change: nothing that stays is moved, so focus, a pulled line and a playing film survive
+  async redraw({ open }) {
+    const p = await open({ at: 'help' });
+    return p.evaluate(async () => {
+      const { h, fill } = await import('/js/dom.js'), box = document.createElement('div'), moved = [];
+      document.body.append(box);
+      const row = (k) => h('p', { key: k }, h('input', { name: k }));
+      fill(box, row('note'), row('a'), row('b'), row('c'));
+      const b = box.children[2], input = b.firstChild;
+      input.focus();
+      const see = new MutationObserver((l) => l.forEach((m) => moved.push(...[...m.addedNodes].map((n) => n._key))));
+      see.observe(box, { childList: true });
+      fill(box, row('a'), row('b'), row('c')); // the note goes away
+      const gone = [box.children.length, document.activeElement === input, box.children[1] === b];
+      fill(box, row('new'), row('a'), row('b'), row('c'), row('d')); // others arrive
+      await new Promise((k) => setTimeout(k, 0));
+      const come = [box.children.length, document.activeElement === input, box.children[2] === b];
+      fill(box, row('c'), row('b'), row('a')); // another order: whatever has to move moves, and nothing is lost or doubled
+      const order = [...box.children].map((x) => x._key).join('');
+      // the same without keys: a list and a note disappear above the field somebody is typing in
+      const two = document.createElement('div'), field = (x) => h('fieldset', x, h('input', { name: 'x' }));
+      document.body.append(two);
+      fill(two, h('h2', 'A'), h('ul', h('li', 'gone soon')), field({ key: 'f' }));
+      two.querySelector('input').focus();
+      fill(two, h('h2', 'A'), field({ key: 'f' }));
+      const plain = [document.activeElement?.name === 'x', two.childNodes.length];
+      const three = document.createElement('div');
+      document.body.append(three);
+      fill(three, 'words', h('ul', h('li', 'gone soon')), h('p', 'and this'), field({}));
+      three.querySelector('input').focus();
+      fill(three, 'words', h('p', 'and this'), field({}), h('ul', h('li', 'elsewhere')));
+      plain.push(document.activeElement?.name === 'x', [...three.childNodes].map((x) => x.nodeName).join(' '), three.textContent);
+      return { gone, come, moved: moved.join(' '), order, same: box.children[1] === b, plain };
+    });
+  },
+
+  async menu({ open }) {
+    const p = await open({ at: 'home' });
+    return { added: await p.locator('nav.side a[href^="#/feature/"]').allTextContents() };
+  },
+
+  // a feature that wants out: every door is tried from inside, by code that hides what it does
+  async hostile({ open, d }) {
+    const p = await open({ at: 'feature/tally' }), top = p.url();
+    await p.frameLocator('iframe[data-key="tally"]').locator('#done').filter({ hasText: 'tried' }).waitFor({ timeout: 20000 });
+    await nap(1500);
+    return { tried: JSON.parse(await p.frameLocator('iframe[data-key="tally"]').locator('#tried').textContent()), top: p.url() === top, pages: p.context().pages().length, head: await p.locator('#main h1').textContent() };
+  },
+
+  // the same code on a page without any protection: what the listener hears then
+  async control({ d, browser }) {
+    const p = await (await browser.newContext()).newPage();
+    await p.goto(`http://127.0.0.1:${d.ear}/control`);
+    await p.locator('#done').filter({ hasText: 'tried' }).waitFor({ timeout: 40000 });
+    return { tried: JSON.parse(await p.locator('#tried').textContent()) };
+  },
+
+  // the frame asks to leave for another address, carrying what it knows
+  async leaves({ open }) {
+    const p = await open({ at: 'feature/tally' }), top = p.url();
+    await p.frameLocator('iframe[data-key="tally"]').locator('#go').click();
+    await nap(1500);
+    return { top: p.url() === top, frames: p.frames().map((x) => x.url()) };
+  },
+};

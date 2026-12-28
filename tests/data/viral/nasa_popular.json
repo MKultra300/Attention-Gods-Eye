@@ -1,0 +1,581 @@
+{
+"collection": {
+"version": "1.1",
+"href": "https://images-api.nasa.gov/asset/?orderby=popular",
+"items": [
+{
+"href": "https://images-assets.nasa.gov/image/carina_nebula/collection.json",
+"data": [
+{
+"album": [
+"James_Webb_First_Images"
+],
+"center": "STScI (Webb)",
+"date_created": "2022-07-12T11:00:00Z",
+"description": "What looks much like craggy mountains on a moonlit evening is actually the edge of a nearby, young, star-forming region NGC 3324 in the Carina Nebula. Captured in infrared light by the Near-Infrared Camera (NIRCam) on NASA’s James Webb Space Telescope, this image reveals previously obscured areas of star birth.  Called the Cosmic Cliffs, the region is actually the edge of a gigantic, gaseous cavity within NGC 3324, roughly 7,600 light-years away. The cavernous area has been carved from the nebula by the intense ultraviolet radiation and stellar winds from extremely massive, hot, young stars located in the center of the bubble, above the area shown in this image. The high-energy radiation from these stars is sculpting the nebula’s wall by slowly eroding it away.    NIRCam – with its crisp resolution and unparalleled sensitivity – unveils hundreds of previously hidden stars, and even numerous background galaxies. Several prominent features in this image are described below.  • The “steam” that appears to rise from the celestial “mountains” is actually hot, ionized gas and hot dust streaming away from the nebula due to intense, ultraviolet radiation.   • Dramatic pillars rise above the glowing wall of gas, resisting the blistering ultraviolet radiation from the young stars.  • Bubbles and cavities are being blown by the intense radiation and stellar winds of newborn stars.  • Protostellar jets and outflows, which appear in gold, shoot from dust-enshrouded, nascent stars.  • A “blow-out” erupts at the top-center of the ridge, spewing gas and dust into the interstellar medium.   • An unusual “arch” appears, looking like a bent-over cylinder.  This period of very early star formation is difficult to capture because, for an individual star, it lasts only about 50,000 to 100,000 years – but Webb’s extreme sensitivity and exquisite spatial resolution have chronicled this rare event.  Located roughly 7,600 light-years away, NGC 3324 was first catalogued by James Dunlop in 1826. Visible from the Southern Hemisphere, it is located at the northwest corner of the Carina Nebula (NGC 3372), which resides in the constellation Carina. The Carina Nebula is home to the Keyhole Nebula and the active, unstable supergiant star called Eta Carinae.   NIRCam was built by a team at the University of Arizona and Lockheed Martin’s Advanced Technology Center.",
+"keywords": [
+"NGC 3324",
+"Carina Nebula"
+],
+"media_type": "image",
+"nasa_id": "carina_nebula",
+"photographer": "NASA ESA CSA STScI",
+"title": "James Webb Space Telescope NIRCam Image of the “Cosmic Cliffs” in Carina Nebula"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/image/carina_nebula/carina_nebula~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 1280,
+"size": 197000,
+"height": 741
+},
+{
+"href": "https://images-assets.nasa.gov/image/carina_nebula/carina_nebula~small.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 640,
+"size": 53000,
+"height": 370
+},
+{
+"href": "https://images-assets.nasa.gov/image/carina_nebula/carina_nebula~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"width": 640,
+"size": 53000,
+"height": 370
+},
+{
+"href": "https://images-assets.nasa.gov/image/carina_nebula/carina_nebula~large.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 1920,
+"size": 389000,
+"height": 1111
+},
+{
+"href": "https://images-assets.nasa.gov/image/carina_nebula/carina_nebula~orig.png",
+"rel": "canonical",
+"render": "image",
+"height": 1158,
+"width": 2000,
+"size": 3460300
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/art001m1203451716/collection.json",
+"data": [
+{
+"center": "JSC",
+"date_created": "2022-12-11T00:00:00Z",
+"description": "Dec. 11, 2022, NASA’s Orion spacecraft reenters the atmosphere after completing a 1.4 million-mile, 25.5 day Artemis I  mission to the Moon. ",
+"description_508": "Video of Orion reentering the atmosphere on December 11, 2022.",
+"keywords": [
+"Orion",
+"Artemis I",
+"Reentry",
+"Atmosphere",
+"Plasma",
+"Plume"
+],
+"media_type": "video",
+"nasa_id": "art001m1203451716",
+"photographer": "Orion Spacecraft",
+"secondary_creator": "Orion Spacecraft",
+"title": "Reentry video as Orion returns from Artemis I"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/art001m1203451716/art001m1203451716~large.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 800,
+"size": 17000,
+"height": 450
+},
+{
+"href": "https://images-assets.nasa.gov/video/art001m1203451716/art001m1203451716~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 400,
+"size": 7800,
+"height": 225
+},
+{
+"href": "https://images-assets.nasa.gov/video/art001m1203451716/art001m1203451716~small.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 200,
+"size": 2900,
+"height": 112
+},
+{
+"href": "https://images-assets.nasa.gov/video/art001m1203451716/art001m1203451716~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"width": 300,
+"size": 5100,
+"height": 168
+},
+{
+"href": "https://images-assets.nasa.gov/video/art001m1203451716/art001m1203451716.srt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/Apollo_11_moonwalk_montage_720p/collection.json",
+"data": [
+{
+"center": "HQ",
+"date_created": "2017-08-03T00:00:00Z",
+"description": "This two-minute video montage shows highlights of the Apollo 11 moonwalk.",
+"description_508": "This two-minute video montage shows highlights of the Apollo 11 moonwalk.",
+"keywords": [
+"Apollo 11",
+"Neil Armstrong",
+"Buzz Aldrin",
+"moonwalk",
+"EVA",
+"lunar landing"
+],
+"location": "Earth's Moon",
+"media_type": "video",
+"nasa_id": "Apollo_11_moonwalk_montage_720p",
+"photographer": "NASA",
+"title": "Apollo_11_moonwalk_montage_720p"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/Apollo_11_moonwalk_montage_720p/Apollo_11_moonwalk_montage_720p~large.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 800,
+"size": 9800,
+"height": 450
+},
+{
+"href": "https://images-assets.nasa.gov/video/Apollo_11_moonwalk_montage_720p/Apollo_11_moonwalk_montage_720p~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 400,
+"size": 4500,
+"height": 225
+},
+{
+"href": "https://images-assets.nasa.gov/video/Apollo_11_moonwalk_montage_720p/Apollo_11_moonwalk_montage_720p~small.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 200,
+"size": 2000,
+"height": 112
+},
+{
+"href": "https://images-assets.nasa.gov/video/Apollo_11_moonwalk_montage_720p/Apollo_11_moonwalk_montage_720p~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"width": 300,
+"size": 3200,
+"height": 168
+},
+{
+"href": "https://images-assets.nasa.gov/video/Apollo_11_moonwalk_montage_720p/Apollo_11_moonwalk_montage_720p.srt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/JPL-20231222-SOLSYSf-0001-NASA Telescopes Reveal Hidden Universe/collection.json",
+"data": [
+{
+"center": "JPL",
+"date_created": "2023-12-22T00:00:00Z",
+"description": "For 40 years, NASA has expanded our view of the universe with space telescopes that detect infrared light, which is invisible to the human eye. Observing the infrared realm helps us study the origins of planets, stars, galaxies, and even the universe itself.   NASA’s James Webb Space Telescope is the agency’s latest infrared space telescope, adding new insights to targets first discovered and studied by infrared missions that came before it.    Infrared space telescope missions have built upon o",
+"description_508": "For 40 years, NASA has expanded our view of the universe with space telescopes that detect infrared light, which is invisible to the human eye. Observing the infrared realm helps us study the origins of planets, stars, galaxies, and even the universe itself.   NASA’s James Webb Space Telescope is the agency’s latest infrared space telescope, adding new insights to targets first discovered and studied by infrared missions that came before it.    Infrared space telescope missions have built upon one another to reveal stars, galaxies, and all manner of cosmic objects with ever-increasing clarity. Here you will see images from the pioneering Infrared Astronomical Satellite (IRAS), launched in 1983, the Spitzer Space Telescope, launched in 2003, and the James Webb Space Telescope, which launched in 2021 and is sending back extremely detailed images today.   For more information about Webb, visit: https://www.nasa.gov/webb  For more information about Spitzer, visit:  https://www.nasa.gov/spitzer  For more information about IRAS, visit: https://www.jpl.nasa.gov/missions/infrared-astronomical-satellite-iras   Credits: IRAS images: NASA/Netherlands Agency for Aerospace Programmes/UK Science and Engineering Research Council/JPL-Caltech; Spitzer images: NASA/JPL-Caltech/IPAC; Webb images: NASA/ESA/CSA/STScI",
+"keywords": [
+"NASA",
+"JPL",
+"Jet Propulsion Laboratory",
+"Spitzer Space Telescope",
+"IRAS",
+"Infrared",
+"Astronomical Satellite",
+"James Webb",
+"Caltech",
+"Universe",
+"Exoplanets",
+"astrophysics",
+"space science",
+"news",
+"science",
+"astronomy",
+"stars",
+"galaxies",
+"IR",
+"invisible",
+"Carina nebula",
+"southern ring nebula",
+"ring nebula",
+"rho ophiuchi",
+"eagle nebula",
+"M81 galaxy",
+"zeta ophiuchi",
+"NGC 1097",
+"pleiades",
+"WR 124",
+"innovation",
+"pillars of creation"
+],
+"media_type": "video",
+"nasa_id": "JPL-20231222-SOLSYSf-0001-NASA Telescopes Reveal Hidden Universe",
+"title": "NASA Telescopes Reveal an Invisible Infrared Universe"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/JPL-20231222-SOLSYSf-0001-NASA Telescopes Reveal Hidden Universe/JPL-20231222-SOLSYSf-0001-NASA Telescopes Reveal Hidden Universe~large.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 800,
+"size": 43000,
+"height": 450
+},
+{
+"href": "https://images-assets.nasa.gov/video/JPL-20231222-SOLSYSf-0001-NASA Telescopes Reveal Hidden Universe/JPL-20231222-SOLSYSf-0001-NASA Telescopes Reveal Hidden Universe~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 400,
+"size": 18000,
+"height": 225
+},
+{
+"href": "https://images-assets.nasa.gov/video/JPL-20231222-SOLSYSf-0001-NASA Telescopes Reveal Hidden Universe/JPL-20231222-SOLSYSf-0001-NASA Telescopes Reveal Hidden Universe~small.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 200,
+"size": 6800,
+"height": 112
+},
+{
+"href": "https://images-assets.nasa.gov/video/JPL-20231222-SOLSYSf-0001-NASA Telescopes Reveal Hidden Universe/JPL-20231222-SOLSYSf-0001-NASA Telescopes Reveal Hidden Universe~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"width": 300,
+"size": 14000,
+"height": 168
+},
+{
+"href": "https://images-assets.nasa.gov/video/JPL-20231222-SOLSYSf-0001-NASA Telescopes Reveal Hidden Universe/JPL-20231222-SOLSYSf-0001-NASA Telescopes Reveal Hidden Universe.srt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/Earth Views from the International Space Station/collection.json",
+"data": [
+{
+"center": "HQ",
+"date_created": "2019-04-30T00:00:00Z",
+"description": "The International Space Station’s High Definition Earth Viewing (HDEV) experiment is an external camera platform located on the Columbus module of the space station. In addition to providing beautiful views of Earth, one of the goals of HDEV is to monitor the longevity and quality of its image sensors in the space environment. HDEV operations began April 30, 2014 and only a single bad pixel has been identified.",
+"keywords": [
+"Earth Views",
+"International Space Station",
+"HDEV"
+],
+"media_type": "video",
+"nasa_id": "Earth Views from the International Space Station",
+"title": "Earth Views from the International Space Station"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/Earth Views from the International Space Station/Earth Views from the International Space Station~large.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 800,
+"size": 23000,
+"height": 450
+},
+{
+"href": "https://images-assets.nasa.gov/video/Earth Views from the International Space Station/Earth Views from the International Space Station~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 400,
+"size": 8600,
+"height": 225
+},
+{
+"href": "https://images-assets.nasa.gov/video/Earth Views from the International Space Station/Earth Views from the International Space Station~small.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 200,
+"size": 3300,
+"height": 112
+},
+{
+"href": "https://images-assets.nasa.gov/video/Earth Views from the International Space Station/Earth Views from the International Space Station~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"width": 300,
+"size": 6400,
+"height": 168
+},
+{
+"href": "https://images-assets.nasa.gov/video/Earth Views from the International Space Station/Earth Views from the International Space Station.srt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/Mars Sample Return Media Reel/collection.json",
+"data": [
+{
+"album": [
+"Mars_2020_Perseverance"
+],
+"center": "JPL",
+"date_created": "2020-04-21T00:00:00Z",
+"description": "Compilation of b-roll for media. Collecting samples from Mars and bringing them back to Earth will be a historic undertaking that starts with the launch of NASA's Perseverance rover, part of the Mars 2020 mission. Perseverance will collect samples and leave them on Mars for a future mission to retrieve and return to Earth. NASA and the European Space Agency (ESA) are solidifying concepts for this Mars sample return campaign. The current concept includes a lander, a fetch rover, an ascent vehicle",
+"description_508": "Mars Sample Return Media Reel",
+"keywords": [
+"NASA",
+"JPL",
+"Jet Propulsion Laboratory",
+"Mars Sample Return",
+"ESA",
+"space science",
+"news",
+"science",
+"astronomy",
+"rocket launch",
+"red planet",
+"mars",
+"mars 2020",
+"mars lander",
+"fetch rover",
+"mars orbiter",
+"NASA Langley Research Center",
+"mars samples",
+"Goddard Space Flight Center",
+"Ames Research Center",
+"Glenn Research Center",
+"MAV",
+"Mars Ascent Vehicle",
+"Mars exporation",
+"space exploration"
+],
+"media_type": "video",
+"nasa_id": "Mars Sample Return Media Reel",
+"title": "Mars Sample Return Media Reel"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/Mars Sample Return Media Reel/Mars Sample Return Media Reel~large.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 800,
+"size": 45000,
+"height": 450
+},
+{
+"href": "https://images-assets.nasa.gov/video/Mars Sample Return Media Reel/Mars Sample Return Media Reel~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 400,
+"size": 15000,
+"height": 225
+},
+{
+"href": "https://images-assets.nasa.gov/video/Mars Sample Return Media Reel/Mars Sample Return Media Reel~small.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 200,
+"size": 5200,
+"height": 112
+},
+{
+"href": "https://images-assets.nasa.gov/video/Mars Sample Return Media Reel/Mars Sample Return Media Reel~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"width": 300,
+"size": 11000,
+"height": 168
+},
+{
+"href": "https://images-assets.nasa.gov/video/Mars Sample Return Media Reel/Mars Sample Return Media Reel.vtt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/What is a NASA Spinoff? - Horizontal/collection.json",
+"data": [
+{
+"center": "LaRC",
+"date_created": "2025-03-03T00:00:00Z",
+"description": "Did you know that NASA technology is all around you? From the camera in your phone to lifesaving medical devices — and so much more — innovations developed for space often come back to improve life on Earth.   Through NASA spinoffs, space technology fuels advancements in healthcare, transportation, agriculture and more. Our expert explains how NASA is part of your everyday life!   Watch now and explore more at spinoff.nasa.gov.  Producers: Scott Bednar, Pedro Cota, Jessica Wilde Editor: Pedro Co",
+"keywords": [
+"Spinoffs",
+"NASA Spinoffs",
+"Technology"
+],
+"media_type": "video",
+"nasa_id": "What is a NASA Spinoff? - Horizontal",
+"title": "What is a NASA Spinoff?"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/What is a NASA Spinoff? - Horizontal/What is a NASA Spinoff? - Horizontal~large.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 800,
+"size": 17550,
+"height": 450
+},
+{
+"href": "https://images-assets.nasa.gov/video/What is a NASA Spinoff? - Horizontal/What is a NASA Spinoff? - Horizontal~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 400,
+"size": 8512,
+"height": 225
+},
+{
+"href": "https://images-assets.nasa.gov/video/What is a NASA Spinoff? - Horizontal/What is a NASA Spinoff? - Horizontal~small.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 200,
+"size": 4201,
+"height": 112
+},
+{
+"href": "https://images-assets.nasa.gov/video/What is a NASA Spinoff? - Horizontal/What is a NASA Spinoff? - Horizontal~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"width": 300,
+"size": 5937,
+"height": 168
+},
+{
+"href": "https://images-assets.nasa.gov/video/What is a NASA Spinoff? - Horizontal/What is a NASA Spinoff? - Horizontal.srt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/Why is Venus so Hot? - Horizontal Video/collection.json",
+"data": [
+{
+"center": "HQ",
+"date_created": "2026-08-25T00:00:00Z",
+"description": "The planet’s thick CO2-filled atmosphere is great at trapping heat. This creates a runaway greenhouse effect that makes Venus roughly 700°F (389°C) hotter than it would be otherwise. @NASAJPL's Dr. Amy Hofmann provides all the sizzling details. Explore more about Earth’s closest planetary neighbor: https://solarsystem.nasa.gov/planets/... Producers: Scott Bednar, Jessica Wilde Editor: Daniel Salazar Credit: NASA",
+"keywords": [
+"NASA",
+"Venus"
+],
+"media_type": "video",
+"nasa_id": "Why is Venus so Hot? - Horizontal Video",
+"title": "Why is Venus so Hot? - Horizontal Video"
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/Why is Venus so Hot? - Horizontal Video/Why is Venus so Hot? - Horizontal Video~large.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 800,
+"size": 39550,
+"height": 450
+},
+{
+"href": "https://images-assets.nasa.gov/video/Why is Venus so Hot? - Horizontal Video/Why is Venus so Hot? - Horizontal Video~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"size": 15512,
+"height": 225,
+"width": 400
+},
+{
+"href": "https://images-assets.nasa.gov/video/Why is Venus so Hot? - Horizontal Video/Why is Venus so Hot? - Horizontal Video~small.jpg",
+"rel": "alternate",
+"render": "image",
+"size": 5978,
+"width": 200,
+"height": 112
+},
+{
+"href": "https://images-assets.nasa.gov/video/Why is Venus so Hot? - Horizontal Video/Why is Venus so Hot? - Horizontal Video~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"size": 9995,
+"width": 300,
+"height": 168
+},
+{
+"href": "https://images-assets.nasa.gov/video/Why is Venus so Hot? - Horizontal Video/Why is Venus so Hot? - Horizontal Video.srt",
+"rel": "captions"
+}
+]
+},
+{
+"href": "https://images-assets.nasa.gov/video/Is There Potential for Life on Europa? - Horizontal/collection.json",
+"data": [
+{
+"center": "HQ",
+"date_created": "2025-02-25T00:00:00Z",
+"description": "Is there potential for life on Europa? This icy moon of Jupiter has a massive ocean hidden beneath its icy crust — one that might have the right ingredients for life. Currently en route, our upcoming Europa Clipper mission will explore this mysterious world, searching for clues about its potential habitability. Watch as a NASA scientist explains more. Dive deeper: www.nasa.gov/europaclipper  Producers: Scott Bednar, Pedro Cota, Jessica Wilde Editor: James Lucas   Credit: NASA",
+"media_type": "video",
+"nasa_id": "Is There Potential for Life on Europa? - Horizontal",
+"title": "Is There Potential for Life on Europa? "
+}
+],
+"links": [
+{
+"href": "https://images-assets.nasa.gov/video/Is There Potential for Life on Europa? - Horizontal/Is There Potential for Life on Europa? - Horizontal~large.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 800,
+"size": 29701,
+"height": 450
+},
+{
+"href": "https://images-assets.nasa.gov/video/Is There Potential for Life on Europa? - Horizontal/Is There Potential for Life on Europa? - Horizontal~medium.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 400,
+"size": 8664,
+"height": 225
+},
+{
+"href": "https://images-assets.nasa.gov/video/Is There Potential for Life on Europa? - Horizontal/Is There Potential for Life on Europa? - Horizontal~small.jpg",
+"rel": "alternate",
+"render": "image",
+"width": 200,
+"size": 2497,
+"height": 112
+},
+{
+"href": "https://images-assets.nasa.gov/video/Is There Potential for Life on Europa? - Horizontal/Is There Potential for Life on Europa? - Horizontal~thumb.jpg",
+"rel": "preview",
+"render": "image",
+"width": 300,
+"size": 5024,
+"height": 168
+},
+{
+"href": "https://images-assets.nasa.gov/video/Is There Potential for Life on Europa? - Horizontal/Is There Potential for Life on Europa? - Horizontal.srt",
+"rel": "captions"
+}
+]
+}
+]
+}
+}

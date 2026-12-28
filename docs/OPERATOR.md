@@ -1,0 +1,58 @@
+<!-- class: OPERATIONS · how to run the factory from the app. The Help page shows this file. -->
+# Operator guide
+
+## The four questions on Home
+
+Home answers four things: what is rising, what ships next, what needs a decision, and how audience and costs are changing. Each answer has one button that leads to the work. If an answer says “unknown”, nothing was measured. It does not mean zero.
+
+## Your first video
+
+1. Open [Sources](#/sources). The free ones are already on: news lists, official space bulletins, a sky calendar. They are read every hour.
+2. A story appears on the [Board](#/board) when its facts are checked. You do not have to pick one.
+3. Open an edition marked **Needs your review**. Watch it to the end once.
+4. Choose **Record a review**. Someone who reads the language gives five short marks. A machine cannot do this step.
+5. Choose **Approve for a destination**. The list shows every destination and what it still needs.
+6. Without a connected channel, choose the **Download package**. It saves the video, the picture, the subtitles and the text for you to post yourself.
+
+## Connect a channel
+
+1. Open [Destinations](#/destinations) and choose **Add a destination**.
+2. You need a client ID and a client secret from the platform's developer page. The form says where to find them. They are kept encrypted on this computer.
+3. Choose **Connect it**. The platform asks you for permission in its own window. You come back here by yourself.
+4. Choose **Allow posting** and set who may see posts, in which languages, how many a day and until when. Nothing is posted without this signed permission.
+
+Start with **Only you** as the audience. A private post proves that the way works. It does not prove that people can see it.
+
+## Correct a mistake
+
+* **Before it is out:** open the edition, choose **Edit the text** or **Change the voice**. A new revision is made. Other languages stay as they are.
+* **A fact was wrong:** open the story and correct the statement. Every edition that uses it is frozen at once, in all languages.
+* **It is already out:** a recall opens by itself. For each post choose to replace it or to take it down. The recall stays open until the platform confirms.
+
+## Pause or stop
+
+* **Pause a channel** stops one channel. **Stop all publishing** stops everything. Both work from every page.
+* A post that was already handed over is listed, because it may still appear. Posts that a platform would publish later by itself are cancelled, and the result is shown.
+* If this device has no connection, the page says **not confirmed** and tries again every second.
+* Only the owner can resume, with the passphrase.
+
+## Money
+
+Spending starts at zero. Set a limit under [Money](#/money). Before a job starts, its highest possible cost is reserved. If it does not fit, the job waits and tells you. Record bills and income there too. Profit stays “unknown” until there is income.
+
+## The inbox
+
+Every line says what happened, what it affects, by when it matters, what it costs, and the next step. One cause is one line, even if it stopped fifty jobs. If the inbox is empty, nothing needs you.
+
+## Add or change something in the app
+
+1. Open [Changes](#/changes) and write what you want in your own words.
+2. You get a plan first: what it will do, examples, what it may touch, the highest cost, the risks.
+3. When it is built, try it on a private copy of your workspace. Reject it, ask for a change, or approve it.
+4. Approve it for some people first, then for everyone. **Undo** brings the old state back.
+
+Rules, languages, routes and limits are changed under [Workflows](#/workflows). A preview shows which jobs, channels and costs are affected before anything is switched.
+
+## Reviews in five languages
+
+An edition in a language that nobody reviewed stays in Review. Add a person under [People](#/people), give them the role **Reviewer** and the languages they read. They can judge videos and stop publishing, and nothing else.
