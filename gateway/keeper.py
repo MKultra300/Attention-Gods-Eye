@@ -82,6 +82,7 @@ class Keeper:
         self.kids = {n: Kid(n) for n in ("app", *lanes)}
         self.guard, self.done, self.thread, self.lock = threading.RLock(), threading.Event(), None, -1
         self.phase, self.text, self.last, self.skew, self._seen, self._written, self._told = "starting", "", None, 0, None, 0.0, set()
+        self.off: Callable[[], object] | None = None  # how a person's wish to switch everything off reaches the program around this one
 
     def now(self) -> int:
         return self.clock() + self.skew
@@ -584,6 +585,9 @@ class Keeper:
             elif do == "restart":
                 self.restart()
                 self.last["id"] = aid
+            elif do == "quit" and self.off:
+                self.last = {"id": aid, "do": do, "ok": True, "text": "Switched off by a person.", "at": self.now()}
+                self.off()
             else:
                 raise Refused("format", "Unknown request.")
         except Refused as e:

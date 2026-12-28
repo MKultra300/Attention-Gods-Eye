@@ -5,7 +5,7 @@ const KEEP = ["sel", "filter", "at", "view", "window"];
 
 class Store {
   session = null; ws = null; state = null; moments = [];
-  line = "connecting"; seen = 0; shift = 0;
+  line = "connecting"; quit = false; seen = 0; shift = 0;
   sel = null; filter = { market: "*", state: "*", q: "" }; at = null; view = "board"; window = "day";
   subs = new Set(); stops = []; ask = 0;
 

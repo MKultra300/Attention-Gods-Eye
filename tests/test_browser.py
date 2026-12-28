@@ -775,6 +775,16 @@ class Meanwhile(Seen):
         self.assertEqual((out["during"], out["after"]), (1, 2), "one more read for any number of changes, and never none")
 
 
+class Off(Seen):
+    def test_switched_off_by_a_person_is_not_a_fault(self):
+        save(self.home / "gateway/state.json", {"at": self.clock.now(), "phase": "running", "last": {}, "release": {}})
+        out = self.see("quit")
+        self.assertIn("planned posts wait", out["asks"])
+        self.assertEqual(out["notice"], "The app is switched off. Its icon on this computer starts it again, and this page goes on by itself.")
+        self.assertEqual((out["alert"], out["after"]), (False, 0))
+        self.assertEqual(load(self.home / "gateway/ask.json")["do"], "quit")
+
+
 @unittest.skipIf(NONE, NONE)
 class Begin(unittest.TestCase):
     """An empty computer. Two fields, one button, and the app is there."""

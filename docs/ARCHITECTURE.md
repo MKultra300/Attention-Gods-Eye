@@ -101,6 +101,21 @@ TikTok, Instagram and Facebook let a program post for its owner only after a rev
 
 Modules `attn/deliver/hand.py` (rules), `attn/server/post.py` (buttons), `web/js/post.js` (screen); states `ready` and `told`; migration 9. The upload addresses of TikTok and YouTube were asked on 28 December 2026; those of Instagram and Facebook could not be asked from the machine this was built on, so their steps name the button as well.
 
+### Onto a computer (28 December 2026, as built)
+
+One line in the terminal brings everything, on a Mac with an Apple chip and on 64-bit Linux. Why a line and not a file to double-click: files that a browser downloads are marked, and a Mac refuses such a program unless Apple has checked it, which needs the owner's paid developer account. What `curl` fetches is not marked. The price is honest: a line like this deserves as much trust as the repository it comes from, no more.
+
+| Step | Decision |
+| --- | --- |
+| `install.sh` | Only fetches a Python of the app's own and starts `gateway/install.py` with it. The computer's own Python is never used or changed |
+| What is fetched | `packaging/parts.json` names every program and model with address, size and checksum; `requirements-*.txt` do so for the packages. Whatever differs by one byte is not used. The program itself comes from the branch and is **not** covered by a checksum in the script |
+| Where it goes | One folder of the program, one of the work, one entry to start at sign-in, one icon. No administrator, nothing in the system |
+| A new version | Lies down beside the old one; one link is turned, and turned back when the new one gives no answer. The data are copied first. An older version is refused |
+| Who starts it | launchd on a Mac, systemd or the desktop on Linux. After a crash it comes back; switched off by a person it stays off |
+| The speech parts | 693 MB are fetched by the app while it already works (`attn/parts.py`). A job that needs one waits: no try used, no incident. Every ten minutes the sizes are looked at, and what is missing comes again |
+
+`checks/installed.py` lives through all of it on a real computer: from nothing to a finished clip, a killed supervisor, a newer version, a broken one, off and on, removal. Not signed by Apple, not made for Intel Macs, not made for Windows outside WSL 2.
+
 ## 2. Safety contract
 
 These are the invariants. A change that breaks one is a defect, whatever it improves.

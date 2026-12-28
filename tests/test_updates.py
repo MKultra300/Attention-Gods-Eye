@@ -523,7 +523,7 @@ class OnThePage(_Served):
         s, r, _ = self.do("update.take", {"upload": self.send(self.package(), w)}, w)
         self.assertEqual((s, r["state"]), (200, "checked"))
         for n, b in (("update.approve", {"id": r["change"], "when": "now", "phrase": PASS}), ("update.trust", {"publisher": "x", "name": "x", "key": "0" * 64, "days": 30, "phrase": PASS}), ("update.standing", {"publishers": ["maker"], "hours": "3-5", "days": 30, "phrase": PASS}),
-                     ("update.distrust", {"publisher": "maker", "phrase": PASS}), ("update.back", {"id": r["change"], "phrase": PASS}), ("app.restart", {})):
+                     ("update.distrust", {"publisher": "maker", "phrase": PASS}), ("update.back", {"id": r["change"], "phrase": PASS}), ("app.restart", {}), ("app.quit", {})):
             self.assertEqual(self.do(n, b, w)[0], 403, n)
         self.assertIsNone(load(self.home / "gateway/ask.json"))
 
@@ -542,6 +542,11 @@ class OnThePage(_Served):
         save(self.home / "gateway/state.json", {"at": self.clock.now(), "phase": "running", "last": {}, "release": {}})
         self.ok("app.restart")
         self.assertEqual(load(self.home / "gateway/ask.json")["do"], "restart")
+        self.assertEqual(self.do("app.quit", {})[0], 409, "one thing after the other")
+        (self.home / "gateway/ask.json").unlink()
+        self.assertTrue(self.ok("app.quit")["off"])
+        self.assertEqual(load(self.home / "gateway/ask.json")["do"], "quit")
+        self.assertEqual(self.core.store.val("SELECT count(*) FROM audit WHERE action IN('app.restart','app.quit')"), 2)
 
 
 if __name__ == "__main__":

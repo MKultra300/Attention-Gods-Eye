@@ -1,14 +1,31 @@
 """The runner itself is a checker: it must find what it was asked for, and nothing else may stand in its way."""
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+from checks import number
+from gateway.releases import PARTS
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class Number(unittest.TestCase):
+    """An installation takes over a program only when its number is higher. So a change without a higher number would reach nobody."""
+
+    def test_a_changed_program_needs_a_higher_number(self):
+        for old, new, changed, good in (("1.0.1", "1.0.1", ["attn/work.py"], False), ("1.0.9", "1.0.10", ["attn/work.py", "VERSION"], True), ("1.0.10", "1.0.9", ["web/style.css"], False),
+                                        ("1.0.1", "1.0.1", ["README.md", "install.sh", ".github/workflows/check.yml", ""], True), ("1.0.1", "1.0.1", ["VERSION"], True), ("1.9.0", "2.0.0", ["docs/OPERATOR.md"], True)):
+            self.assertEqual(not number.problem(old, new, changed, PARTS), good, (old, new, changed))
+
+    def test_it_knows_what_belongs_to_the_program(self):
+        self.assertEqual(number.parts(), PARTS)
 
 
 class Runner(unittest.TestCase):
@@ -28,6 +45,16 @@ class Runner(unittest.TestCase):
     def go(self, *names: str) -> tuple[int, str]:
         r = subprocess.run([sys.executable, "-m", "tests.run", "-j", "2", *names], cwd=self.at, capture_output=True, text=True, timeout=60)
         return r.returncode, r.stdout + r.stderr
+
+    def test_a_failure_can_be_read_beside_the_change(self):
+        self.put("test_red", "class R(unittest.TestCase):\n    def test_r(self): self.assertEqual('100 %', 'two\\nlines')\n")
+        with mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}):
+            code, out = self.go("test_red", "test_one.A")
+        notes = [x for x in out.split("\n") if x.startswith("::")]
+        self.assertEqual((code, len(notes)), (1, 1), out)
+        self.assertTrue(notes[0].startswith("::error title=tests.test_red.R::"))
+        self.assertIn("100 %25", notes[0])
+        self.assertIn("%0A", notes[0])
 
     def test_a_broken_neighbour_does_not_stand_in_the_way(self):
         self.put("test_other", "import not_there_at_all\n")

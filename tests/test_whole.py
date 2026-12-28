@@ -107,6 +107,18 @@ class WholeCase(unittest.TestCase):
         return self.web.ask("POST", "/recovery", raw=urllib.parse.urlencode({"token": t, "do": do, **kw}).encode(), headers={"Content-Type": "application/x-www-form-urlencoded"})[0]
 
 
+class SwitchedOff(WholeCase):
+    def test_off_from_the_page_and_on_again(self):
+        self.owner()
+        s, b, _ = self.web.post(f"/api/w/{self.ws}/do/app.quit", {})
+        self.assertEqual((s, b.get("off")), (200, True), b)
+        self.assertEqual(self.proc.wait(30), 0, "whoever watches over it (launchd, systemd) starts it again only after a fault")
+        with self.assertRaises(OSError):
+            self.web.get("/api/session")
+        self.start()
+        self.wait(lambda: self.version() == HERE)
+
+
 class RenewedFromThePage(WholeCase):
     """Nothing but the web address: a person hands in a file and signs. The app rehearses it, and the real supervisor switches, and switches back."""
 

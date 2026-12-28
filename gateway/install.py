@@ -517,6 +517,8 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--remove", action="store_true", help="take the program away and keep your work")
     a.add_argument("--forget", action="store_true", help="with --remove: delete your work as well")
     o = a.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)  # through a pipe, the reason for a failure would stand before what was being done
     me, env = Path.home(), dict(os.environ)
     at = o.root or root(platform.system(), me, env)
     home = o.home or (load(at / "installed.json") or {}).get("home") or env.get("ATTN_HOME") or me / ".attention"

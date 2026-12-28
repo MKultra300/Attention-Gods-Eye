@@ -270,16 +270,16 @@ class Updates(Center):
         self._ask(ws, cid, by, {"do": "back", "approval": self._sign(token, phrase, ws, "back", s["previous"], now, now + WINDOW)}, "leaving")
         return {"state": "leaving"}
 
-    def restart(self, ws: str, by: str) -> None:
-        """Needs no signature: the same version starts again."""
+    def please(self, ws: str, by: str, do: str) -> None:
+        """`restart` or `quit`. Needs no signature: the same version runs again, or nothing does."""
         if self.core.clock.now() - (load(self.core.home / "gateway/state.json") or {}).get("at", 0) > 2 * MINUTE:
-            raise Conflict("The program that starts and watches the app is not running, so nobody can restart it from here.", "no_supervisor")
+            raise Conflict("The program that starts and watches the app is not running, so nobody can do that from here.", "no_supervisor")
         f, now = self.core.home / "gateway/ask.json", self.core.clock.now()
         if f.exists():
             raise Conflict("Another change is being carried out right now. Try again in a minute.", "busy")
         with self.core.store.tx() as c:
-            audit.append(c, now, ws, by, "app.restart", "", {})
-        save(f, {"id": new_id("ask"), "do": "restart"})
+            audit.append(c, now, ws, by, f"app.{do}", "", {})
+        save(f, {"id": new_id("ask"), "do": do})
 
     # looking after it -------------------------------------------------------------------------------------------------------------
     def watch(self) -> None:

@@ -17,7 +17,7 @@ from unittest import mock
 
 from gateway import keeper as K
 from gateway import pack
-from gateway.releases import load
+from gateway.releases import load, save
 
 from .test_releases import BASE, ReleaseCase
 
@@ -127,6 +127,15 @@ class Alive(KeeperCase):
             os.kill(old, signal.SIGKILL)
             self.wait(lambda: k.view()["parts"][name]["pid"] not in (None, old) and self.version() == "1.0.0")
         self.assertGreaterEqual(k.view()["parts"]["data"]["restarts"], 1)
+
+    def test_a_request_to_switch_off_goes_to_whoever_started_it(self):
+        k, off = self.run_it(), []
+        k.off = lambda: off.append(1)
+        save(self.home / "gateway/ask.json", {"id": "ask_1", "do": "quit"})
+        self.wait(lambda: off)
+        self.wait(lambda: (k.view()["last"] or {}).get("id") == "ask_1")
+        self.assertEqual((k.view()["last"]["do"], k.view()["last"]["ok"], off), ("quit", True, [1]))
+        self.assertFalse((self.home / "gateway/ask.json").exists(), "the next start must not read it again")
 
     def test_a_worker_that_hangs_is_replaced(self):
         k = self.run_it()

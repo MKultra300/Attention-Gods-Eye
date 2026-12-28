@@ -41,7 +41,10 @@ def classes(names: list[str]) -> list[str]:
 
 def run(k: str) -> dict:
     t = time.monotonic()
-    p = subprocess.run([sys.executable, "-m", "unittest", k], cwd=ROOT, capture_output=True, text=True, timeout=900, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+    try:
+        p = subprocess.run([sys.executable, "-m", "unittest", k], cwd=ROOT, capture_output=True, text=True, timeout=900, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+    except subprocess.TimeoutExpired as e:
+        return {"name": k, "ok": False, "tests": 0, "skipped": 0, "s": 900.0, "out": "Not finished after 15 minutes.\n" + (e.stderr or b"").decode(errors="replace")[-6000:]}
     m = re.search(r"Ran (\d+) tests?", p.stderr)
     skipped = re.search(r"skipped=(\d+)", p.stderr)
     return {"name": k, "ok": p.returncode == 0 and bool(m) and int(m[1]) > 0, "tests": int(m[1]) if m else 0, "skipped": int(skipped[1]) if skipped else 0, "s": round(time.monotonic() - t, 1), "out": p.stdout[-4000:] + p.stderr}
@@ -60,6 +63,10 @@ def main(argv: list[str]) -> int:
         if not r["ok"]:
             print(f"\n──── {r['name']} ({r['s']} s)\n{r['out']}")
     TIMES.write_text(json.dumps({**old, **{r["name"]: r["s"] for r in done}}))
+    if os.environ.get("GITHUB_ACTIONS"):  # there, a note beside the change can be read without the log
+        for r in done:
+            if not r["ok"]:
+                print(f"::error title={r['name']}::" + r["out"][-3500:].replace("%", "%25").replace("\r", "").replace("\n", "%0A"))
     n, bad = sum(r["tests"] for r in done), [r["name"] for r in done if not r["ok"]]
     print(f"\n{n} tests in {len(done)} classes, {time.monotonic() - t:.0f} s, {sum(r['skipped'] for r in done)} skipped. " + (f"FAILED: {', '.join(bad)}" if bad else "OK" if n else "No tests found: this is a failure."))
     return 0 if n and not bad else 1

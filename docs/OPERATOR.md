@@ -14,9 +14,12 @@ curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claud
 
 3. After a few minutes the app opens in your browser. It has an icon from now on, and it starts by itself when you sign in to the computer.
 
+* **The parts for speech** (about 700 MB) come by themselves while you already use the app. Films with speech wait for them. [Home](#/home) says how far they are.
+* **Switch it off:** [Health](#/health), then **Switch the app off**. Its icon starts it again. While it is off, nothing is read, cut or posted.
 * **Newer version:** the same line again. Your work stays. If the new version does not start, the old one goes on running.
 * **Something is broken:** the same line repairs the program. Your work stays.
 * **Remove:** the same line with ` -s -- --remove` behind it. Your work stays in the folder `.attention`, and a later installation goes on with it.
+* **A Linux computer where nobody stays signed in** ends the app when you sign out. `loginctl enable-linger`, typed once, keeps it running.
 
 ## The first minute
 

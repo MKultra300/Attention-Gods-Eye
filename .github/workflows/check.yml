@@ -1,0 +1,39 @@
+# On GitHub's own computers, whenever this branch changes: a real installation on a Mac and on Linux, then every test with the installed parts.
+# It reads the repository and nothing else: no secrets, no writing, no outside account.
+name: Check
+on:
+  push:
+    branches: [claude/nifty-volta-erbb4d]
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  computer:
+    name: ${{ matrix.on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [macos-latest, ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: A changed program has a higher number
+        run: python3 checks/number.py
+      - name: The libraries for drawing, which most Linux desktops have
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -q -y libegl1 libgl1 libgles2
+      - name: The whole life of an installation
+        run: python3 checks/installed.py --keep --out "$RUNNER_TEMP/installed.json"
+      - name: Every test, with the installed parts
+        if: always()
+        run: |
+          app="$HOME/.local/share/attention-gods-eye/app"
+          if [ "$RUNNER_OS" = macOS ]; then app="$HOME/Library/Application Support/attention-gods-eye/app"; fi
+          for x in .venv .venv-media bin models; do ln -s "$app/$x" "$x"; done
+          .venv/bin/python -m tests.run -j 3

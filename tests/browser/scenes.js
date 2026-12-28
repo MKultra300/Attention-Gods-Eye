@@ -169,6 +169,23 @@ module.exports = {
   },
 
   // the server comes back as another version while pages are open
+  async quit({ open }) {
+    const p = await open({ at: 'health' }), off = p.locator('.notice', { hasText: 'switched off' });
+    await p.locator('#main button', { hasText: 'Switch the app off' }).click();
+    const d = p.locator('dialog[open]'), asks = await d.innerText();
+    await d.getByRole('button', { name: 'Switch the app off', exact: true }).click();
+    await p.locator('.toast', { hasText: 'Its icon starts it again' }).waitFor();
+    await p.route('**/events*', (r) => r.abort());
+    await p.context().setOffline(true);
+    await p.evaluate(() => { const now = Date.now; Date.now = () => now() + 14000; });  // the line has been silent for so long
+    await off.waitFor();
+    const out = { asks, notice: (await off.locator('p').innerText()).replace(/\s+/g, ' ').trim(), alert: await p.locator('.notice', { hasText: 'does not answer' }).count() > 0 };
+    await p.unroute('**/events*');
+    await p.context().setOffline(false);
+    await off.waitFor({ state: 'detached' });
+    out.after = await p.locator('.notice', { hasText: 'does not answer' }).count();
+    return out;
+  },
   async renewed({ open, must }) {
     const a = await open({ at: 'health' }), b = await open({ at: 'changes' });
     const first = await a.evaluate(async () => (await (await fetch('/api/session')).json()).version);

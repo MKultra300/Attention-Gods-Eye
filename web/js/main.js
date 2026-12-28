@@ -17,7 +17,7 @@ const app = $("#app");
 let page = null, ctx = null, loading = false, more = false, again = false, opened = 0;
 
 const line = new Line((what, data) => {
-  if (what === "live" || what === "beat") { renewed(data?.version); store.seen = Date.now(); if (data?.now) store.shift = data.now - Date.now(); if (store.line !== "live") { store.line = "live"; store.tell("line"); } }
+  if (what === "live" || what === "beat") { renewed(data?.version); store.seen = Date.now(); if (data?.now) store.shift = data.now - Date.now(); if (store.line !== "live") { store.line = "live"; store.quit = false; store.tell("line"); } }
   else if (what === "change" || what === "resync") { store.seen = Date.now(); refresh(); }
   else if (what === "lost") { if (store.line === "live") { store.line = "lost"; store.tell("line"); setTimeout(() => { if (store.line === "lost") { store.line = "offline"; store.tell("line"); } }, 2500); } }
   else if (what === "reopen") back();

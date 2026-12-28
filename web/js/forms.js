@@ -152,8 +152,8 @@ export async function act(name, args = {}, { title, done, fields: preset = {}, i
   });
 }
 
-/** Where the answer leads: a page of the app, or an address outside. */
-const follow = (r) => { if (r?.go) location.href = /^#\/[\w/-]+(\?[\w=&%.~+-]*)?$/.test(r.go) ? r.go : safe(r.go); };
+/** Where the answer leads: a page of the app, or an address outside. `off`: a person has just switched the app off, so silence is no fault. */
+const follow = (r) => { if (r?.off) store.quit = true; if (r?.go) location.href = /^#\/[\w/-]+(\?[\w=&%.~+-]*)?$/.test(r.go) ? r.go : safe(r.go); };
 
 /** A destination limits who may see the post. Choices that it does not allow are switched off, with the reason. */
 function depend(form, fields) {

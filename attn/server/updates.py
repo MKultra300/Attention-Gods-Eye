@@ -104,5 +104,12 @@ def _(q):
 
 @act("app.restart", "Restart the app", "settings.write", view="health", danger=True, words="start again reboot service", text="It is away for a few seconds. Work that was under way goes on where it stopped.")
 def _(q):
-    Updates(q.core).restart(q.ws, q.actor)
+    Updates(q.core).please(q.ws, q.actor, "restart")
     return {"ok": True, "said": "The app restarts now."}
+
+
+@act("app.quit", "Switch the app off", "settings.write", view="health", danger=True, words="quit exit close shut down turn off end",
+     text="Nothing runs until you start the app again with its icon: no lists, no clips, and planned posts wait. When you sign in to this computer the next time, it starts by itself.")
+def _(q):
+    Updates(q.core).please(q.ws, q.actor, "quit")
+    return {"ok": True, "off": True, "said": "The app switches off now. Its icon starts it again."}

@@ -75,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
         k.close()
         return 1
     stop = threading.Event()
+    k.off = stop.set
     for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(s, lambda *_: stop.set())
     threading.Thread(target=gate.serve_forever, args=(0.2,), daemon=True, name="gate").start()

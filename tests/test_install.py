@@ -375,6 +375,15 @@ class Ways(Case):
         return [re.sub(r'\\(["`$\\])', r"\1", value[1:-1])]
 
 
+class Words(unittest.TestCase):
+    def test_they_come_in_the_order_in_which_things_happened(self):
+        """Written into a file or through a pipe, the reason must stand after what was being done, not before it."""
+        code = "from gateway import install as I\ndef go(s, b):\n    s.say('Installing.')\n    raise I.Bad('It did not work.')\nI.Install.go = go\nI.Install.__init__ = lambda s, *a: setattr(s, 'say', print)\nraise SystemExit(I.main([]))"
+        r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=30,
+                           env={k: v for k, v in os.environ.items() if k != "PYTHONUNBUFFERED"})
+        self.assertEqual((r.returncode, r.stdout.split()), (1, "Installing. It did not work.".split()))
+
+
 class Icons(unittest.TestCase):
     """Drawn from web/icon.svg by tools/icons.cjs."""
 
