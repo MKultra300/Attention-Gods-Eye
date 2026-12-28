@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from difflib import SequenceMatcher
 
 LANGS = ("en", "ko", "vi", "ja", "hi")
@@ -24,6 +25,12 @@ def swears(text: str, lang: str) -> bool:
 def clean(text: str, lang: str) -> str:
     """Strong language with only its first letter, as the networks expect it in titles and captions."""
     return re.sub(SWEAR[lang], lambda m: m[0][0] + ("***" if lang in ("en", "vi") else "*" * (len(m[0]) - 1)), text, flags=re.I)
+
+
+def writes(text: str) -> bool:
+    """Whether our typefaces have these letters. Others would stand in the picture as empty boxes."""
+    names = {unicodedata.name(ch, "").split(" ")[0] for ch in text if ch.isalpha()}
+    return names <= {"LATIN", "GREEK", "CYRILLIC", "HANGUL", "HIRAGANA", "KATAKANA", "KATAKANA-HIRAGANA", "DEVANAGARI", "MICRO", "FEMININE", "MASCULINE"} | ({"CJK"} if names & {"HIRAGANA", "KATAKANA", "HANGUL"} else set())
 
 
 def short(text: str, lang: str, most: int = 0) -> str:

@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -122,7 +123,84 @@ class Pick(unittest.TestCase):
         m = clip.action(loud, 120.0, 2)
         self.assertTrue(m and m[0]["t0"] < 62 and m[0]["t1"] > 70, m)
         self.assertEqual(m[0]["hook"], "")
-        self.assertEqual(clip.action(even(6.0), 6.0, 2), [], "too short for a clip")
+        self.assertEqual([(q["t0"], q["t1"]) for q in clip.action(even(6.0), 6.0, 2)], [(0.0, 6.0)], "a very short film is one clip")
+        self.assertEqual(clip.action(even(4.0), 4.0, 2), [], "too short for a clip")
+
+
+class Scenes(unittest.TestCase):
+    """A film in which nobody says much: picture and sound decide, and a clip is made of whole scenes."""
+    SEEN = [(0.0, 2, 0), (6.0, 60, 58), *((t, 60, 40) for t in (14.0, 22.5, 31.0, 40.2, 48.0, 55.5, 61.0, 64.5, 68.0, 71.5, 75.0, 79.0, 88.0, 97.0, 104.0)), (110.0, 3, 57), (112.0, 30, 27), (116.0, 28, 9)]
+
+    def test_a_moment_begins_and_ends_with_a_scene(self):
+        loud, cuts = even(120.0), [t for t, _, _ in self.SEEN]
+        loud[610:790] += 12
+        m = clip.action(loud, 120.0, 3, self.SEEN)
+        self.assertEqual(len(m), 3)
+        for q in m:
+            for t in (q["t0"], q["t1"]):
+                self.assertIn(t, cuts, q)
+        self.assertTrue(m[0]["t0"] <= 64.5 and m[0]["t1"] >= 75, m[0])
+        self.assertIn("it is made of whole scenes", m[0]["why"])
+
+    def test_the_black_beginning_and_the_names_at_the_end_are_left_out(self):
+        loud = even(120.0)
+        loud[:60] += 20
+        loud[1100:] += 20
+        m = clip.action(loud, 120.0, 5, self.SEEN)
+        self.assertTrue(m)
+        self.assertFalse([q for q in m if q["t0"] < 6.0 or q["t1"] > 110.0], m)
+
+    def test_without_sound_the_picture_decides(self):
+        m = clip.action(np.full(1202, -60.0), 120.0, 2, [(2.0 * i, 80, 45 if 40 <= 2 * i <= 62 else 3) for i in range(60)])
+        self.assertTrue(36 <= m[0]["t0"] and m[0]["t1"] <= 68, m)
+        self.assertIn("much happens in the picture", m[0]["why"])
+
+    def test_nobody_is_cut_off_in_the_middle_of_a_sentence(self):
+        said = [(3.0, 12.0), (13.0, 24.5), (26.0, 39.0), (40.5, 52.0), (53.0, 61.0), (62.5, 75.0)]
+        loud = even(90.0)
+        loud[270:480] += 10
+        for q in clip.action(loud, 90.0, 3, (), said):
+            for t in (q["t0"], q["t1"]):
+                self.assertFalse([s for s in said if s[0] + 0.1 < t < s[1] - 0.1], (t, q))
+
+    def test_when_nothing_stands_out_it_gives_the_beginning(self):
+        m = clip.action(even(120.0), 120.0, 3, [(5.0 * i, 90, 2) for i in range(24)])
+        self.assertEqual((len(m), m[0]["t0"]), (1, 0.0))
+        self.assertGreaterEqual(m[0]["t1"], 12)
+
+    def film(self, d: Path, *keys: str) -> Path:
+        """Five pictures without anything in common, nine seconds each, with a quiet hum."""
+        src = ["testsrc2=s=640x360:r=25:d=9", "smptebars=s=640x360:r=25:d=9", "mandelbrot=s=640x360:r=25:end_scale=0.1,trim=duration=9", "testsrc=s=640x360:r=25:d=9", "color=c=0x336699:s=640x360:r=25:d=9"]
+        chain = ";".join(f"{s},setsar=1,format=yuv420p,setpts=PTS-STARTPTS[v{i}]" for i, s in enumerate(src)) + ";" + "".join(f"[v{i}]" for i in range(5)) + "concat=n=5:v=1:a=0[v];sine=f=180:d=45,volume=0.05[a]"
+        p = d / "scenes.mp4"
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-filter_complex", chain, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "ultrafast", *keys, "-c:a", "aac", str(p)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr[-600:])
+        return p
+
+    def test_a_handful_of_odd_words_is_no_speech(self):
+        """Growls and music sound like a voice to the first listener, and the second one hears words that nobody said."""
+        class Odd:
+            def __init__(self, *a):
+                pass
+
+            def hear(self, x, t0, lang):
+                return "en", [{"t0": t0 + 0.2, "t1": t0 + 0.9, "text": "Ugh."}]
+        with tempfile.TemporaryDirectory(prefix="attn-scenes-") as d, mock.patch.object(clip, "voices", lambda x, models: [(2.0, 8.0), (20.0, 26.5)]), mock.patch.object(clip, "Listener", Odd):
+            r = clip.find({"file": str(self.film(Path(d)))}, Path(d) / "out", Path(d))
+            self.assertEqual((r["sentences"], r["spoken_s"], r["lang"]), ([], 0.0, ""))
+            self.assertTrue(r["moments"])
+            for q in r["moments"]:
+                self.assertFalse(q["tight"], "nothing is cut out of a film without words")
+                for t in (q["t0"], q["t1"]):
+                    self.assertLess(min(abs(t - 9.0 * k) for k in range(6)), 0.05, q)
+
+    def test_the_edge_is_the_cut_itself_even_between_two_key_pictures(self):
+        with tempfile.TemporaryDirectory(prefix="attn-scenes-") as d, mock.patch.object(clip, "voices", lambda x, models: []):
+            r = clip.find({"file": str(self.film(Path(d), "-g", "50", "-keyint_min", "50", "-sc_threshold", "0"))}, Path(d) / "out", Path(d))
+            self.assertTrue(r["moments"])
+            for q in r["moments"]:
+                a, b = (min((9.0 * k for k in range(6)), key=lambda c: abs(c - t)) for t in (q["t0"], q["t1"]))
+                self.assertTrue(0 <= q["t0"] - a < 0.05 and 0 <= b - q["t1"] < 0.09, q)
 
 
 class Look(unittest.TestCase):
@@ -251,6 +329,11 @@ class Film(unittest.TestCase):
             rec = clip.render(self.plan(lang=lang, frame=frame, pieces=[[0.0, 9.0]], words=w, sentences=[[0, len(w)]], hook=" ".join(say.split()[:4]), cover=" ".join(say.split()[:2])), out, workers=4)
             self.assertEqual([x for x in clip.inspect(out)["findings"] if x["level"] == "critical"], [], (lang, frame))
             self.assertEqual(rec["size"], [1080, 1920])
+
+    def test_a_scene_without_any_words_is_fit_to_post(self):
+        out = self.d / "mute"
+        clip.render(self.plan(words=[], sentences=[], hook="", cover="", frame="fill", pieces=[[0.0, 9.0]]), out, workers=4)
+        self.assertEqual([x for x in clip.inspect(out)["findings"] if x["level"] == "critical" or x["code"].split(".")[0] in ("cover", "text", "sound")], [])
 
     def test_a_long_hook_is_still_large_enough(self):
         out = self.d / "long"

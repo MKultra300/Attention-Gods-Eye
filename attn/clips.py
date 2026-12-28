@@ -64,6 +64,20 @@ def title_of(name: str) -> str:
     return cut(re.sub(r"[\s_]+", " ", Path(name).stem).strip() or "Recording", 90)
 
 
+CAMERA = set("img vid dsc dscn dscf mov mvi gopr gx gh p pxl dji whatsapp telegram video image screen recording record capture screenrecording movie clip untitled export final copy at".split())
+SMALL_PRINT = re.compile(r"(?i)\b(?:[48]k|uhd|(?:full ?)?hd|(?:720|1080|1440|2160)p\d*|\d{2,3} ?fps)\b")
+SCENE = {"en": "{} (scene {})", "ko": "{} (장면 {})", "vi": "{} (cảnh {})", "ja": "{}（シーン{}）", "hi": "{} (दृश्य {})"}
+
+
+def name_of(title: str, maker: str = "") -> str:
+    """What people call a film: without its maker, who is credited anyway, and without technical words. A name that a camera gave says nothing, so it is none."""
+    own, part = set(re.findall(r"\w{3,}", maker.lower())) - {"the", "and", "film", "films", "studio", "video"}, re.split(r"\s+[-–—|]+(?:\s+|$)", title.strip())
+    keep = [p for p in part if p.strip() and not own & set(re.findall(r"\w{3,}", p.lower()))] or [part[0]]
+    name = re.sub(r"\s{2,}", " ", SMALL_PRINT.sub("", " - ".join(keep))).strip(" -–—|.,")
+    words = re.findall(r"[^\W\d_]+|\d+", name.lower())
+    return "" if all(w.isdigit() or w in CAMERA for w in words) and (CAMERA & set(words) or sum(map(len, words)) >= 5) else name
+
+
 def allowed(name: str) -> str:
     """The ending of a file this app can cut. What is really inside is looked at by the media engine."""
     ext = Path(name).suffix.lower()
@@ -306,6 +320,8 @@ def _find(core, job, f) -> dict:
             return studio.DONE
         _set(core, c, f, state="ready", done=1.0, step="", why=mute if any(SHORTEST <= m["t1"] - m["t0"] <= LONGEST for m in h["moments"]) else mute or "No part of this recording stands well on its own. Choose the beginning and the end yourself.", heard=kept, lang=h["lang"], seconds=h["source"]["duration"])
         good = [m for m in sorted(h["moments"], key=lambda m: -m["score"]) if SHORTEST <= m["t1"] - m["t0"] <= LONGEST]
+        scenes = sorted(m["t0"] for m in good if not m.get("hook"))
+        good = [m if m.get("hook") else {**m, "scene": scenes.index(m["t0"]) + 1 if len(scenes) > 1 else 0} for m in good]
         made = [add(core, c, ws, f["id"], m, f["created_by"], 25 + i) for i, m in enumerate(good)]
         audit.append(c, core.clock.now(), ws, "worker", "film.heard", f["id"], {"lang": h["lang"], "seconds": h["source"]["duration"], "moments": len(made)})
         core.jobs.complete(job["id"], job["fence"], {"moments": len(made)}, c)
@@ -322,7 +338,7 @@ def add(core, c, ws: str, fid: str, m: dict, actor: str, priority: int = 25) -> 
         return old["id"]
     la = f["lang"] if f["lang"] in S.LANGS else FIRST
     sid = ins(c, "story", id=new_id("st"), workspace_id=ws, slug=slug, kind="clip", title=S.clean(m.get("hook") or f["title"], la)[:120], category="clip", state="verified", event_at=now, expires_at=None, trace_id=new_id("tr"), created_at=now, updated_at=now,
-              angle={"text": f"A moment from “{f['title']}”: {', '.join(m.get('why') or ['chosen by a person'])}.", "film": fid, "t0": m["t0"], "t1": m["t1"], "score": m.get("score", 0), "why": m.get("why", [])})
+              angle={"text": f"A moment from “{f['title']}”: {', '.join(m.get('why') or ['chosen by a person'])}.", "film": fid, "t0": m["t0"], "t1": m["t1"], "score": m.get("score", 0), "why": m.get("why", []), **({"scene": m["scene"]} if "scene" in m else {})})
     studio.create(core, c, ws, sid, la, actor, reason="found in the recording", priority=priority)
     events.emit(c, now, ws, "stories", sid, {"state": "verified"})
     return sid
@@ -370,14 +386,21 @@ def build(core, c, e, st) -> tuple[dict, list[dict]]:
     words, sent = region(h, t0, t1, ed.get("said"), ed.get("at"), la)
     glue = "" if la == "ja" else " "
     lines = [{"text": glue.join(w["text"] for w in words[x:y]), "t0": words[x]["t0"]} for x, y in sent]
-    hook = ed.get("hook", S.headline(lines, la) if lines else "")
     safe = lambda t: re.sub(r"[<>]", "", S.clean(t, la)).strip()
-    title = ed.get("title") or cut(safe(lines and S.headline(lines, la, 90) or f["title"]), 95)
+    if spoken := bool(lines) and "scene" not in a:
+        hook, title = S.headline(lines, la), ed.get("title") or cut(safe(S.headline(lines, la, 90)), 95)
+    else:  # chosen for its picture and sound: it is called what the film is called, and the picture may fill the phone
+        name = name_of(f["title"], credit["creator"])
+        said = ed.get("title") or name
+        hook = S.short(safe(said), la, 26 if la in ("ja", "ko") else 64) if S.writes(said) else ""
+        title = ed.get("title") or cut(safe(SCENE[la].format(name or f["title"], a["scene"]) if a.get("scene") else name or f["title"]), 95)
+    hook = ed.get("hook", hook)
+    shape = ed.get("frame", "square" if spoken or h["source"].get("h", 0) < 600 else "fill")
     tags, about = ed.get("tags", json.loads(f["want"]).get("tags", [])), ed.get("about", "")
     by = credit["attribution"] if credit["origin"] == "original" else (f"Cut from “{f['title']}” by {credit['attribution']} ({credit['licence_url']}). Shortened, framed and captioned." + (" This clip carries the same licence." if "BY-SA" in credit["licence"] else "")
                                                                       + (" NASA does not endorse this channel." if credit["creator"].startswith("NASA") else "") + (f"\nOriginal: {f['url']}" if f["url"] else ""))
-    plan = {"schema": "attn.clip.v1", "lang": la, "file": path(core, f).name, "fps": h["source"]["fps"] or 30, "t0": t0, "t1": t1, "tight": ed.get("tight", True), "speech": [q for q in h["speech"] if q[1] > t0 and q[0] < t1],
-            "loud": h.get("loud", [])[int(t0 * 10):int(t1 * 10) + 2], "words": words, "sentences": sent, "hook": hook, "cover": ed.get("cover") or hook or title, "credit": credit["attribution"], "frame": ed.get("frame", "square"),
+    plan = {"schema": "attn.clip.v1", "lang": la, "file": path(core, f).name, "fps": h["source"]["fps"] or 30, "t0": t0, "t1": t1, "tight": ed.get("tight", spoken), "speech": [q for q in h["speech"] if q[1] > t0 and q[0] < t1],
+            "loud": h.get("loud", [])[int(t0 * 10):int(t1 * 10) + 2], "words": words, "sentences": sent, "hook": hook, "cover": ed.get("cover") or hook or (title if spoken or "title" in ed and S.writes(title) else ""), "credit": credit["attribution"], "frame": shape,
             **({"x": ed["x"]} if "x" in ed else {})}
     meta = {"title": title, "description": "\n\n".join(x for x in (about, by, " ".join(f"#{t}" for t in tags)) if x), "tags": tags, "language": h["lang"] or la, "cover": plan["cover"], "category": "clip", "made_for_kids": False,
             "disclosures": {"ai_voice": False, "synthetic": False, "illustrated": False, "real_images": True, "text": credit["attribution"]},

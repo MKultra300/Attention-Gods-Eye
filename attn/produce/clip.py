@@ -8,6 +8,7 @@ import json
 import re
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 from pathlib import Path
 
@@ -19,12 +20,15 @@ from .draw import H, W, Pen, Type
 from .spoken import BACK, LANGS, clean, has, headline, opening, short, swears  # noqa: F401
 
 HZ = 16000
-SHORT, LONG = 12.0, 58.0  # seconds a clip may last
+SHORT, LONG, SHORTEST = 12.0, 58.0, 5.0  # seconds a clip may last, and how long a film must be to be one by itself
 BLOCK = 28.0  # the listener takes at most thirty seconds at a time
 BUDGET = 20 * 60  # of a long recording, this much is listened to: the liveliest parts of every section
 KNOWN = {"mov", "mp4", "m4a", "3gp", "3g2", "mj2", "matroska", "webm", "avi", "mpegts", "mpeg", "mp3", "wav", "flac", "ogg", "aac"}
 FILE = ["-protocol_whitelist", "file,pipe", "-i"]  # a playlist inside a file may never fetch anything
 BAND = (1236, 312)  # where captions are drawn: top edge and height
+CHANGE = 10.0  # so different are two pictures of different scenes, on average, from 0 to 255
+WHOLE = "it is made of whole scenes"
+FEW = 12  # so few words in a whole recording, and hardly one in a second: more likely growls or music than speech
 
 SHORTFORMS = {"mr.", "mrs.", "ms.", "dr.", "st.", "vs.", "e.g.", "i.e.", "no.", "etc.", "prof.", "u.s."}
 NOISE = re.compile(r"[\[(（【♪*][^\])）】♪*]{0,60}[\])）】♪*]|[♪♫]+")
@@ -245,26 +249,108 @@ def pick(s: list[dict], loud: np.ndarray, lang: str, n: int, topics=()) -> list[
     return out
 
 
-def action(loud: np.ndarray, duration: float, n: int, length: float = 20.0) -> list[dict]:
-    """Moments of a recording without speech: where the sound rises most."""
-    if duration < 8:
+def glance(path: Path, duration: float) -> list[tuple[float, float, float]]:
+    """The key pictures of a film: when each stands, how bright it is, and how much changed since the one before (both 0 to 255). Encoders put them where a
+    new scene begins, and reading only these takes seconds, not minutes. A film with hardly any of them is read at one picture a second, if it is short enough."""
+    def read(before: list[str], how: str) -> list[tuple[float, float, float]]:
+        try:
+            r = subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", *before, *FILE, str(path), "-map", "0:v:0", "-an", "-vf", f"{how}scale=64:36:flags=area,format=gray,showinfo", "-fps_mode", "passthrough", "-f", "rawvideo", "-"], capture_output=True, timeout=240)
+        except subprocess.TimeoutExpired:
+            return []
+        at = [float(x) for x in re.findall(rb"pts_time:([0-9.]+)", r.stderr)]
+        g = np.frombuffer(r.stdout, np.uint8)[:len(r.stdout) // 2304 * 2304].reshape(-1, 2304).astype(np.float32)[:len(at)]
+        d = np.abs(np.diff(g, axis=0)).mean(1) if len(g) > 1 else []
+        return [(round(t, 3), round(float(x.mean()), 1), round(float(c), 1)) for t, x, c in zip(at, g, [0.0, *d])]
+    seen = read(["-skip_frame", "nokey"], "")
+    return seen if len(seen) >= max(3, duration / 15) or duration > 600 else read([], "fps=1,") or seen
+
+
+def cut_at(path: Path, t: float, back: float, ahead: float) -> float | None:
+    """The exact picture with which a new scene begins: the one nearest to a moment."""
+    a = max(0.0, t - back)
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-ss", f"{a:.3f}", "-t", f"{t - a + ahead:.3f}", *FILE, str(path), "-map", "0:v:0", "-an", "-vf", "scale=64:36:flags=area,format=gray,showinfo", "-fps_mode", "passthrough", "-f", "rawvideo", "-"], capture_output=True)
+    at = [a + float(x) for x in re.findall(rb"pts_time:([0-9.]+)", r.stderr)]
+    g = np.frombuffer(r.stdout, np.uint8)[:len(r.stdout) // 2304 * 2304].reshape(-1, 2304).astype(np.float32)[:len(at)]
+    if len(g) < 3:
+        return None
+    d = np.abs(np.diff(g, axis=0)).mean(1)
+    return min((at[i + 1] for i in np.flatnonzero(d >= max(CHANGE, 4 * float(np.median(d)) + 3))), key=lambda x: abs(x - t), default=None)
+
+
+def action(loud: np.ndarray, duration: float, n: int, seen: list[tuple[float, float, float]] = (), said: list[tuple[float, float]] = (), length: float = 20.0) -> list[dict]:
+    """Moments of a recording that the words do not decide: where the sound rises and much happens in the picture. Each is made of whole scenes, and nobody is cut off while speaking."""
+    def moment(a: float, b: float, score: float, why: list[str]) -> dict:
+        return {"t0": round(a, 3), "t1": round(b, 3), "score": round(float(np.clip(score, 0.01, 1)), 3), "why": why, "hook": "", "text": "", "from": 0, "to": 0, "seconds": round(b - a, 1), "tight": False}
+    if duration < SHORTEST:
         return []
     if duration <= length + 4:
-        return [{"t0": 0.0, "t1": round(min(duration, LONG), 3), "score": 0.2, "why": ["the whole recording, it is short enough"], "hook": "", "text": "", "from": 0, "to": 0, "seconds": round(min(duration, LONG), 1)}]
+        return [moment(0.0, min(duration, LONG), 0.2, ["the whole recording, it is short enough"])]
+    m = int(duration * 2) + 1
+    sound_, picture = np.zeros(m), np.zeros(m)
     k = np.clip(np.convolve(np.pad(loud, 10, "edge"), np.ones(21) / 21, "valid")[: len(loud)] - np.median(loud), 0, 24)
-    if k.max() < 3:
-        return []
-    n_ = int(length * 10)
-    life = np.concatenate([[0.0], np.cumsum(k)])
-    life = (life[n_:] - life[:-n_]) / n_ + 0.02 * np.concatenate([k, np.zeros(1)])[: len(life) - n_] * -1  # a clip starts just before it gets loud, not in the middle of it
+    if len(k) and k.max() >= 3:
+        k = k[::5][:m] / 12
+        sound_[:len(k)] = np.minimum(1, k)
+    for (t0, _, _), (t1, _, c) in zip(seen, seen[1:]):
+        picture[int(t0 * 2):max(int(t0 * 2) + 1, int(t1 * 2))] = min(1.0, c / 45) * min(1.0, 4 / max(0.5, t1 - t0))
+    parts = [x for x in (sound_, picture) if x.any()]
+    life = sum(parts) / len(parts) if parts else np.zeros(m)
+    # black at the beginning and what comes after the last black (names, logos) are not the film
+    dark = [t for t, light, _ in seen if light < 10]
+    begun = max((t for t in dark if t <= 0.08 * duration), default=None)
+    lo = next((t for t, light, _ in seen if begun is not None and t > begun and light >= 10), 0.0)
+    hi = min((t for t in dark if t >= 0.85 * duration), default=duration)
+    cuts = {t for t, _, c in seen if c >= CHANGE and lo <= t <= hi} | {lo, hi}
+    free = {round(lo + 2.0 * i, 3) for i in range(int((hi - lo) / 2) + 1)}  # a place without a cut serves as well, but a cut is better
+    starts = sorted(cuts | free | {round(max(lo, a - 0.15), 3) for a, _ in said if lo <= a <= hi})
+    ends = np.array(sorted(cuts | free | {round(min(hi, b + 0.25), 3) for _, b in said if lo <= b <= hi}))
+    total = np.concatenate([[0.0], np.cumsum(life)])
+    mean = lambda a, b: float(total[min(m, max(int(a * 2) + 1, int(b * 2)))] - total[int(a * 2)]) / max(1, min(m, max(int(a * 2) + 1, int(b * 2))) - int(a * 2))  # noqa: E731
+    much = lambda a, b: mean(a, b) * min(1.0, (b - a) / length)  # noqa: E731  # half of a good moment is worth half
+
+    def rough(t: float) -> float:
+        """What it costs to begin or end here: nothing at a cut, a little in a long scene, much right beside a cut, most in the middle of somebody's words."""
+        near = min(abs(t - x) for x in cuts)
+        return (0.0 if near < 0.01 else 0.12 if near < 6 else 0.03) + (0.35 if any(a + 0.1 < t < b - 0.1 for a, b in said) else 0.0)
+    edge, all_ = {float(t): rough(float(t)) for t in {*starts, *ends.tolist()}}, []
+    for a in starts:
+        for b in ends[np.searchsorted(ends, a + SHORT):np.searchsorted(ends, a + 1.7 * length, "right")].tolist():
+            third = (b - a) / 3
+            all_.append((round(much(a, b) + 0.12 * mean(a, a + 3) + 0.08 * (mean(b - third, b) - mean(a, a + third)) - 0.004 * abs(b - a - length) - edge[a] - edge[b] - (0.5 if any(a < t < b for t in dark) else 0), 6), a, b))
     out: list[dict] = []
-    for i in np.argsort(-life, kind="stable"):
-        a = min(float(i) / 10, duration - length)
-        if life[i] < 0.5 or len(out) >= n:
+    for s, a, b in sorted(all_, key=lambda q: (-q[0], q[1], q[2])):
+        if len(out) >= n or (out and (mean(a, b) < 0.08 or s < 0.2 * best)):
             break
-        if any(min(a + length, q["t1"]) - max(a, q["t0"]) > 0.4 for q in out):
+        if any(min(b, q["t1"]) - max(a, q["t0"]) > 0.4 for q in out):
             continue
-        out.append({"t0": round(a, 3), "t1": round(a + length, 3), "score": round(float(min(1, life[i] / 12)), 3), "why": ["the sound rises here"], "hook": "", "text": "", "from": 0, "to": 0, "seconds": length})
+        best = s if not out else best
+        why = [w for w, x in (("the sound rises here", sound_), ("much happens in the picture", picture)) if x[int(a * 2):int(b * 2)].mean() >= 0.3]
+        whole = a in cuts and b in cuts and len(cuts) > 2
+        out.append(moment(a, b, much(a, b), [*(why or ["more happens here than elsewhere" if mean(a, b) >= 0.08 else "nothing stands out in this recording, so this is how it begins"]), *([WHOLE] if whole else [])]))
+    return out
+
+
+def exact(path: Path, moments: list[dict], seen: list[tuple[float, float, float]], fps: int) -> list[dict]:
+    """Put each edge that is a cut on the very picture where the new scene begins, so that nothing of the neighbour flashes up."""
+    at = [t for t, _, _ in seen]
+    gaps = np.diff(at) if len(at) > 3 else np.zeros(1)
+    even, wide = float(np.mean(np.abs(gaps - np.median(gaps)) < 0.12)) > 0.8, float(np.median(gaps))  # key pictures at fixed distances only say that a scene began somewhere before them
+
+    def where(t: float) -> float | None:
+        if not even or len(at) < 2:
+            return t if t in at[1:] and seen[at.index(t)][2] >= CHANGE else None
+        return cut_at(path, t, min(10.5, wide + 0.3), 2.5) if 0.5 < t < at[-1] + 5 else None
+    edges = sorted({q[k] for q in moments for k in ("t0", "t1")})
+    with ThreadPoolExecutor(4) as ex:
+        found = dict(zip(edges, ex.map(where, edges)))
+    out: list[dict] = []
+    for q in moments:
+        a, b = found[q["t0"]], found[q["t1"]]
+        t0 = q["t0"] if a is None else float(np.ceil((a + 0.3 / fps) * fps - 1e-6)) / fps
+        t1 = q["t1"] if b is None else float(np.floor((b - 0.3 / fps) * fps + 1e-6)) / fps
+        if t1 - t0 < SHORT * 0.7 or any(min(t1, x["t1"]) - max(t0, x["t0"]) > 0.4 for x in out):
+            t0, t1, a, b = q["t0"], q["t1"], None, None
+        out.append({**q, "t0": round(t0, 3), "t1": round(t1, 3), "seconds": round(t1 - t0, 1), "why": [w for w in q["why"] if w != WHOLE] + ([WHOLE] if a is not None and b is not None else [])})
     return out
 
 
@@ -492,7 +578,8 @@ def cover(plan: dict, words: Words, path: Path, shots: list[dict], src: dict) ->
     words.pen.probe, words.pen.boxes, words.pen.beat = True, [], "cover"
     size = {"en": 150, "vi": 130, "ko": 156, "ja": 146, "hi": 132}[lang]
     line = clean(short(plan["cover"], lang), lang)
-    words.pen.text([(line, "white", "display")], 72, 262, 936, size, "cover", "left", 4, 1.0, ls=-2 if lang in ("en", "vi") else 0, min_size=96)
+    if line:
+        words.pen.text([(line, "white", "display")], 72, 262, 936, size, "cover", "left", 4, 1.0, ls=-2 if lang in ("en", "vi") else 0, min_size=96)
     words.pen.probe = False
     words.surface.makeImageSnapshot().save(str(path), skia.kJPEG, 92)
     return {"boxes": words.pen.boxes, "text": line}
@@ -601,12 +688,12 @@ def inspect(out: Path) -> dict:
     r = {"container": qc.container(path, f)}
     r["sound"] = qc.sound(path, tl, f) if tl["spoken"] and not rec["silent"] else rec["loudness"]
     r["picture"] = qc.picture(path, f)
-    r["cover"] = qc.cover(out / "cover.jpg", rec, tl["lang"], f)
+    r["cover"] = qc.cover(out / "cover.jpg", rec, tl["lang"], f) if rec["cover_layout"]["text"] else {}  # a scene without a name has a cover without words
     qc.layout(rec, tl, f)
     if tl["spoken"]:
         qc.script_language(tl, f)
     soft = {"sound.clipping": "major", "picture.black": "minor", "picture.frozen": "minor", "sound.gap": "minor", "sound.cut": "minor", "cover.language": "minor", "cover.long": "minor", "sound.opening": "minor", "text.language": "major"}
-    f = [{**x, "level": soft.get(x["code"], x["level"])} for x in f if x["code"] != "container.length" or not 8 <= rec["duration"] <= 60]
+    f = [{**x, "level": soft.get(x["code"], x["level"])} for x in f if x["code"] != "container.length" or not 5 <= rec["duration"] <= 60]
     if rec["silent"]:
         f = [x for x in f if not x["code"].startswith("sound.")] + [{"code": "sound.none", "level": "minor", "detail": "This recording has no sound.", "at": None}]
     if rec["source"]["h"] and min(rec["source"]["w"], rec["source"]["h"]) < 480:
@@ -652,14 +739,21 @@ def find(req: dict, out: Path, models: Path, threads: int = 4) -> dict:
                     res["listened_s"] += b - a
                     say(0.08 + 0.88 * min(1.0, res["listened_s"] / all_), "Listening")
                 res["sentences"] = sentences(parts, x, lang)
+                words = sum(len(q["words"]) for q in res["sentences"])
+                if words < FEW and words < 0.7 * res["spoken_s"]:
+                    res.update(sentences=[], lang=req.get("lang") or "", spoken_s=0.0)
                 res["moments"] = pick(res["sentences"], loud, lang, n, [tuple(q) for q in req.get("topics", {}).get(lang, [])])
-        if not res["moments"] and res["spoken_s"] < 8:
-            res["moments"] = action(loud, src["duration"], n)
+        if not res["moments"]:
+            say(0.96, "Looking for the liveliest scenes")
+            seen = glance(path, src["duration"]) if src["picture"] else []
+            res["moments"] = exact(path, action(loud, src["duration"], n, seen, res["speech"] if res["spoken_s"] >= 8 else []), seen, src["fps"])
         res["loud"] = [round(float(v), 1) for v in loud]
         del x
         (out / "sound.s16").unlink(missing_ok=True)
-    elif src["duration"] >= 8:
-        res["moments"] = action(np.full(int(src["duration"] * 10) + 1, -60.0), min(src["duration"], 24.0), 1)
+    elif src["duration"] >= SHORTEST:
+        say(0.3, "Looking for the liveliest scenes")
+        seen = glance(path, src["duration"])
+        res["moments"] = exact(path, action(np.full(int(src["duration"] * 10) + 1, -60.0), src["duration"], n, seen), seen, src["fps"])
     res["listened_s"], res["seconds"] = round(res["listened_s"], 1), round(time.time() - t_, 1)
     (out / "heard.json").write_text(json.dumps(res, ensure_ascii=False))
     say(1.0, "Done")

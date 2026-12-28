@@ -9,7 +9,7 @@ import json
 import math
 import re
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from itertools import zip_longest
 from pathlib import Path
@@ -95,32 +95,36 @@ def collect(core, net, ws: str, slot: int, schedule_id: str | None = None, force
         else:
             todo[k] = r
     mem = _memory(core, ws)
+    before = dict(mem)  # what every reader starts from, whoever is done first
 
     def read(k: str):
         try:
-            return READ[k](core, net, ws, now, mem)
+            return READ[k](core, net, ws, now, before)
         except AttnError as e:
             return e
         except Exception as e:  # an answer in a new shape is a fault of one place, not of the hour
             return Permanent(f"{todo[k]['name']} answered in a way this app does not understand ({type(e).__name__}).", f"source:{k}")
-    with ThreadPoolExecutor(5, thread_name_prefix="viral") as ex:
-        got = dict(zip(todo, ex.map(read, todo)))
-    s.release_thread()
-    for k, out in got.items():
+
+    def keep(k: str, out) -> None:
         src = todo[k]
         with s.tx() as c:
             if isinstance(out, AttnError):
                 report[k] = {"state": "failed", "error": out.message}
                 _log(core, c, ws, src, slot, now, "failed", detail=out.message)
                 sources.mark(c, core.clock.now(), ws, k, False, out.message)
-                continue
-            _keep(core, c, ws, src, out, now)
-            state = "ok" if out["got"] == out["expected"] else "partial"
-            report[k] = {"state": state, "clips": len(out["clips"])}
-            _log(core, c, ws, src, slot, now, state, out["expected"], out["got"], len(out["clips"]), out["note"])
-            sources.mark(c, core.clock.now(), ws, k, True, out["note"] or f"{len(out['clips'])} clips.")
-            mem |= out.get("mem", {})
-            set_meta(c, f"viral:{ws}", json.dumps(mem))
+            else:
+                _keep(core, c, ws, src, out, now)
+                state = "ok" if out["got"] == out["expected"] else "partial"
+                report[k] = {"state": state, "clips": len(out["clips"])}
+                _log(core, c, ws, src, slot, now, state, out["expected"], out["got"], len(out["clips"]), out["note"])
+                sources.mark(c, core.clock.now(), ws, k, True, out["note"] or f"{len(out['clips'])} clips.")
+                mem.update(out.get("mem", {}))
+                set_meta(c, f"viral:{ws}", json.dumps(mem))
+            events.emit(c, core.clock.now(), ws, "viral", k, {"state": report[k]["state"]})
+    with ThreadPoolExecutor(5, thread_name_prefix="viral") as ex:
+        for f in as_completed(asked := {ex.submit(read, k): k for k in todo}):  # each place is on the page the moment it has answered; a slow one keeps nobody waiting
+            keep(asked[f], f.result())
+            pictures(core, net, ws)
     if now - mem.get("licences", 0) >= DAY - SLACK:
         recheck(core, net, ws)
         with s.tx() as c:

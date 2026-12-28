@@ -16,7 +16,7 @@ class ClipMedia(unittest.TestCase):
         self.assertNotIn("Ran 0 tests", p.stderr)
 
     def test_moments_cuts_and_aim(self):
-        self.run_("Sentences", "Pick", "Cut", "Aim", "Look")
+        self.run_("Sentences", "Pick", "Scenes", "Cut", "Aim", "Look")
 
     def test_finished_clips(self):
         self.run_("Film")

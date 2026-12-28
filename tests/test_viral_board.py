@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -34,6 +36,31 @@ class Gathering(ViralCase):
         n, ids = self.rows(), {r["id"] for r in self.core.store.all("SELECT id FROM hot")}
         self.read(force=True)
         self.assertEqual((self.rows(), {r["id"] for r in self.core.store.all("SELECT id FROM hot")}), (n, ids))
+
+    def test_a_fast_place_is_shown_while_a_slow_one_is_still_asked(self):
+        asked, go = threading.Event(), threading.Event()
+
+        def slow(url):
+            asked.set()
+            return b"" if go.wait(20) else b""
+        self.net.on(r"mediarequests/top/", slow)
+        seen = self.core.store.val("SELECT COALESCE(MAX(seq),0) FROM event")
+        t = threading.Thread(target=self.read)
+        t.start()
+        try:
+            self.assertTrue(asked.wait(10))
+            until, b = time.monotonic() + 10, self.board("day")
+            while time.monotonic() < until and (len({x["platform"] for x in b["free"]}) < 2 or not any(x["picture"] for x in b["viral"][:3])):
+                time.sleep(.02)
+                b = self.board("day")
+            self.assertTrue(t.is_alive(), "the slow place is still being asked")
+            self.assertGreater(len(b["viral"]), 3)
+            self.assertEqual({x["platform"] for x in b["free"]}, {"nasa", "blender"})
+            self.assertTrue(any(x["picture"] for x in b["viral"][:3]), "with their small pictures")
+            self.assertGreater(self.core.store.val("SELECT count(*) FROM event WHERE seq>? AND topic='viral'", seen), 1, "open pages hear of each place")
+        finally:
+            go.set()
+            t.join()
 
     def test_one_place_that_fails_does_not_stop_the_others(self):
         self.read()

@@ -277,6 +277,54 @@ class Finding(ClipCase):
         self.assertEqual(len(self.made(f)), 3)
 
 
+class Wordless(ClipCase):
+    """Scenes chosen by picture and sound. Nobody says anything that could serve as a title."""
+    SCENES = [{"t0": a, "t1": a + 20.0, "score": s, "why": ["the sound rises here"], "hook": "", "text": "", "from": 0, "to": 0, "seconds": 20.0, "tight": False} for a, s in ((200.0, 0.9), (40.0, 0.8), (120.0, 0.7))]
+
+    def film_of(self, name: str, scenes: int = 3, tall: int = 1080, lines=(), **k):
+        h = heard("en") if lines else {**heard("en"), "lang": "", "sentences": [], "speech": []}
+        self.cut.heard = {**h, "moments": self.SCENES[:scenes], "source": {**h["source"], "h": tall}}
+        f, es = self.ready("in.mp4", title=name, **({"mine": False, "terms": {**FREE, "creator": "Blender"}} | k))
+        return es, [p for p in self.cut.plans if "hook" in p]
+
+    def test_scenes_are_named_after_the_film_and_counted(self):
+        es, plans = self.film_of("Spring - Blender Open Movie")
+        self.assertEqual([J(e["meta"])["title"] for e in es], ["Spring (scene 3)", "Spring (scene 1)", "Spring (scene 2)"])
+        self.assertEqual({(p["hook"], p["cover"], p["frame"], p["tight"]) for p in plans}, {("Spring", "Spring", "fill", False)}, "the picture fills the phone, and nothing is cut out of a scene")
+
+    def test_one_scene_needs_no_number(self):
+        es, _ = self.film_of("Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film", 1)
+        self.assertEqual(J(es[0]["meta"])["title"], "Big Buck Bunny")
+
+    def test_a_small_picture_is_not_blown_up(self):
+        self.assertEqual(self.film_of("Spring", 1, tall=480)[1][0]["frame"], "square")
+
+    def test_a_chance_word_is_no_title(self):
+        """The scene was not chosen for what is said in it."""
+        with mock.patch.dict(self.SCENES[0], {"t0": 10.0, "t1": 14.0}):
+            es, plans = self.film_of("Spring", 1, lines=True)
+        self.assertEqual((J(es[0]["meta"])["title"], plans[0]["hook"]), ("Spring", "Spring"))
+        self.assertTrue(plans[0]["words"], "what is said is still written into the picture")
+
+    def test_letters_our_typeface_lacks_stay_off_the_picture(self):
+        es, plans = self.film_of("مرحبا بالعالم", 1)
+        self.assertEqual((plans[0]["hook"], plans[0]["cover"], J(es[0]["meta"])["title"]), ("", "", "مرحبا بالعالم"))
+
+    def test_the_name_a_camera_gave_is_not_shown_until_a_person_finds_a_better_one(self):
+        es, plans = self.film_of("VID 20261224 101112", 1, mine=True, terms=None)
+        self.assertEqual((plans[0]["hook"], plans[0]["cover"]), ("", ""))
+        e = self.change(es[0], title="Our dog meets the sea")
+        p = self.cut.plans[-1]
+        self.assertEqual((J(e["meta"])["title"], p["hook"], p["cover"]), ("Our dog meets the sea",) * 3)
+
+    def test_what_a_film_is_called(self):
+        for title, maker, want in (("HERO – Blender Grease Pencil Showcase", "Blender", "HERO"), ("SINGULARITY - Painterly Space Adventure", "Blender", "SINGULARITY - Painterly Space Adventure"),
+                                   ("Cosmos Laundromat - First Cycle. Official Blender Foundation release.", "Blender Foundation", "Cosmos Laundromat"), ("NASA: Best of 2026", "NASA", "NASA: Best of 2026"),
+                                   ("Emigrants (i.e. immigrants) landing at Ellis Island -", "Alfred C. Abadie", "Emigrants (i.e. immigrants) landing at Ellis Island"), ("The Daily Dweebs", "Blender", "The Daily Dweebs"),
+                                   ("IMG 1234", "", ""), ("Screen Recording 2026-12-24 at 10.11.12", "", ""), ("WhatsApp Video 2026-12-24 at 10.11.12", "", ""), ("DJI 0042", "", ""), ("1917", "", "1917"), ("MOVE", "", "MOVE")):
+            self.assertEqual(clips.name_of(title, maker), want, title)
+
+
 class Credit(ClipCase):
     def test_a_free_recording_carries_its_maker_everywhere(self):
         f, es = self.ready("tears.mp4", mine=False, terms=FREE, url="https://mango.blender.org")
