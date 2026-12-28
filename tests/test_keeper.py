@@ -5,6 +5,7 @@ import json
 import os
 import signal
 import sqlite3
+import subprocess
 import sys
 import threading
 import time
@@ -12,6 +13,7 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest import mock
 
 from gateway import keeper as K
 from gateway import pack
@@ -173,6 +175,81 @@ class Alive(KeeperCase):
         with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/env", timeout=2) as r:
             env = json.loads(r.read())
         self.assertEqual((env.get("MY_API_TOKEN"), env.get("ATTN_MODELS")), (None, "/models"))
+        self.assertEqual(env["PYTHONUTF8"], "1", "a service gets no language setting from anybody")
+
+    def test_the_tools_beside_the_program_come_first(self):
+        """The installer puts the tested video tool in bin/. Another one on the same computer must not take its place."""
+        k = K.Keeper(self.home, self.base, python=sys.executable)
+        k.rel.start()
+        with mock.patch.dict(os.environ, {"PATH": "/usr/bin:/bin"}):
+            self.assertEqual(k.env()["PATH"], "/usr/bin:/bin")
+            (self.base / "bin").mkdir()
+            self.assertEqual(k.env()["PATH"], f"{k.base / 'bin'}:/usr/bin:/bin")
+
+    def test_an_ended_child_counts_as_gone_on_every_system(self):
+        """A Mac has no /proc. Waiting there for a program that has already ended made every stop take 20 seconds."""
+        for proc in (K.PROC, Path("/nowhere")):
+            with self.subTest(str(proc)), mock.patch.object(K, "PROC", proc):
+                p = subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.read()"], stdin=subprocess.PIPE)
+                self.assertTrue(K.alive(p.pid))
+                p.stdin.close()
+                end = time.monotonic() + 10
+                while K.alive(p.pid) and time.monotonic() < end:
+                    time.sleep(0.02)
+                self.assertFalse(K.alive(p.pid), "it has ended, although nobody has collected it yet")
+                self.assertEqual(p.wait(), 0, "its result is still there for the one who started it")
+
+
+class Installed(KeeperCase):
+    """A newer version was put over this one by the installer while nothing ran. It gets the same trial as an update from inside the app."""
+
+    def over(self, plan: dict, version: str = "1.0.1") -> K.Keeper:
+        self.run_it()
+        self.db("INSERT INTO note VALUES('kept')")
+        self.k.close()
+        (self.base / "VERSION").write_text(version)
+        (self.base / "attn/plan.json").write_text(json.dumps(plan))
+        if plan["schema"] == 4:
+            (self.base / "attn/migrations/0004_x.sql").write_text("")
+        self.k = K.Keeper(self.home, self.base, app_port=self.port, public=port(), python=sys.executable, lanes=("data", "delivery"), now=self.now, **self.FAST)
+        self.addCleanup(self.k.close)
+        self.k.open()
+        return self.k
+
+    def test_a_good_one_runs_and_the_old_one_stays_for_the_way_back(self):
+        k = self.over({"schema": 4})
+        self.assertEqual((self.version(), k.view()["phase"], k.last["ok"], k.last["version"]), ("1.0.1", "running", True, "1.0.1"))
+        s = k.rel.state()
+        self.assertNotIn("trial", s)
+        self.assertEqual(k.rel.info(s["previous"])["version"], "1.0.0")
+        w = k.way_back()
+        self.assertEqual((w["code"], w["version"]), ("data", "1.0.0"))
+        self.assertEqual(w["copy"]["from"], s["previous"], "the copy from before belongs to the old version")
+
+    def test_one_that_does_not_start_is_taken_back_with_the_data_from_before(self):
+        k = self.over({"schema": 4, "crash": "after"})
+        self.assertEqual((self.version(), k.view()["phase"], k.last["ok"], k.last["returned"]), ("1.0.0", "running", False, True))
+        self.assertEqual(self.db("PRAGMA user_version"), [(3,)])
+        self.assertEqual(self.db("SELECT t FROM note"), [("kept",)])
+        k.close()
+        self.k = K.Keeper(self.home, self.base, app_port=self.port, public=port(), python=sys.executable, lanes=("data", "delivery"), now=self.now, **self.FAST)
+        self.addCleanup(self.k.close)
+        self.k.open()
+        self.wait(lambda: self.version() == "1.0.0")
+        self.assertNotIn("trial", self.k.rel.state(), "the same version is not tried again at every start")
+
+    def test_the_power_fails_before_the_copy_is_made(self):
+        self.run_it()
+        self.k.close()
+        (self.base / "VERSION").write_text("1.0.1")
+        s = self.k.rel.start()  # what the supervisor does first
+        self.assertTrue(s["trial"])
+        self.assertFalse((self.home / "releases/before").exists())
+        self.k = K.Keeper(self.home, self.base, app_port=self.port, public=port(), python=sys.executable, lanes=("data", "delivery"), now=self.now, **self.FAST)
+        self.addCleanup(self.k.close)
+        self.k.open()
+        self.assertEqual((self.version(), self.k.last["ok"]), ("1.0.1", True))
+        self.assertEqual(load(self.home / "releases/before" / f"{s['active'][:16]}.json")["from"], s["previous"])
 
 
 class Update(KeeperCase):

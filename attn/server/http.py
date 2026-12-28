@@ -12,6 +12,7 @@ import time
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from urllib.parse import parse_qsl, quote, unquote, urlsplit
 
 from ..kernel import events
@@ -294,6 +295,10 @@ class App(ThreadingHTTPServer):
         actions.register(self.door)
         self.feed, self.open, self.guard = Feed(core), {}, threading.Lock()
         self.feed.start()
+
+    def server_bind(self) -> None:
+        TCPServer.server_bind(self)  # HTTPServer would ask the network for the name of this computer, which can take many seconds on a Mac
+        self.server_name, self.server_port = self.server_address[:2]
 
     def process_request_thread(self, request, address) -> None:
         me = threading.current_thread()

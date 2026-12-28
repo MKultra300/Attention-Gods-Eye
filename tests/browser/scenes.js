@@ -176,7 +176,7 @@ module.exports = {
     await b.locator('dialog textarea[name=text]').fill('half a sentence');
     for (const p of [a, b]) {
       await p.evaluate(() => { window.old = true; });
-      await p.route('**/events*', (r) => r.fulfill({ status: 200, contentType: 'text/event-stream', body: 'event: hello\ndata: {"now":1,"version":"1.0.9"}\n\n' }));
+      await p.route('**/events*', (r) => r.fulfill({ status: 200, contentType: 'text/event-stream', body: 'event: hello\ndata: {"now":1,"version":"99.0.0"}\n\n' }));
       await p.context().setOffline(true); await nap(300); await p.context().setOffline(false);
     }
     await a.waitForFunction(() => window.old === undefined, null, { timeout: 20000 });

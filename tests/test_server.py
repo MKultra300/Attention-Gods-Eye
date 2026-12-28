@@ -29,7 +29,7 @@ from tests.clip_support import Cutter
 from tests.story_support import SCORES, StoryCase
 from tests.support import PASS, CoreCase
 from tests.test_delivery import Platform as _Platform, allow
-from tests.update_kit import PUB, package
+from tests.update_kit import PUB, base, package
 
 ROOT = Path(__file__).resolve().parents[1]
 PEOPLE = ("operator", "reviewer", "readonly")
@@ -615,7 +615,7 @@ class Buttons(Served):
             pick["op"] = pick["post"] = "id=" + hand.give(self.core, c, self.ws, e["id"], e["digest"], hand.places(c, self.ws)[0]["id"], [hand.places(c, self.ws)[0]["id"]], self.owner)["id"]
             look = lists.clip("nasa", "x1", "https://images.nasa.gov/details/x1", "A walk on the Moon") | {"reuse": "check", "note": "A brand can be seen."}
             pick["viral"] = "id=" + board.put(self.core, c, self.ws, sources.get(c, self.ws, "nasa"), look, self.clock.now())
-        rel = Releases(self.home, ROOT, self.clock.now)
+        rel = Releases(self.home, base(self.home / "installed"), self.clock.now)
         rel.start()
         up = Updates(self.core)
         up.trust(self.sess["token"], PASS, self.ws, "maker", "Maker", PUB.public.hex(), 30)

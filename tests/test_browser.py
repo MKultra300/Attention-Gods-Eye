@@ -18,7 +18,7 @@ from attn import alerts, brand, clips, flow, work
 from attn.core import Core
 from attn.server.http import App
 from attn.change import rehearse
-from attn.change.updates import ROOT, Updates
+from attn.change.updates import Updates
 from attn.data import records, rights
 from attn.viral import board
 from attn.kernel.clock import DAY
@@ -28,9 +28,9 @@ from gateway.releases import Releases, load, save
 from tests import receiver, test_delivery as delivery
 from tests.clip_support import Cutter, heard
 from tests.feature_kit import bundle, second
-from tests.support import PASS
+from tests.support import HERE, PASS
 from tests.test_change_server import ASK, ChangeServed
-from tests.update_kit import PUB, package
+from tests.update_kit import PUB, base, package
 from tests.viral_support import FILM, recorded
 
 SCENES = Path(__file__).parent / "browser" / "run.js"
@@ -134,7 +134,7 @@ class NewVersion(Seen):
 
     def setUp(self) -> None:
         super().setUp()
-        self.rel = Releases(self.home, ROOT, self.clock.now)
+        self.rel = Releases(self.home, base(self.home / "installed"), self.clock.now)
         self.rel.start()
         p = mock.patch.object(rehearse, "PROTECTED", ["test_kernel_safety.StopTests"])
         p.start()
@@ -177,7 +177,7 @@ class NewVersion(Seen):
     def test_an_open_page_loads_itself_again_when_the_app_is_new(self):
         """Unless somebody is typing: then it says so and waits."""
         out = self.see("renewed", login2="owner")
-        self.assertEqual((out["first"], out["typing"], out["after"]), ("1.0.0", True, True))
+        self.assertEqual((out["first"], out["typing"], out["after"]), (HERE, True, True))
 
 
 class Changes(Seen):

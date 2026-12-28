@@ -390,6 +390,15 @@ class Faces(unittest.TestCase):
         self.assertEqual(len(g), 720)
         self.assertGreater(g[16] - g[13], 40)  # the fifth cut looks to the left, the sixth to the right
 
+    def test_many_pieces_and_many_stills_are_no_trouble_either(self):
+        with tempfile.TemporaryDirectory(prefix="attn-many-") as t:
+            f = Path(t) / "many.mp4"
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=26", "-c:v", "libx264", "-preset", "ultrafast", str(f)], check=True)
+            plan = {"file": str(f), "fps": 30, "pieces": [[i * 0.2, i * 0.2 + 0.1] for i in range(125)]}
+            self.assertEqual(len(clip._pictures(plan, (32, 18))), 375)
+            some = clip._pictures(plan, (32, 18), list(range(0, 375, 2)))
+            self.assertEqual(some.shape, (188, 18, 32, 3))
+
 
 class Film(unittest.TestCase):
     """A made recording: a flash and a beep at the same moment every two seconds, silence between."""

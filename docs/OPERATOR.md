@@ -1,6 +1,23 @@
 <!-- class: OPERATIONS · how to run the factory from the app. The Help page shows this file. -->
 # Operator guide
 
+## Install, update, remove
+
+You need a Mac with an Apple chip (M1 or newer, macOS 12 or newer) or a 64-bit Linux, 4 GB of free space and the internet.
+
+1. Open the program **Terminal**. On a Mac: press ⌘ and the space bar, type `Terminal`, press Enter.
+2. Paste this line and press Enter:
+
+```
+curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claude/nifty-volta-erbb4d/install.sh | bash
+```
+
+3. After a few minutes the app opens in your browser. It has an icon from now on, and it starts by itself when you sign in to the computer.
+
+* **Newer version:** the same line again. Your work stays. If the new version does not start, the old one goes on running.
+* **Something is broken:** the same line repairs the program. Your work stays.
+* **Remove:** the same line with ` -s -- --remove` behind it. Your work stays in the folder `.attention`, and a later installation goes on with it.
+
 ## The first minute
 
 1. Type your name, choose a password, press **Start**. Write the password down. Next time the app asks for the password alone.

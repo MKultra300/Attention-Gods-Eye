@@ -3,10 +3,22 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from gateway.releases import PARTS
 from tests.test_package import Key
 from tools import release
 
 PUB, MADE = Key(), {}
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def base(to: Path) -> Path:
+    """This program as version 1.0.0, whatever number it carries today."""
+    to.mkdir()
+    for p in PARTS:
+        if (ROOT / p).is_dir():
+            (to / p).symlink_to(ROOT / p)
+    (to / "VERSION").write_text("1.0.0\n")
+    return to
 
 
 def package(rel, now: int, to: Path, version: str = "1.0.1", number: int = 2, change: dict | None = None, key=None, publisher: str = "maker", **kw) -> Path:

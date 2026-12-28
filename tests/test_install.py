@@ -1,0 +1,435 @@
+"""Putting the app on a computer: everything beside each other first, then one switch, and back if the new one does not answer."""
+from __future__ import annotations
+
+import configparser
+import json
+import os
+import plistlib
+import re
+import shlex
+import shutil
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from attn.brand import NAME, SLUG
+from gateway import install as I
+from gateway import parts
+from gateway.releases import load, save
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Stand(I.Service):
+    """In place of the computer's own way of running things. Says what was asked of it, and answers like the supervisor."""
+    kind = "stand"
+
+    def __init__(self, p: I.Place) -> None:
+        super().__init__(p, run=lambda *a, **k: (0, ""))
+        self.did, self.dead, self.back, self.seen = [], set(), set(), []
+
+    def files(self) -> dict:
+        return {self.p.me / "icon": (b"an icon", 0o644)}
+
+    def start(self) -> None:
+        v = (self.p.app / "VERSION").read_text().strip()
+        self.did.append(f"start {v}")
+        if v in self.dead:
+            return
+        old = v in self.back
+        save(self.p.home / "gateway/state.json", {"at": time.time_ns() // 10 ** 6, "pid": os.getpid(), "phase": "running", "release": {"version": "1.0.0" if old else v},
+                                                  "last": {"ok": False, "text": f"Version {v} did not work: it fell over. Version 1.0.0 runs again and nothing was lost."} if old else None})
+
+    def stop(self) -> None:
+        self.did.append("stop")
+
+    def browse(self, url: str) -> None:
+        self.seen.append(url)
+
+
+class Quick(I.Install):
+    """Without the network: the packages and the video tool are empty stand-ins."""
+    WAIT, fail = 0.4, ""
+
+    def env(self, name: str) -> Path:
+        if self.fail == name:
+            raise parts.Bad("github.com cannot be reached. Is this computer connected to the internet?", True)
+        d = self.p.parts / f"{name}-{'n' if self.fail == 'renew' else 'a'}"
+        (d / "bin").mkdir(parents=True, exist_ok=True)
+        if not (d / "bin/python").exists():
+            (d / "bin/python").symlink_to(sys.executable)
+        return d
+
+    def tool(self) -> Path:
+        d = self.p.parts / "ffmpeg-1"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+
+class Case(unittest.TestCase):
+    def setUp(self) -> None:
+        self.dir = Path(tempfile.mkdtemp(prefix="attn-inst-"))
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.me, self.home, self.source, self.said = self.dir / "me", self.dir / "me/.attention", self.dir / "source", []
+        self.me.mkdir()
+        self.p = I.Place(self.dir / "me/Application Support" / "it's $here", self.home, self.me, port=self.free(), inner=self.free())
+        self.svc = Stand(self.p)
+        self.program("1.0.0")
+
+    def free(self) -> int:
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            return s.getsockname()[1]
+
+    def program(self, version: str) -> None:
+        for n, b in {"VERSION": version, "attn/__init__.py": "", "attn/brand.py": (ROOT / "attn/brand.py").read_text("utf-8"), "web/index.html": "<html>", "gateway/__main__.py": "import sys, json, os\nprint(json.dumps([sys.argv[1:], os.environ['PYTHONPATH'], os.getcwd()]))",
+                     "packaging/icon.icns": "icns", "packaging/icon.png": "png", "notes.txt": "mine", "var/x": "work"}.items():
+            (self.source / n).parent.mkdir(parents=True, exist_ok=True)
+            (self.source / n).write_text(b, "utf-8")
+
+    def make(self, **k) -> Quick:
+        q = Quick(self.source, self.p, self.svc, say=self.said.append)
+        for n, v in k.items():
+            setattr(q, n, v)
+        return q
+
+    def apps(self) -> list[str]:
+        return sorted(p.name.rsplit("-", 1)[0] for p in self.p.root.glob("app-*"))
+
+
+class Lay(Case):
+    def test_the_first_time(self):
+        r = self.make().go()
+        self.assertEqual((r["version"], r["url"]), ("1.0.0", f"http://127.0.0.1:{self.p.port}/"))
+        app = self.p.app.resolve()
+        self.assertRegex(app.name, r"^app-1\.0\.0-[0-9a-f]{12}$")
+        self.assertTrue((app / "attn/__init__.py").exists() and (app / "packaging/icon.png").exists())
+        self.assertFalse((app / "notes.txt").exists() or (app / "var").exists(), "only the program, nothing that lies beside it")
+        for link, to in ((".venv", "core-a"), (".venv-media", "media-a"), ("bin", "ffmpeg-1"), ("models", "models")):
+            self.assertEqual((app / link).resolve().name, to)
+            self.assertFalse(os.path.isabs(os.readlink(app / link)), "links stay right when the folder is copied")
+        self.assertTrue((app / "models").is_dir(), "an empty folder tells the app to bring the speech parts")
+        self.assertEqual(self.svc.did, ["stop", "start 1.0.0"])
+        self.assertEqual(self.svc.seen, [r["url"]])
+        self.assertTrue((self.me / "icon").exists())
+        self.assertIn("1.0.0", self.said[0])
+
+    def test_what_the_computer_starts(self):
+        """Names with spaces, an apostrophe and a dollar sign: real folders are called worse things."""
+        self.make().go()
+        self.assertEqual(self.p.start.name, NAME, "macOS shows the name of this file to the person")
+        r = subprocess.run([str(self.p.start), "--more"], capture_output=True, text=True, cwd="/")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        argv, path, cwd = json.loads(r.stdout)
+        self.assertEqual(argv, ["--home", str(self.home), "--port", str(self.p.port), "--app-port", str(self.p.inner), "--more"])
+        self.assertEqual((path, os.path.realpath(cwd)), (str(self.p.app), os.path.realpath(self.p.root)))
+
+    def test_a_newer_version_is_built_beside_the_old_one_and_takes_over(self):
+        self.make().go()
+        old = self.p.app.resolve()
+        self.program("1.0.1")
+        self.svc.did.clear()
+        real, seen = self.svc.stop, []
+        self.svc.stop = lambda: (seen.append([p for p in self.p.root.glob("*app-1.0.1-*") if (p / "VERSION").exists() and (p / ".venv/bin/python").exists()]), real())
+        self.make().go()
+        self.assertEqual(self.svc.did, ["stop", "start 1.0.1"])
+        self.assertEqual(len(seen[0]), 1, "the old one runs until the new one lies there complete")
+        self.assertNotEqual(self.p.app.resolve(), old)
+        self.assertTrue(old.exists())
+        self.program("1.0.2")
+        self.make(fail="renew").go()
+        self.assertEqual(self.apps(), ["app-1.0.1", "app-1.0.2"], "one step back is kept, not a museum")
+        self.assertEqual(sorted(p.name for p in self.p.parts.iterdir()), ["core-a", "core-n", "ffmpeg-1", "media-a", "media-n"])
+        self.program("1.0.3")
+        self.make(fail="renew").go()
+        self.assertEqual(sorted(p.name for p in self.p.parts.iterdir()), ["core-n", "ffmpeg-1", "media-n"], "parts nobody uses any more are gone")
+
+    def test_the_same_version_again_repairs_it(self):
+        self.make().go()
+        f = self.p.app.resolve() / "web/index.html"
+        os.chmod(f.parent, 0o755)
+        f.unlink()
+        self.make().go()
+        self.assertEqual((self.p.app / "web/index.html").read_text(), "<html>")
+        self.assertEqual(self.apps(), ["app-1.0.0"])
+
+    def test_a_new_one_that_does_not_answer_leaves_the_old_one_running(self):
+        self.make().go()
+        old = self.p.app.resolve()
+        self.program("1.0.1")
+        self.svc.dead.add("1.0.1")
+        self.svc.did.clear()
+        with self.assertRaisesRegex(parts.Bad, "1.0.1 does not start.*1.0.0 runs again"):
+            self.make().go()
+        self.assertEqual(self.p.app.resolve(), old)
+        self.assertEqual(self.svc.did, ["stop", "start 1.0.1", "stop", "start 1.0.0"])
+        self.assertEqual(self.apps(), ["app-1.0.0"])
+
+    def test_the_first_one_that_does_not_answer_says_where_to_look(self):
+        self.svc.dead.add("1.0.0")
+        (self.home / "gateway/log").mkdir(parents=True)
+        (self.home / "gateway/log/service.log").write_text("line one\nPort 8728 is used by another program\n")
+        with self.assertRaisesRegex(parts.Bad, "(?s)does not start.*Port 8728 is used by another program"):
+            self.make().go()
+
+    def test_a_new_one_that_the_supervisor_took_back_is_said(self):
+        self.make().go()
+        self.program("1.0.1")
+        self.svc.back.add("1.0.1")
+        with self.assertRaisesRegex(parts.Bad, "it fell over.*1.0.0 runs again"):
+            self.make().go()
+
+    def test_a_part_that_does_not_arrive_changes_nothing(self):
+        self.make().go()
+        self.program("1.0.1")
+        self.svc.did.clear()
+        with self.assertRaisesRegex(parts.Bad, "internet"):
+            self.make(fail="media").go()
+        self.assertEqual((self.svc.did, (self.p.app / "VERSION").read_text(), self.apps()), ([], "1.0.0", ["app-1.0.0"]))
+
+    def test_an_address_that_is_taken_moves_on_and_stays(self):
+        with socket.socket() as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            s.bind(("127.0.0.1", self.p.port))
+            s.listen()
+            was = self.p.port
+            r = self.make().go()
+            self.assertIn(self.p.port - was, range(10, 300, 10))
+            self.assertIn(f":{self.p.port}/", r["url"])
+            self.assertIn(f"--port {self.p.port} ", self.p.start.read_text())
+        again = I.Place(self.p.root, self.home, self.me, port=was)
+        self.assertEqual((again.port, again.inner), (self.p.port, self.p.inner), "an update keeps the address that the person has saved")
+
+    def test_the_old_app_may_give_its_address_back_a_moment_later(self):
+        """Seen on a real installation: the address moved with every update, because the old app was asked a blink too early."""
+        self.make().go()
+        s, was, real = socket.socket(), self.p.port, self.svc.stop
+        self.addCleanup(s.close)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+
+        def stop() -> None:
+            real()
+            s.bind(("127.0.0.1", was))
+            s.listen()
+            threading.Timer(0.7, s.close).start()
+        self.svc.stop = stop
+        self.program("1.0.1")
+        self.make().go()
+        self.assertEqual(self.p.port, was)
+
+    def test_two_at_once(self):
+        a = self.make()
+        with a.alone(), self.assertRaisesRegex(parts.Bad, "already"):
+            self.make().go()
+
+    def test_not_as_the_administrator(self):
+        with mock.patch.dict(os.environ, {"SUDO_USER": "mai"}), self.assertRaisesRegex(parts.Bad, "without sudo"):
+            self.make().go()
+        self.assertFalse(self.p.root.exists())
+
+    def test_too_little_space(self):
+        with mock.patch.object(I.shutil, "disk_usage", return_value=mock.Mock(free=10 ** 9)), self.assertRaisesRegex(parts.Bad, "free"):
+            self.make().go()
+
+
+class Remove(Case):
+    def test_the_program_goes_and_the_work_stays(self):
+        self.make().go()
+        (self.home / "attention.db").write_text("mine")
+        (self.me / "other").write_text("not ours")
+        self.svc.did.clear()
+        I.remove(self.p, self.svc, say=self.said.append)
+        self.assertEqual(self.svc.did, ["stop"])
+        self.assertFalse(self.p.root.exists() or (self.me / "icon").exists())
+        self.assertEqual(((self.home / "attention.db").read_text(), (self.me / "other").read_text()), ("mine", "not ours"))
+        self.assertIn(str(self.home), self.said[-1], "it says where the work still lies")
+
+    def test_everything_goes_when_the_person_says_so(self):
+        self.make().go()
+        (self.home / "attention.db").write_text("mine")
+        I.remove(self.p, self.svc, forget=True, say=self.said.append)
+        self.assertFalse(self.home.exists())
+
+    def test_a_folder_that_is_not_ours_is_left_alone(self):
+        self.p.root.mkdir(parents=True)
+        (self.p.root / "photos").write_text("x")
+        with self.assertRaisesRegex(parts.Bad, "not installed"):
+            I.remove(self.p, self.svc, say=self.said.append)
+        self.assertTrue((self.p.root / "photos").exists())
+
+
+class Reopen(Case):
+    def test_the_icon_starts_what_does_not_run_and_opens_the_page(self):
+        q = self.make()
+        q.go()
+        self.svc.did.clear()
+        self.svc.seen.clear()
+        with mock.patch.object(I, "answers", side_effect=[False, False, True]):
+            self.assertEqual(I.reopen(self.p, self.svc, wait=2), 0)
+        self.assertEqual((self.svc.did, self.svc.seen), (["start 1.0.0"], [f"http://127.0.0.1:{self.p.port}/"]))
+        with mock.patch.object(I, "answers", return_value=True):
+            I.reopen(self.p, self.svc, wait=2)
+        self.assertEqual(self.svc.did, ["start 1.0.0"], "what runs is not started again")
+
+    def test_it_says_so_when_it_cannot_start(self):
+        self.make().go()
+        self.svc.alert = lambda text: self.said.append(text)
+        with mock.patch.object(I, "answers", return_value=False):
+            self.assertEqual(I.reopen(self.p, self.svc, wait=0.3), 1)
+        self.assertRegex(self.said[-1], "does not start")
+
+
+class Ways(Case):
+    """What each system is told. The files are read back with the system's own rules; the commands are written down, not run."""
+
+    def svc_(self, cls):
+        self.ran = []
+        self.make().go()
+        s = cls(self.p, run=lambda *a, **k: (self.ran.append(list(a)), (0, ""))[1])
+        s.put()
+        return s
+
+    def test_mac(self):
+        s = self.svc_(I.Mac)
+        agent = plistlib.loads((self.me / f"Library/LaunchAgents/{SLUG}.plist").read_bytes())
+        self.assertEqual(agent["ProgramArguments"], [str(self.p.start)])
+        self.assertEqual((agent["Label"], agent["RunAtLoad"], agent["KeepAlive"], agent["ProcessType"]), (SLUG, True, {"SuccessfulExit": False}, "Interactive"))
+        self.assertGreaterEqual(agent["SoftResourceLimits"]["NumberOfFiles"], 2048, "256 open files are not enough for the pages and the database")
+        self.assertTrue(Path(agent["StandardErrorPath"]).parent.is_dir(), "launchd makes no folders")
+        app = self.me / f"Applications/{NAME}.app/Contents"
+        info = plistlib.loads((app / "Info.plist").read_bytes())
+        self.assertEqual((info["CFBundleName"], info["CFBundlePackageType"], info["CFBundleShortVersionString"], info["LSArchitecturePriority"]), (NAME, "APPL", "1.0.0", ["arm64"]))
+        self.assertEqual(agent["AssociatedBundleIdentifiers"], [info["CFBundleIdentifier"]])
+        self.assertTrue((app / "Resources" / f"{info['CFBundleIconFile']}.icns").exists())
+        run = app / "MacOS" / info["CFBundleExecutable"]
+        self.assertTrue(os.access(run, os.X_OK))
+        self.assertEqual(shlex.split(run.read_text().splitlines()[-1]), ["exec", str(self.p.open)])
+        s.start()
+        self.assertEqual([c[1] for c in self.ran], ["bootout", "bootstrap", "kickstart"])
+        self.assertEqual(self.ran[1][2:], [f"gui/{os.getuid()}", str(self.me / f"Library/LaunchAgents/{SLUG}.plist")])
+        s.stop()
+        self.assertEqual(self.ran[-1][1:], ["bootout", f"gui/{os.getuid()}/{SLUG}"])
+        s.remove()
+        self.assertFalse(app.parent.exists() or (self.me / f"Library/LaunchAgents/{SLUG}.plist").exists())
+
+    def ini(self, f: Path) -> configparser.ConfigParser:
+        c = configparser.ConfigParser(interpolation=None, strict=True, delimiters=("=",))
+        c.optionxform = str
+        c.read(f, "utf-8")
+        return c
+
+    def test_linux_with_systemd(self):
+        s = self.svc_(I.Systemd)
+        u = self.ini(self.me / f".config/systemd/user/{SLUG}.service")
+        self.assertEqual(u["Service"]["ExecStart"], '/bin/sh "' + str(self.p.start).replace("$", "$$") + '"', "systemd reads a dollar sign as a variable, and turns two back into one only behind the program")
+        if shutil.which("systemd-analyze"):
+            f = self.me / f".config/systemd/user/{SLUG}.service"
+            for text, good in ((f.read_text(), True), (f.read_text().replace("/bin/sh ", ""), False)):
+                f.write_text(text)
+                r = subprocess.run(["systemd-analyze", "verify", "--user", "--man=no", str(f)], capture_output=True, text=True, env={**os.environ, "XDG_RUNTIME_DIR": str(self.me)})
+                self.assertEqual(SLUG not in r.stdout + r.stderr, good, "what systemd's own checker says: " + r.stderr)
+        self.assertEqual((u["Service"]["Restart"], u["Install"]["WantedBy"]), ("on-failure", "default.target"))
+        self.icon()
+        s.start()
+        self.assertEqual([c[2] for c in self.ran], ["daemon-reload", "enable", "restart"])
+        s.stop()
+        self.assertEqual(self.ran[-1][2:], ["stop", SLUG])
+        s.remove()
+        self.assertEqual(list(self.me.glob(f".config/**/{SLUG}*")) + list(self.me.glob(f".local/**/{SLUG}*")), [])
+
+    def test_without_help_from_the_computer_it_is_asked_to_end_at_once(self):
+        s = self.svc_(I.Plain)
+        for argv, ours in (([sys.executable, "-c", "import time; time.sleep(60)", "-m", "gateway", "--home", str(self.home)], True), ([sys.executable, "-c", "import time; time.sleep(60)", str(self.home)], False)):
+            p = subprocess.Popen(argv)
+            self.addCleanup(p.wait)
+            self.addCleanup(p.kill)
+            save(self.home / "gateway/state.json", {"pid": p.pid})
+            s.stop()
+            try:
+                self.assertEqual((p.wait(0.6 if not ours else 5), ours), (-15, True))
+            except subprocess.TimeoutExpired:
+                self.assertFalse(ours, "another program that got the number later is left alone")
+
+    def test_linux_without_systemd(self):
+        self.svc_(I.Plain)
+        self.icon()
+        self.assertEqual(self.command(self.ini(self.me / f".config/autostart/{SLUG}.desktop")["Desktop Entry"]["Exec"]), [str(self.p.start)])
+
+    def icon(self) -> None:
+        d = self.ini(self.me / f".local/share/applications/{SLUG}.desktop")["Desktop Entry"]
+        self.assertEqual((d["Type"], d["Name"], d["Terminal"]), ("Application", NAME, "false"))
+        self.assertEqual(self.command(d["Exec"]), [str(self.p.open)])
+        self.assertTrue(Path(d["Icon"]).exists())
+
+    def command(self, text: str) -> list[str]:
+        """The rules of the desktop entry specification: a quoted word, in it a backslash before " ` $ and backslash, and the whole value escaped once more."""
+        value = text.replace("\\\\", "\\")
+        self.assertRegex(value, r'^"(?:[^"`$\\]|\\["`$\\])*"$')
+        return [re.sub(r'\\(["`$\\])', r"\1", value[1:-1])]
+
+
+class Icons(unittest.TestCase):
+    """Drawn from web/icon.svg by tools/icons.cjs."""
+
+    def png(self, b: bytes) -> tuple[int, int]:
+        self.assertEqual((b[:8], b[12:16], b[24:26]), (b"\x89PNG\r\n\x1a\n", b"IHDR", b"\x08\x06"), "eight bits for each colour, and transparency")
+        return struct.unpack(">II", b[16:24])
+
+    def test_mac(self):
+        b = (ROOT / "packaging/icon.icns").read_bytes()
+        self.assertEqual((b[:4], struct.unpack(">I", b[4:8])[0]), (b"icns", len(b)))
+        at, seen = 8, {}
+        while at < len(b):
+            kind, n = b[at:at + 4].decode(), struct.unpack(">I", b[at + 4:at + 8])[0]
+            seen[kind], at = self.png(b[at + 8:at + n])[0], at + n
+        self.assertEqual(seen, {"ic11": 32, "ic12": 64, "ic07": 128, "ic13": 256, "ic08": 256, "ic14": 512, "ic09": 512, "ic10": 1024})
+
+    def test_linux(self):
+        self.assertEqual(self.png((ROOT / "packaging/icon.png").read_bytes()), (512, 512))
+
+
+class Script(unittest.TestCase):
+    """install.sh, the only part that runs before there is anything of ours on the computer."""
+    TEXT = (ROOT / "install.sh").read_text("utf-8") if (ROOT / "install.sh").exists() else ""
+
+    def test_it_is_a_correct_script_that_does_nothing_when_cut_off(self):
+        self.assertEqual(subprocess.run(["bash", "-n", str(ROOT / "install.sh")], capture_output=True).returncode, 0)
+        self.assertEqual(self.TEXT.rstrip().splitlines()[-1], 'main "$@"', "half a download must not do half of the work")
+        self.assertIn("set -eu", self.TEXT)
+        for n in range(200, len(self.TEXT) - 12, 331):
+            r = subprocess.run([shutil.which("bash")], input=self.TEXT[:n], capture_output=True, text=True, env={"PATH": "/nowhere", "HOME": "/nowhere"}, timeout=10)
+            self.assertEqual(r.stdout, "", f"cut off after {n} letters")
+
+    def test_python_is_the_listed_one(self):
+        py = parts.listed(ROOT / "packaging/parts.json")["programs"]["python"]
+        for q in py["for"].values():
+            self.assertIn(q["sha256"], self.TEXT)
+            self.assertIn(q["url"].rsplit("/", 1)[1].replace("%2B", "+").split(f"{py['build']}-")[1].split("-install_only")[0], self.TEXT)
+        self.assertIn(f"PYTHON={py['version']}", self.TEXT)
+        self.assertIn(f"BUILD={py['build']}", self.TEXT)
+
+    def test_the_folders_are_those_of_the_second_half(self):
+        self.assertIn(f'root="$HOME/Library/Application Support/{SLUG}"', self.TEXT)
+        self.assertIn(f'root="${{XDG_DATA_HOME:-$HOME/.local/share}}/{SLUG}"', self.TEXT)
+        self.assertEqual(I.root("Darwin", Path("/Users/mai"), {}), Path(f"/Users/mai/Library/Application Support/{SLUG}"))
+        self.assertEqual(I.root("Linux", Path("/home/mai"), {}), Path(f"/home/mai/.local/share/{SLUG}"))
+        self.assertEqual(I.root("Linux", Path("/home/mai"), {"XDG_DATA_HOME": "/data"}), Path(f"/data/{SLUG}"))
+
+    def test_the_line_in_the_guides_fetches_this_script(self):
+        ref = re.search(r"^REF=(\S+)$", self.TEXT, re.M)[1]
+        repo = re.search(r"^REPO=(\S+)$", self.TEXT, re.M)[1]
+        line = f"curl -fsSL https://raw.githubusercontent.com/{repo}/{ref}/install.sh | bash"
+        for f in ("README.md", "docs/OPERATOR.md"):
+            self.assertIn(line, (ROOT / f).read_text("utf-8"), f)
+        self.assertNotRegex(self.TEXT, r"(?m)^[^#\n]*\bsudo ", "it never asks for the administrator")
+
+
+if __name__ == "__main__":
+    unittest.main()

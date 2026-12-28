@@ -15,6 +15,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from ..brand import NAME
@@ -321,11 +322,17 @@ class Handler(BaseHTTPRequestHandler):
 <b>TEST POST · {html.escape(s['privacyStatus'])}{' · scheduled ' + html.escape(s['publishAt']) if s.get('publishAt') else ''}</b><video controls playsinline src="/_test/file/{vid}"></video><h1>{html.escape(v['snippet']['title'])}</h1><p>{html.escape(v['snippet']['description'])}</p></html>""".encode(), kind="text/html; charset=utf-8")
 
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def server_bind(self) -> None:
+        TCPServer.server_bind(self)  # HTTPServer would ask the network for the name of this computer, which can take many seconds on a Mac
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def serve(folder: Path, port: int = 0, **k) -> tuple[ThreadingHTTPServer, State]:
     st = State(folder, **k)
-    srv = ThreadingHTTPServer(("127.0.0.1", port), type("H", (Handler,), {"st": st}))
-    srv.daemon_threads = True
-    return srv, st
+    return Server(("127.0.0.1", port), type("H", (Handler,), {"st": st})), st
 
 
 def start(folder: Path, port: int = 0, **k) -> tuple[str, State, ThreadingHTTPServer]:

@@ -12,7 +12,7 @@ import time
 import webbrowser
 from pathlib import Path
 
-from . import tell
+from . import parts, tell
 from .keeper import Busy, Keeper
 from .web import Gate
 
@@ -58,6 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--app-port", type=int, default=8729, help="where the app itself listens, behind it")
     p.add_argument("--open", action="store_true", help="open the app in the browser")
     a = p.parse_args(argv)
+    parts.trust()
     name, url = brand(), f"http://127.0.0.1:{a.port}"
     k = Keeper(a.home, BASE, app_port=a.app_port, public=a.port, tell=Teller(a.home, name))
     try:
@@ -84,10 +85,10 @@ def main(argv: list[str] | None = None) -> int:
             webbrowser.open(url)
         while not stop.wait(1.0):
             pass
-    finally:
-        k.close()
+    finally:  # the lock last: whoever waits for it may take the address at once
         gate.shutdown()
         gate.server_close()
+        k.close()
     return 0
 
 

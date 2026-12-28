@@ -7,12 +7,15 @@ import http.server
 import json
 import os
 import re
+import socketserver
 import tempfile
 import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
+from gateway import __main__ as program
 from gateway import stopfile, tell
 from gateway.web import Gate
 from tests import receiver
@@ -258,6 +261,33 @@ class Recovery(GateCase):
         self.form("copy", phrase="the owner phrase")
         self.settle(lambda: self.keeper.calls)
         self.assertEqual(self.keeper.calls, [("back_with_copy", "the recovery page")])
+
+
+class Program(unittest.TestCase):
+    """The program that runs all the time: `python -m gateway`."""
+
+    def test_the_address_is_free_before_the_lock_is(self):
+        """Whoever waits for the lock, such as the installer, may take the address at once."""
+        did = []
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(program, "Keeper") as k, mock.patch.object(program, "Gate") as g, mock.patch.object(program.threading.Event, "wait", return_value=True), mock.patch.object(program.signal, "signal"), mock.patch.object(program.parts, "trust") as trust:
+            k.return_value.close.side_effect = lambda: did.append("lock")
+            g.return_value.server_close.side_effect = lambda: did.append("address")
+            self.assertEqual(program.main(["--home", t]), 0)
+        self.assertEqual(did, ["address", "lock"])
+        trust.assert_called_once()  # its Python may look for the certificates of the internet in the wrong place
+
+
+class Quick(unittest.TestCase):
+    def test_no_server_asks_for_the_name_of_this_computer(self):
+        """Python's own server looks its address up in the network when it starts. On a Mac that can take many seconds."""
+        from attn.deliver import emulator
+        from attn.server import http as app
+        with mock.patch("socket.getfqdn", side_effect=AssertionError("asked the network for a name")):
+            for cls in (Gate, app.App, emulator.Server):
+                s = cls.__new__(cls)
+                http.server.ThreadingHTTPServer.__init__(s, ("127.0.0.1", 0), None)
+                self.assertGreater(s.server_port, 0)
+                socketserver.TCPServer.server_close(s)
 
 
 class Telling(unittest.TestCase):

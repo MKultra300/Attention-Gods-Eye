@@ -496,14 +496,21 @@ def view(shots: list[dict], k: int) -> float:
 
 
 def where(shots: list[dict], px) -> str:
-    """The view as a formula of the picture number. A sum instead of nested conditions: a film may have hundreds of cuts."""
+    """The view as a formula of the picture number."""
     at, out = 0, []
     for k, q in enumerate(shots):
         a, b, last = px(q["x"]), px(q.get("to", q["x"])), k == len(shots) - 1
         go = f"({a}+{b - a}*pow((n-{at})/{q['n']},2)*(3-2*(n-{at})/{q['n']}))" if a != b else str(a)
         out.append(f"{f'gte(n,{at})' if last else f'between(n,{at},{at + q["n"] - 1})'}*{go}")
         at += q["n"]
-    return "+".join(out)
+    return added(out)
+
+
+def added(parts: list[str]) -> str:
+    """Added up in groups. A film may have hundreds of cuts, and FFmpeg refuses a formula that is about a hundred steps deep, which one long chain would be."""
+    while len(parts) > 1:
+        parts = [f"({'+'.join(parts[i:i + 8])})" for i in range(0, len(parts), 8)]
+    return parts[0] if parts else "0"
 
 
 def striking(pics: np.ndarray, found: list[list], look: list[float], share: float) -> int:
@@ -555,10 +562,10 @@ def _at(n: list[tuple[int, int]], only: list[int]) -> list[int]:
 def _pictures(plan: dict, size: tuple[int, int], only: list[int] | None = None, tone: str = "") -> np.ndarray:
     """The pictures of the clip, small: all of them in grey, or only some of them in colour."""
     a0, d, n, total = _grid(plan)
-    sel = "+".join(f"between(n,{a},{b - 1})" for a, b in n)
+    sel = added([f"between(n,{a},{b - 1})" for a, b in n])
     if only is not None:
         r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-ss", f"{a0:.4f}", "-t", f"{d + 0.5:.3f}", *FILE, plan["file"], "-map", "0:v:0", "-vf",
-                            f"fps={plan['fps']}:start_time=0,select='{'+'.join(f'eq(n,{k})' for k in _at(n, only))}',{tone}scale={size[0]}:{size[1]}:flags=area,format=bgr24", "-fps_mode", "passthrough", "-f", "rawvideo", "-"], capture_output=True)
+                            f"fps={plan['fps']}:start_time=0,select='{added([f'eq(n,{k})' for k in _at(n, only)])}',{tone}scale={size[0]}:{size[1]}:flags=area,format=bgr24", "-fps_mode", "passthrough", "-f", "rawvideo", "-"], capture_output=True)
         return np.frombuffer(r.stdout, np.uint8)[: len(r.stdout) // (size[0] * size[1] * 3) * size[0] * size[1] * 3].reshape(-1, size[1], size[0], 3)
     r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-ss", f"{a0:.4f}", "-t", f"{d + 0.5:.3f}", *FILE, plan["file"], "-map", "0:v:0", "-vf", f"fps={plan['fps']}:start_time=0,select='{sel}',scale={size[0]}:{size[1]}:flags=area,format=gray",
                         "-fps_mode", "passthrough", "-f", "rawvideo", "-"], capture_output=True)
@@ -719,7 +726,7 @@ def render(plan: dict, out: Path, workers: int = 4) -> dict:
     boxes = pen.top(plan.get("hook", ""), plan.get("credit", ""), frame, 1500 if frame in ("fill", "sound") else min(1500, top + tall + 14), out / "top.png")
     px = lambda x: round(min(max(0, x * src["w"] - cw / 2), src["w"] - cw))
     left = where(shots, px) if shots else str((src["w"] - cw) // 2)
-    sel = "+".join(f"between(n,{a},{b - 1})" for a, b in n)
+    sel = added([f"between(n,{a},{b - 1})" for a, b in n])
     base = f"fps={fps}:start_time=0,select='{sel}',setpts=N/({fps}*TB),{_tone(src)}scale={src['w']}:{src['h']},setsar=1"
     blur = f"scale=162:288:force_original_aspect_ratio=increase,crop=162:288,gblur=sigma=7,eq=brightness=-0.14:saturation=0.85,scale={W}:{H}:flags=bicubic"
     shown = "enable='lt(t,3)'" if frame == "fill" else "enable='1'"

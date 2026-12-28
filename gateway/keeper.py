@@ -28,6 +28,7 @@ from .releases import Releases, load, owner_card, save
 
 PASS = ("PATH", "HOME", "LANG", "LC_ALL", "TZ", "TMPDIR", "USER", "LOGNAME", "SSL_CERT_FILE", "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy", "LD_LIBRARY_PATH", "DBUS_SESSION_BUS_ADDRESS", "DISPLAY",
         "ATTN_MODELS", "ATTN_MEDIA_PYTHON", "ATTN_MEDIA_CACHE", "ATTN_RENDER_WORKERS")
+PROC = Path("/proc")
 LANES = ("data", "media", "delivery")  # delivery is always last to start and first to stop
 
 
@@ -43,8 +44,10 @@ def alive(pid: int | None) -> bool:
     except (ProcessLookupError, PermissionError):
         return False
     try:  # an ended child that nobody collected yet still has a number
-        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
-    except (OSError, IndexError):
+        if PROC.is_dir():
+            return (PROC / str(pid) / "stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+        return subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True, timeout=5).stdout.strip()[:1] not in ("Z", "")
+    except (OSError, IndexError, subprocess.SubprocessError):
         return True
 
 
@@ -102,8 +105,10 @@ class Keeper:
         self._sweep()
         s = self.rel.start()
         self.last = (load(self.dir / "state.json") or {}).get("last")
-        if s.get("trial"):  # the computer went down in the middle of an update
+        if s.get("trial"):  # a newer version was installed over this one, or the computer went down in the middle of an update
             with self.guard:
+                if not (self.rel.dir / "before" / f"{s['active'][:16]}.json").exists():
+                    self._keep(s["active"], s["previous"])
                 self._finish(s["active"], s["previous"], "restart during the update", time.monotonic())
         else:
             for n in self.kids:
@@ -164,7 +169,9 @@ class Keeper:
         for k, p in (("ATTN_MEDIA_PYTHON", self.base / ".venv-media/bin/python"), ("ATTN_MODELS", self.base / "models")):
             if k not in e and p.exists():
                 e[k] = str(p)
-        return {**e, "PYTHONPATH": str(self.rel.folder(d)), "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1", "ATTN_HOME": str(self.home), "ATTN_GATEWAY": "1", "ATTN_SCHEMA_OK": str(self._schema_ok(d)), **({"ATTN_SAFE": "1"} if self._safe() else {})}
+        if (self.base / "bin").is_dir():  # the video tool this version was tested with, before any other
+            e["PATH"] = f"{self.base / 'bin'}{os.pathsep}{e.get('PATH') or os.defpath}"
+        return {**e, "PYTHONPATH": str(self.rel.folder(d)), "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1", "ATTN_HOME": str(self.home), "ATTN_GATEWAY": "1", "ATTN_SCHEMA_OK": str(self._schema_ok(d)), **({"ATTN_SAFE": "1"} if self._safe() else {})}
 
     def _safe(self) -> bool:
         return bool((load(self.dir / "safe.json") or {}).get("on"))
@@ -341,7 +348,7 @@ class Keeper:
         undo = {m["n"]: m["undo"] for x in self.rel.all() for m in x["migrations"] or []}
         return have if all(undo.get(n) == "code" for n in range(knows + 1, have + 1)) else knows
 
-    def _keep(self, digest: str) -> dict:
+    def _keep(self, digest: str, was: str = "") -> dict:
         """A copy of the data as it is before the switch, taken while nothing writes."""
         d = self.rel.dir / "before"
         d.mkdir(exist_ok=True)
@@ -351,7 +358,7 @@ class Keeper:
             old.with_suffix(".json").unlink(missing_ok=True)
         f, src = d / f"{digest[:16]}.db", self.home / "attention.db"
         f.unlink(missing_ok=True)
-        about = {"at": self.now(), "file": str(f), "from": self.rel.state()["active"], "to": digest, "schema": self.schema()}
+        about = {"at": self.now(), "file": str(f), "from": was or self.rel.state()["active"], "to": digest, "schema": self.schema()}
         if src.exists():
             with closing(sqlite3.connect(src, timeout=20)) as a, closing(sqlite3.connect(f)) as b:
                 a.backup(b)

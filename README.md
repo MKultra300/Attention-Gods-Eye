@@ -24,13 +24,32 @@ State of 28 December 2026. "Tested" means automated tests on Linux; it does not 
 | Posting to YouTube by the app | Built and tested against a stand-in for YouTube on this computer. No live post has been made |
 | Posting on TikTok, Instagram, YouTube and Facebook with your own last press | Works: one yes for the film, one press for each network. Tested in a browser with stand-ins for the networks' pages; not yet with a real account |
 | Stop, budgets, roles, recovery, updates, added features | Built and tested |
-| One double-click to install | Being built |
+| Installing with one line, an icon, starting by itself, updates that go back when they fail | Works on Linux, tested from an empty computer account. Not yet tried on a real Mac |
 
 The app never downloads other people's clips from the networks. That is a rule, not a gap: it brings strikes, breaks their terms, and is not needed. Each such clip has other fast ways: ask its maker with a ready message, share or remix it in its own app, or bring a file you are allowed to use.
 
+## Put it on your computer
+
+You need a Mac with an Apple chip (M1 or newer, macOS 12 or newer) or a 64-bit Linux, 4 GB of free space and the internet. No administrator, no other programs.
+
+1. Open the program **Terminal**. On a Mac: press ⌘ and the space bar, type `Terminal`, press Enter.
+2. Paste this line and press Enter:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claude/nifty-volta-erbb4d/install.sh | bash
+```
+
+After a few minutes the app opens in your browser. From then on it starts by itself when you sign in to the computer, and it has an icon: on a Mac under **Applications** in your home folder, on Linux in the menu of programs. The app brings the parts for speech by itself while you already look around.
+
+The same line brings the newest version later. If the new version does not start, the old one goes on running. This line takes the program away and keeps your work:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claude/nifty-volta-erbb4d/install.sh | bash -s -- --remove
+```
+
 ## Start it from the source
 
-The installer will replace this. Until then you need Python 3.12 or newer, ffmpeg, and on Linux the packages `libegl1 libgl1 libgles2`.
+For people who change the program. You need Python 3.12 or newer, ffmpeg, and on Linux the packages `libegl1 libgl1 libgles2`.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install --require-hashes -r packaging/requirements-core.txt

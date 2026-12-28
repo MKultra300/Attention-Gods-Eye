@@ -13,6 +13,13 @@ PASS = "correct horse battery staple"
 T0 = 1_798_000_000_000  # 2026-12-23T04:26:40Z
 HOUR = 3_600_000
 DAY = 24 * HOUR
+HERE = (Path(__file__).resolve().parents[1] / "VERSION").read_text().strip()
+
+
+def above(part: int = 2) -> str:
+    """The number after the one of this program: with 2 a small patch, with 1 a version with something new."""
+    v = [int(x) for x in HERE.split(".")]
+    return ".".join(map(str, [*v[:part], v[part] + 1, *[0] * (2 - part)]))
 
 
 class CoreCase(unittest.TestCase):

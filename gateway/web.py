@@ -17,6 +17,7 @@ import time
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from urllib.parse import parse_qs, urlsplit
 
 from . import stopfile
@@ -69,6 +70,10 @@ class Gate(ThreadingHTTPServer):
         p = self.server_address[1]
         self.hosts = {f"127.0.0.1:{p}", f"localhost:{p}", f"[::1]:{p}"}
         self.note, self.busy, self.guard = ("", "", 0.0), False, threading.Lock()
+
+    def server_bind(self) -> None:
+        TCPServer.server_bind(self)  # HTTPServer would ask the network for the name of this computer, which can take many seconds on a Mac
+        self.server_name, self.server_port = self.server_address[:2]
 
     def handle_error(self, request, client_address) -> None:
         pass  # a page that was closed in the middle of an answer

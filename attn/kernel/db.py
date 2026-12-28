@@ -35,7 +35,7 @@ class Store:
                 raise sqlite3.ProgrammingError("The database is closed.")
             c = sqlite3.connect(self.path, timeout=20, autocommit=True, check_same_thread=False)
             c.row_factory = sqlite3.Row
-            for p in ("journal_mode=WAL", "synchronous=FULL", "foreign_keys=ON", "secure_delete=ON"):
+            for p in ("journal_mode=WAL", "synchronous=FULL", "fullfsync=ON", "checkpoint_fullfsync=ON", "foreign_keys=ON", "secure_delete=ON"):  # fullfsync counts on a Mac: there a plain sync stops at the memory of the disk
                 c.execute(f"PRAGMA {p}")
             self._local.c = c
             with self._lock:

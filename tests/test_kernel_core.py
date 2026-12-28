@@ -101,6 +101,11 @@ class StoreTests(CoreCase):
         self.assertIsNone(other.execute("SELECT v FROM meta WHERE k='a'").fetchone())
         other.close()
 
+    def test_a_commit_has_reached_the_disk_itself(self):
+        """A Mac calls a write finished while it is still in the memory of the disk. After a power cut a post could be sent a second time."""
+        for name in ("synchronous", "fullfsync", "checkpoint_fullfsync"):
+            self.assertEqual(self.core.store.c.execute(f"PRAGMA {name}").fetchone()[0], {"synchronous": 2}.get(name, 1), name)
+
     def test_nested_transaction_is_refused(self):
         with self.core.store.tx():
             with self.assertRaises(RuntimeError):

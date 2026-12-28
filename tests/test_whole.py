@@ -21,7 +21,7 @@ from attn.kernel import audit
 from attn.kernel.clock import DAY
 from gateway import pack
 from gateway.releases import Releases, load, owner_card, save
-from tests.support import PASS
+from tests.support import HERE, PASS, above
 from tests.test_package import Key
 from tests.test_server import Web
 from tools import release
@@ -127,7 +127,7 @@ class RenewedFromThePage(WholeCase):
         pub, files, n = Key(), self.program(), core.store.schema_version() + 1
         files[f"attn/migrations/{n:04d}_note.sql"] = b"CREATE TABLE note_of_the_new_version(id TEXT PRIMARY KEY) STRICT;\n"
         p = self.home / "new.attnpkg"
-        release.app(p, files, "0" * 40, pub, publisher="maker", version="1.1.0", number=2, title="A place for notes", migrations=[{"n": n, "undo": "code"}])
+        release.app(p, files, "0" * 40, pub, publisher="maker", version=above(1), number=2, title="A place for notes", migrations=[{"n": n, "undo": "code"}])
         s, b, _ = self.web.ask("POST", f"/api/w/{self.ws}/upload", raw=p.read_bytes(), headers={"Content-Type": "application/octet-stream"})
         self.assertEqual(s, 200, b)
         cid = self.do("update.take", upload=b["upload"])["change"]
@@ -137,17 +137,17 @@ class RenewedFromThePage(WholeCase):
         v = self.change(cid)
         self.assertEqual(v["state"], "rehearsed", v["evidence"]["rehearsal"]["tests"])
         self.assertGreater(int(next(t["detail"] for t in v["evidence"]["rehearsal"]["tests"] if t["id"] == "protected").split(" ")[0]), 100)
-        self.assertEqual(self.version(), "1.0.0", "the app went on working, unchanged")
+        self.assertEqual(self.version(), HERE, "the app went on working, unchanged")
 
         self.do("update.approve", id=cid, when="now", phrase=PASS)
-        self.wait(lambda: self.version() == "1.1.0", 60, "for the new version")
+        self.wait(lambda: self.version() == above(1), 60, "for the new version")
         self.wait(lambda: self.change(cid).get("state") == "active", 30, "for the report of the supervisor")
         self.assertGreater(self.change(cid)["evidence"]["outcome"]["down_ms"], 0)
         self.assertEqual(core.store.val("SELECT count(*) FROM note_of_the_new_version"), 0, "the data has its new form")
         self.assertTrue(self.web.get("/api/session")[1]["signed_in"])
 
         self.do("update.back", id=cid, phrase=PASS)
-        self.wait(lambda: self.version() == "1.0.0", 60, "for the way back")
+        self.wait(lambda: self.version() == HERE, 60, "for the way back")
         self.wait(lambda: self.change(cid).get("state") == "undone", 30, "for the report of the way back")
         self.assertEqual(core.store.val("SELECT state FROM job WHERE id=?", job), "queued")
         self.assertLessEqual({r["cause_key"] for r in core.store.all("SELECT cause_key FROM incident WHERE state<>'resolved'")}, {"internet"}, "a test has no outside world, and the app says so once")
@@ -175,7 +175,7 @@ class BreakAndRecover(WholeCase):
         n = core.store.schema_version() + 1
         files[f"attn/migrations/{n:04d}_note.sql"] = b"CREATE TABLE note_of_the_new_version(id TEXT PRIMARY KEY) STRICT;\n"
         p = self.home / "new.attnpkg"
-        d = release.app(p, files, "0" * 40, pub, publisher="maker", version="1.0.1", number=2, title="A broken interface", migrations=[{"n": n, "undo": "code"}])
+        d = release.app(p, files, "0" * 40, pub, publisher="maker", version=above(), number=2, title="A broken interface", migrations=[{"n": n, "undo": "code"}])
         save(self.home / "releases/trust.json", core.auth.sign_release(t, PASS, self.ws, {"schema": pack.TRUST, "version": 1, "at": now, "publishers": [{"id": "maker", "name": "Maker", "public": pub.public.hex(), "kinds": ["app"], "until": now + DAY}]}))
         r = Releases(self.home, ROOT)
         self.assertEqual(r.add(p)["digest"], d)
@@ -183,13 +183,13 @@ class BreakAndRecover(WholeCase):
         save(self.home / "gateway/ask.json", {"id": "one", "do": "activate", "package": d, "approval": core.auth.sign_release(t, PASS, self.ws, ask)})
         self.wait(lambda: (self.state().get("last") or {}).get("id") == "one", 60, "for the update")
         self.assertTrue(self.state()["last"]["ok"], self.state()["last"])
-        self.assertEqual((self.version(), self.web.get("/js/main.js")[1]), ("1.0.1", files["web/js/main.js"]))
+        self.assertEqual((self.version(), self.web.get("/js/main.js")[1]), (above(), files["web/js/main.js"]))
 
         # the operator sees a dead page, opens /recovery at the same address, and goes back
         self.assertEqual(self.recovery("back", phrase="not the passphrase"), 303)
-        self.assertEqual(self.version(), "1.0.1")
+        self.assertEqual(self.version(), above())
         self.assertEqual(self.recovery("back", phrase=PASS), 303)
-        self.wait(lambda: self.state()["phase"] == "running" and self.version() == "1.0.0", 60, "for the way back")
+        self.wait(lambda: self.state()["phase"] == "running" and self.version() == HERE, 60, "for the way back")
         self.assertEqual(self.web.get("/js/main.js")[1], good)
 
         # nothing is lost, nothing is revived
@@ -206,7 +206,7 @@ class BreakAndRecover(WholeCase):
         left = [x["pid"] for x in self.state()["parts"].values()]
         self.halt(signal.SIGKILL)
         self.start()
-        self.assertEqual(self.version(), "1.0.0")
+        self.assertEqual(self.version(), HERE)
         self.assertFalse(set(left) & {x["pid"] for x in self.state()["parts"].values()})
 
 

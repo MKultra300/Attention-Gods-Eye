@@ -19,9 +19,8 @@ from gateway.releases import Releases, load, save
 from tests.support import PASS, CoreCase
 from tests.test_package import Key
 from tests.test_server import Served as _Served
-from tests.update_kit import PUB, package
+from tests.update_kit import PUB, base, package
 
-ROOT = Path(__file__).resolve().parents[1]
 FAST = ["test_kernel_safety.StopTests", "test_kernel_safety.BudgetTests"]  # shows the mechanism; `Complete` runs the whole list
 
 
@@ -30,7 +29,7 @@ class UpdateCase(CoreCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.rel = Releases(self.home, ROOT, self.clock.now)
+        self.rel = Releases(self.home, base(self.home / "installed"), self.clock.now)
         self.rel.start()
         self.up = Updates(self.core)
         if self.short:
@@ -444,7 +443,7 @@ class OnThePage(_Served):
 
     def setUp(self) -> None:
         super().setUp()
-        self.rel = Releases(self.home, ROOT, self.clock.now)
+        self.rel = Releases(self.home, base(self.home / "installed"), self.clock.now)
         self.rel.start()
         p = mock.patch.object(rehearse, "PROTECTED", FAST)
         p.start()

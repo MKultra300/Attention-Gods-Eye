@@ -111,7 +111,8 @@ class Releases:
 
     # the first version ----------------------------------------------------------------------------------------------
     def start(self) -> dict:
-        """Called at every start. Registers the installed program once, or again when a newer full package was installed over it."""
+        """Called at every start. Registers the installed program once, or again when a newer one was installed over it. That one is on trial, like
+        every update: `settle` is written when it has answered."""
         s, have = self.state(), (self.base / "VERSION").exists()
         if have:
             v = (self.base / "VERSION").read_text().strip()
@@ -119,7 +120,7 @@ class Releases:
             if newer:
                 d = self._copy(v, s.get("newest", 0) + 1)
                 self._write({"schema": "attn.releases.v1", "active": d, "previous": s.get("active"), "newest": s.get("newest", 0) + 1, "trust": s.get("trust", 0),
-                             "log": [*s.get("log", []), {"at": self.now(), "what": "installed", "version": v, "digest": d}][-200:]})
+                             **({"trial": True} if s else {}), "log": [*s.get("log", []), {"at": self.now(), "what": "installed", "version": v, "digest": d}][-200:]})
         s = self.state()
         if not s:
             raise Refused("format", "No version of the app is installed here.")

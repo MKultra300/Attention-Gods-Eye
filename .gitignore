@@ -4,6 +4,7 @@ __pycache__/
 /.venv*
 /dist/
 /models
+/bin
 *.attnpkg.tmp
 node_modules/
 .DS_Store
