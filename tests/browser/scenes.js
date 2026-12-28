@@ -277,6 +277,7 @@ module.exports = {
       await look(at, at.includes('/') ? `${at.split('/')[0]}-${1 + all.filter((x) => x.split('/')[0] === at.split('/')[0]).indexOf(at)}` : at);
     }
     for (const [name, words] of [['pause', /^Pause a/], ['find', /^Find/]]) {
+      if (!(await p.locator('button:visible', { hasText: words }).count())) await p.locator('.dock button', { hasText: 'More' }).click();
       await p.locator('button:visible', { hasText: words }).first().click();
       await p.locator('dialog[open]').first().waitFor();
       await look(`dialog ${name}`, `dialog-${name}`);
@@ -389,6 +390,66 @@ module.exports = {
   },
 
   // the last step of the loop: watch, say yes once, and one press for each network. The pages of the networks are stand-ins.
+  // five things in the menu, everything else behind one word
+  async menu_five({ open, go, shot }) {
+    const p = await open(), side = p.locator('nav.side'), more = side.getByRole('button', { name: /^More/ });
+    const seen = () => side.locator('a:visible').evaluateAll((l) => l.map((a) => a.querySelector('span').textContent)), n = (x) => x.locator('.n').textContent(), at = () => side.locator('a[aria-current=page] span').first().textContent();
+    const press = async (yes) => { await more.click(); await p.waitForFunction((x) => document.querySelector('nav.side .more').getAttribute('aria-expanded') === x, String(yes)); };
+    const first = await seen(), out = { first, post: await n(side.locator('a', { hasText: 'Post' })), more: await n(more) };
+    await shot(p, 'menu-shut');
+    await press(true);
+    out.all = await seen(); out.heads = await side.locator('h2:visible').allInnerTexts();
+    out.pages = await p.evaluate(async () => Object.values((await import('/js/shell.js')).PAGES).filter((x) => x.group).length);
+    await shot(p, 'menu-open');
+    await p.reload(); await side.waitFor(); out.kept = await seen();
+    await press(false); out.shut = await seen();
+    await go(p, 'money'); out.inside = await seen(); out.at = await at();
+    await press(false); await p.evaluate(async () => (await import('/js/store.js')).store.tell('line')); await p.waitForTimeout(80); out.closed = await seen();
+    await go(p, 'rights'); out.other = await seen(); out.at2 = await at();
+    await go(p, 'home'); out.home = await seen();
+    return out;
+  },
+  async menu_phone({ open, go, shot }) {
+    const p = await open({ width: 390, height: 844, hasTouch: true, isMobile: true }), side = p.locator('nav.side'), dock = p.locator('.dock'), more = dock.getByRole('button', { name: /^More/ }), wrong = [];
+    const words = (l) => l.evaluateAll((q) => q.filter((x) => x.getClientRects().length).map((x) => [...x.querySelectorAll('span:not(.sr, .wide)')].filter((s) => !s.parentElement.closest('span') && s.getClientRects().length).map((s) => s.textContent).join('')));
+    const fits = async (name) => (await p.evaluate(() => {
+      const w = innerWidth, out = document.documentElement.scrollWidth > w ? ['the page is wider than the screen'] : [], b = [...document.querySelectorAll('.top > *, .top .halt > *, .dock > *')].filter((x) => x.getClientRects().length && !x.matches('.halt')).map((x) => [x.innerText.trim() || x.className || x.tagName, x.getBoundingClientRect()]);
+      for (const [i, [t, a]] of b.entries()) {
+        if (a.left < 0 || a.right > w + .5) out.push(`${t} leaves the screen`);
+        for (const [u, c] of b.slice(i + 1)) if (a.left < c.right - .5 && c.left < a.right - .5 && a.top < c.bottom - .5 && c.top < a.bottom - .5) out.push(`${t} lies on ${u}`);
+      }
+      return out;
+    })).map((x) => `${name}: ${x}`);
+    const out = { tabs: await dock.locator('a, button').evaluateAll((l) => l.map((x) => x.querySelector('span').textContent + (x.querySelector('.n')?.textContent || ''))), top: await words(p.locator('.top button')) };
+    await p.getByRole('button', { name: 'Pause a channel' }).waitFor(); await p.getByRole('button', { name: 'Stop all publishing' }).waitFor();
+    for (const w of [390, 360, 320]) { await p.setViewportSize({ width: w, height: 700 }); await p.waitForTimeout(60); wrong.push(...await fits(w)); await shot(p, `phone-${w}`); }
+    await p.setViewportSize({ width: 390, height: 844 });
+    await more.click();
+    await p.waitForFunction(() => document.querySelector('nav.side').contains(document.activeElement));
+    out.inside = await words(side.locator('a, button'));
+    out.twice = out.inside.filter((x) => ['Home', 'Viral', 'Clips', 'Post'].includes(x)).length;
+    out.pages = await p.evaluate(async () => Object.values((await import('/js/shell.js')).PAGES).filter((x) => x.group).length);
+    out.free = await p.evaluate(() => { const b = document.querySelector('.halt .stop').getBoundingClientRect(); return !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest('.halt .stop'); });
+    await shot(p, 'phone-more');
+    await side.getByRole('link', { name: 'Money' }).click();
+    await p.waitForFunction(() => document.querySelector('#main').dataset.at === '#/money' && document.querySelector('#main h1'));
+    out.money = await p.locator('#main h1').innerText(); out.shut = await side.locator('a:visible').count(); out.now = await more.getAttribute('aria-current');
+    await more.click(); await side.locator('a:visible').first().waitFor(); await p.keyboard.press('Escape'); await side.waitFor({ state: 'hidden' });
+    out.escaped = await side.locator('a:visible').count(); out.back = await p.evaluate(() => document.activeElement.querySelector('span')?.textContent);
+    // the other workspace is chosen in the menu, and the mark for practice stands in the top bar
+    await more.click();
+    await side.getByLabel('Workspace').selectOption({ label: 'Try it (practice)' });
+    await p.locator('.top .tag').waitFor(); out.tag = await p.locator('.top .tag').innerText();
+    for (const w of [390, 360, 320]) { await p.setViewportSize({ width: w, height: 700 }); await p.waitForTimeout(60); wrong.push(...await fits(`practice ${w}`)); }
+    await shot(p, 'phone-practice');
+    await go(p, 'clips');
+    await more.click(); await side.locator('a:visible').first().waitFor();
+    await p.getByRole('button', { name: 'Stop all publishing' }).click();
+    await p.locator('.under', { hasText: 'is stopped' }).waitFor();
+    out.stopped = await p.locator('.under .big').innerText();
+    if (await side.locator('a:visible').count()) wrong.push('the menu hides the answer to Stop');
+    return { ...out, wrong };
+  },
   async post({ d, open, must, shot }) {
     const p = await open({ at: 'post', permissions: ['clipboard-read', 'clipboard-write'] }), main = p.locator('#main'), box = main.locator('[data-role=posting]'), films = [], steps = [];
     await p.context().route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: '<h1>Upload</h1>' }));

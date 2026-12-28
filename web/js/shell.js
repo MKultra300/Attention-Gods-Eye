@@ -8,51 +8,66 @@ import { NAME } from "./brand.js";
 import { enter, go, travel } from "./main.js";
 
 const P = (key, label, ic, group, words = "") => ({ key, label, icon: ic, group, words, load: () => import(`./pages/${key}.js`) });
+/** Five pages are always in sight ("main"). The others stand behind "More", in three groups. */
 export const PAGES = Object.fromEntries([
-  P("home", "Home", "home", "run", "start overview today"), P("viral", "Viral", "viral", "run", "trending top clips hour day week month tiktok instagram facebook youtube free footage reuse"), P("inbox", "Inbox", "inbox", "run", "decisions todo waiting"), P("board", "Board", "board", "run", "2d stories languages editions matrix"), P("globe", "Globe", "globe", "run", "3d map world god’s-eye view"),
-  P("clips", "Clips", "clips", "run", "video recording upload cut highlights reels shorts podcast"), P("post", "Post", "send", "run", "upload publish share tiktok instagram youtube facebook reels shorts"), P("rising", "Rising", "rising", "run", "trends topics discovery ranking"), P("deliveries", "Deliveries", "send", "run", "posts published queue receipts proof"), P("money", "Money", "money", "run", "budget cost revenue profit"),
-  P("destinations", "Destinations", "destination", "setup", "channels accounts youtube connect authority grants"), P("sources", "Sources", "source", "setup", "data feeds noaa news"), P("rights", "Rights", "rights", "setup", "terms licences permissions policy"), P("assets", "Assets", "asset", "setup", "voices images music consent"),
-  P("people", "People", "people", "setup", "roles members sessions devices"), P("workflows", "Workflows", "flow", "setup", "rules schedules routing approvals"), P("changes", "Changes", "change", "setup", "updates upgrades features patches"), P("checks", "Checks", "checks", "setup", "tests proof acceptance go hold"),
-  P("health", "Health", "health", "setup", "incidents workers schedule jobs alerts"), P("recovery", "Recovery", "recovery", "setup", "backup restore"), P("history", "History", "history", "setup", "audit log who did what"), P("settings", "Settings", "settings", "setup", "languages theme passphrase"), P("help", "Help", "help", "setup", "guide manual how to"),
+  P("home", "Home", "home", "main", "start overview today"), P("viral", "Viral", "viral", "main", "trending top clips hour day week month tiktok instagram facebook youtube free footage reuse"), P("clips", "Clips", "clips", "main", "video recording upload cut highlights reels shorts podcast"), P("post", "Post", "send", "main", "upload publish share tiktok instagram youtube facebook reels shorts"), P("help", "Help", "help", "main", "guide manual how to"),
+  P("inbox", "Inbox", "inbox", "work", "decisions todo waiting"), P("rising", "Rising", "rising", "work", "trends topics discovery ranking"), P("board", "Board", "board", "work", "2d stories languages editions matrix"), P("globe", "Globe", "globe", "work", "3d map world god’s-eye view"), P("deliveries", "Deliveries", "send", "work", "posts published queue receipts proof"), P("money", "Money", "money", "work", "budget cost revenue profit"),
+  P("destinations", "Destinations", "destination", "set", "channels accounts youtube connect authority grants"), P("workflows", "Workflows", "flow", "set", "rules schedules routing approvals"), P("sources", "Sources", "source", "set", "data feeds noaa news"), P("rights", "Rights", "rights", "set", "terms licences permissions policy"), P("assets", "Assets", "asset", "set", "voices images music consent"), P("people", "People", "people", "set", "roles members sessions devices"), P("settings", "Settings", "settings", "set", "languages theme passphrase"),
+  P("health", "Health", "health", "care", "incidents workers schedule jobs alerts"), P("recovery", "Recovery", "recovery", "care", "backup restore"), P("changes", "Changes", "change", "care", "updates upgrades features patches"), P("checks", "Checks", "checks", "care", "tests proof acceptance go hold"), P("history", "History", "history", "care", "audit log who did what"),
   P("story", "Story", "board", ""), P("edition", "Edition", "eye", ""), P("delivery", "Delivery", "send", ""), P("recall", "Recall", "warn", ""), P("feature", "Added feature", "added", ""),
 ].map((p) => [p.key, p]));
+const MORE = [["work", "Stories and posts"], ["set", "Set up"], ["care", "Look after"]];
 
-let nav = false;
+const SMALL = matchMedia("(max-width: 900px)"); // the same width as in style.css: below it the menu is a bar at the bottom
+let nav = false; // the menu on a small screen
+let open = localStorage.getItem("attn:more") === "1", shut = null; // "More" on a large one: opened by hand it stays open; closed by hand on a page that stands in it, it stays closed there
+SMALL.addEventListener("change", () => { nav = false; store.tell("menu"); });
+const close = () => { nav = false; store.tell("menu"); };
+addEventListener("keydown", (e) => { if (e.key === "Escape" && nav && !$("dialog[open]")) { close(); $(".dock button")?.focus(); } });
 
 export function frame(ctx, body) {
-  const s = store.state;
+  const s = store.state, posts = (s?.inbox || []).filter((x) => x.next_action?.view === "post");
+  const wait = { inbox: s?.inbox.length, health: s?.incidents.length, post: posts.reduce((k, x) => k + (x.editions?.length || 1), 0), more: (s?.inbox.length || 0) - posts.length };
+  const here = { story: "board", edition: ctx.data?.script?.kind === "clip" ? "clips" : "board", delivery: "deliveries", recall: "deliveries" }[ctx.name] || ctx.name;
+  const inside = MORE.some(([g]) => PAGES[here].group === g), all = SMALL.matches || open || (inside && shut !== ctx.at);
+  const flip = () => { if (all) { open = false; shut = ctx.at; } else if (inside) shut = null; else open = true; localStorage.setItem("attn:more", open ? "1" : "0"); ctx.redraw(); };
+  const count = (k) => (wait[k] ? h("span.n", wait[k], h("span.sr", k === "health" ? " open" : " waiting")) : null);
+  const link = (p, cls = "") => h("a", { href: `#/${p.key}`, key: p.key, class: cls, "aria-current": p.key === here ? "page" : null, onclick: close }, icon(p.icon, 19), h("span", p.label), count(p.key));
+  const group = (g) => h("ul", { key: g }, Object.values(PAGES).filter((p) => p.group === g).map((p) => h("li", { key: p.key, class: TABS.includes(p.key) ? "tabbed" : "" }, link(p))));
   return [
     h("header.top", { key: "top" },
       h("a.brand", { href: "#/home", "aria-label": `${NAME}, Home` }, h("img", { src: "/icon.svg", width: 28, height: 28, alt: "" }), h("span", NAME)),
-      workspaces(),
+      workspaces("span.ws"),
+      store.me?.practice && h("span.tag", { key: "tag", title: "Nothing in this workspace can reach a real channel." }, "Practice"),
       h("button.find", { type: "button", onclick: find, "aria-keyshortcuts": "Control+K Meta+K" }, icon("search", 18), h("span", "Find a page or an action"), h("kbd", /Mac/.test(navigator.userAgent) ? "⌘K" : "Ctrl K")),
       lineState(),
-      h("div.halt", { key: "halt" }, h("button.pause", { type: "button", onclick: pausePick, "aria-haspopup": "dialog" }, icon("pause", 18), h("span", "Pause a channel")), h("button.stop", { type: "button", onclick: () => stop() }, icon("stop", 20), h("span", "Stop all publishing")))),
+      h("div.halt", { key: "halt" }, control("pause", "Pause a channel", "Pause", pausePick), control("stop", "Stop all publishing", "Stop all", () => stop()))),
     h("div.under", { key: "under" }, notices(ctx)),
-    h("nav.side", { key: "side", "aria-label": "Pages", class: nav ? "open" : "" }, group("run", ctx), added(ctx), h("details.more", { open: true, key: "more" }, h("summary", "Set up and look after"), group("setup", ctx))),
-    h("main#main", { key: "main", class: "p-" + ctx.name, tabindex: "-1", "data-at": ctx.at, "aria-busy": ctx.busy ? "true" : null }, body),
-    h("div.dock", { key: "dock" }, h("button", { type: "button", "aria-expanded": String(nav), onclick: () => { nav = !nav; ctx.redraw(); if (nav) setTimeout(() => $("nav.side a")?.focus(), 60); } }, icon("menu"), h("span", "Pages")), h("button", { type: "button", onclick: find }, icon("search"), h("span", "Find")),
-      h("button", { type: "button", onclick: pausePick }, icon("pause"), h("span", "Pause a channel")), h("button.stop", { type: "button", onclick: () => stop() }, icon("stop"), h("span", "Stop all"))),
+    h("nav#pages.side", { key: "side", "aria-label": "Pages", class: nav ? "open" : "" },
+      h("button.search", { key: "find", type: "button", onclick: find }, icon("search", 19), h("span", "Find a page or an action")),
+      group("main"), added(), workspaces("div.wslow"),
+      h("button.more", { key: "more", type: "button", "aria-expanded": String(all), "aria-controls": "rest", onclick: flip }, icon(all ? "up" : "down", 19), h("span", "More"), count("more")),
+      h("div#rest", { key: "rest", hidden: !all }, all && MORE.map(([g, name]) => h("section", { key: g }, h("h2.sidehead", name), group(g))))),
+    h("main#main", { key: "main", class: "p-" + ctx.name, tabindex: "-1", inert: nav, "data-at": ctx.at, "aria-busy": ctx.busy ? "true" : null }, body),
+    h("nav.dock", { key: "dock", "aria-label": "Main pages" }, TABS.map((k) => link(PAGES[k])),
+      h("button", { key: "more", type: "button", "aria-expanded": String(nav), "aria-controls": "pages", "aria-current": inside || here === "help" ? "true" : null, onclick: () => { nav = !nav; ctx.redraw(); if (nav) setTimeout(() => $("nav.side button")?.focus(), 60); } }, icon("menu", 19), h("span", "More"), count("more"))),
   ];
 
   function added() {
     const list = store.history ? [] : (s?.features || []).filter((f) => f.page);
-    return list.length ? h("div", { key: "added" }, h("h2.sidehead", "Added here"), h("ul", list.map((f) => h("li", { key: f.key }, h("a", { href: `#/feature/${f.key}`, "aria-current": ctx.name === "feature" && ctx.arg[0] === f.key ? "page" : null, onclick: () => { nav = false; } }, icon("added", 19), h("span", f.trial ? `${f.title} (trial)` : f.title)))))) : null;
-  }
-
-  function group(g) {
-    return h("ul", { key: g }, Object.values(PAGES).filter((p) => p.group === g).map((p) => {
-      const n = p.key === "inbox" ? s?.inbox.length : p.key === "health" ? s?.incidents.length : p.key === "post" ? (s?.inbox || []).filter((x) => x.next_action?.view === "post").reduce((k, x) => k + (x.editions?.length || 1), 0) : 0, on = p.key === ctx.name || ({ story: "board", edition: ctx.data?.script?.kind === "clip" ? "clips" : "board", delivery: "deliveries", recall: "deliveries" })[ctx.name] === p.key;
-      return h("li", { key: p.key }, h("a", { href: `#/${p.key}`, "aria-current": on ? "page" : null, onclick: () => { nav = false; } }, icon(p.icon, 19), h("span", p.label), n ? h("span.n", n, h("span.sr", p.key === "health" ? " open" : " waiting")) : null));
-    }));
+    return list.length ? h("div", { key: "added" }, h("h2.sidehead", "Added here"), h("ul", list.map((f) => h("li", { key: f.key }, h("a", { href: `#/feature/${f.key}`, "aria-current": ctx.name === "feature" && ctx.arg[0] === f.key ? "page" : null, onclick: close }, icon("added", 19), h("span", f.trial ? `${f.title} (trial)` : f.title)))))) : null;
   }
 }
+const TABS = ["home", "viral", "clips", "post"]; // on a small screen these four stand in the bar at the bottom
 
-function workspaces() {
+/** One of the two controls that are always in sight. On a small screen it shows the short word and still carries the whole name. */
+const control = (cls, full, brief, press) => h(`button.${cls}`, { key: cls, type: "button", "aria-label": full, "aria-haspopup": cls === "pause" ? "dialog" : null, onclick: press }, icon(cls, 19), h("span.full", full), h("span.brief", brief));
+
+/** Which workspace this is. It stands in the top bar, and on a small screen in the menu. */
+function workspaces(el) {
   const all = store.session.workspaces;
-  const tag = store.me?.practice && h("span.tag", { title: "Nothing in this workspace can reach a real channel." }, "Practice");
-  if (all.length < 2) return h("span.ws", { key: "ws" }, store.me?.name, tag);
-  return h("span.ws", { key: "ws" }, h("label", h("span.sr", "Workspace"), h("select", { value: store.ws, onchange: (e) => { location.hash = "#/home"; enter(e.target.value); } }, all.map((w) => h("option", { value: w.id, selected: w.id === store.ws }, w.practice ? `${w.name} (practice)` : w.name)))), tag);
+  if (all.length < 2) return h(el, { key: "ws" }, store.me?.name);
+  return h(el, { key: "ws" }, h("label", h("span.sr", "Workspace"), h("select", { value: store.ws, onchange: (e) => { nav = false; location.hash = "#/home"; enter(e.target.value); } }, all.map((w) => h("option", { value: w.id, selected: w.id === store.ws }, w.practice ? `${w.name} (practice)` : w.name)))));
 }
 
 function lineState() {
@@ -66,6 +81,7 @@ let halt = null; // the stop that this window asked for, until it is confirmed a
 
 export async function stop(account = null) {
   const at = performance.now(), mine = (halt = { account, at, tries: 0, state: "sending" });
+  nav = false; // the answer stands on the page
   store.tell("halt");
   while (halt === mine && mine.state !== "done") {
     mine.tries++;

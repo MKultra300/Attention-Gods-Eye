@@ -373,8 +373,8 @@ class Clips(Seen, delivery.Platform):
         return d / "in"
 
 
-class Post(Seen):
-    """Out into the world: one yes for the film, one press for each network."""
+class Films(Seen):
+    """An app in which recordings become finished clips at once. No tests of its own."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -391,6 +391,50 @@ class Post(Seen):
         self.run_jobs("clip.find", "edition.render")
         with self.core.store.tx() as c:
             return clips.listing(self.core, c, self.ws, f)["films"][0]["clips"]
+
+
+class Menu(Films):
+    """Five things to press. Everything else stands behind one word, and comes out by itself where it is needed."""
+
+    def test_five_things_and_one_word_for_the_rest(self):
+        self.recording()
+        with self.core.store.tx() as c:
+            self.core.incidents.report(c, self.ws, "provider:gdelt", "The source did not answer three times in a row.")
+        out = self.see("menu_five")
+        five = ["Home", "Viral", "Clips", "Post", "Help"]
+        self.assertEqual(out["first"], five)
+        self.assertEqual((out["post"], out["more"]), ("2 waiting", "1 waiting"), "what waits behind the word is counted on it")
+        self.assertEqual(out["heads"], ["Stories and posts", "Set up", "Look after"])
+        self.assertEqual((out["all"][:5], len(out["all"]), len(set(out["all"]))), (five, out["pages"], out["pages"]), "every page is there once")
+        self.assertEqual(out["kept"], out["all"], "opened by hand it stays open, after a reload too")
+        self.assertEqual(out["shut"], five)
+        self.assertEqual((out["inside"], out["at"]), (out["all"], "Money"), "a page that stands behind the word opens it")
+        self.assertEqual(out["closed"], five, "closed by hand it stays closed on this page")
+        self.assertEqual((out["other"], out["at2"]), (out["all"], "Rights"))
+        self.assertEqual(out["home"], five)
+        self.assertEqual(out["noise"], [])
+
+    def test_on_a_phone(self):
+        self.recording()
+        with self.core.store.tx() as c:
+            self.core.incidents.report(c, self.ws, "provider:gdelt", "The source did not answer three times in a row.")
+        self.step_up()
+        self.core.auth.add_workspace(self.sess["token"], self.ws, PASS, "Try it", "UTC", practice=True)
+        out = self.see("menu_phone")
+        self.assertEqual(out["tabs"], ["Home", "Viral", "Clips", "Post2 waiting", "More1 waiting"])
+        self.assertEqual(out["top"], ["Pause", "Stop all"], "both controls stand in the top bar with their words")
+        self.assertEqual(out["wrong"], [])
+        self.assertEqual(out["inside"][:2], ["Find a page or an action", "Help"])
+        self.assertEqual((len(out["inside"]), out["twice"]), (out["pages"] - 4 + 1, 0), "what stands in the bar is not said twice")
+        self.assertEqual((out["free"], out["money"], out["shut"], out["now"]), (True, "Money", 0, "true"))
+        self.assertEqual((out["escaped"], out["back"]), (0, "More"))
+        self.assertIn("is stopped", out["stopped"], "after Stop the answer is seen, not the menu")
+        self.assertEqual(out["tag"], "Practice")
+        self.assertEqual(out["noise"], [])
+
+
+class Post(Films):
+    """Out into the world: one yes for the film, one press for each network."""
 
     def by(self, platform: str) -> str:
         return self.core.store.val("SELECT id FROM account WHERE platform=? AND adapter='hand'", platform)
