@@ -94,6 +94,28 @@ class Costs(Served):
         self.use("free")
         self.assertEqual((self.get("post")["lines"][0]["why"], self.get("post")["lines"][0]["asleep"]), ("It costs money, and the app is set to Free.", True))
 
+    def test_a_limit_with_half_a_cent_is_asked_again(self):
+        for v in ("12.005", "12,50"):
+            s, r, _ = self.do("costs.choose", {"to": "both", "limit": v, "phrase": PASS}, self.web)
+            self.assertEqual((s, r["detail"]["field"], self.get("costs")["how"]), (422, "limit", "free"), v)
+
+    def test_the_page_says_when_the_free_plan_ends(self):
+        s, r, _ = self.do("share.to", {"to": "x", "on": True}, self.web)
+        few, many = (self.get(f"costs?pace={n}") for n in (16, 17))
+        self.assertEqual((few["buffer_day"], few["plans"]["free"]["small"], many["plans"]["free"]["small"]), (16, False, True))
+        self.assertGreater(many["plans"]["free"]["presses"], many["plans"]["both"]["presses"])
+
+    def test_the_form_says_how_often_buffer_can(self):
+        at = lambda name, key: next(x for x in self.get(f"form/{name}")["fields"] if x["name"] == key)
+        self.assertIn("every 3 hours on Buffer’s free plan, every hour on its paid plan", at("line.connect?kind=buffer", "alone")["label"])
+        self.assertIn("every hour", at("line.connect?kind=telegram", "alone")["label"])
+        s, r, _ = self.do("line.connect", {"kind": "buffer", **MANY["buffer"], "alone": True, "phrase": PASS}, self.web)
+        self.assertEqual(s, 200, r)
+        self.assertIn("every 3 hours", r["said"])
+        o = {x["value"]: x["label"] for x in at(f"line.change?id={r['id']}", "when")["options"]}
+        self.assertIn("only with Buffer’s paid plan", o["hour"])
+        self.assertNotIn("only with", o["3h"])
+
     def test_one_key_of_buffer_serves_several_networks(self):
         s, r, _ = self.do("line.connect", {"kind": "buffer", **MANY["buffer"], "phrase": PASS}, self.web)
         self.assertEqual((s, r["said"]), (200, "X @daily_clips and Facebook Daily Clips are connected. The next press on Share goes there too."), r)

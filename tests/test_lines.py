@@ -13,9 +13,10 @@ from attn.deliver import accounts, open as nets
 from attn.deliver.net import Http, NoAnswer, NotSent
 from attn.kernel import backup
 from attn.kernel.errors import Conflict, Denied, Invalid, NotFound
+from attn.server import state
 from attn.viral import lines, share
 from tests.line_support import ME, MINUTE, LineCase
-from tests.open_support import APP, BOT, FORMS, HOOK, TOKEN, networks
+from tests.open_support import APP, BOT, FORMS, HOOK, MANY, TOKEN, networks
 from tests.support import DAY, HOUR, PASS
 
 HERE = {"address": "http://127.0.0.1:5678/hook/my-flow", "name": "My page on Facebook"}
@@ -361,8 +362,44 @@ class Faults(LineCase):
 
     def test_a_no_to_one_clip_is_not_the_end_of_the_network(self):
         a = self.send("telegram", ("before", (400, {"ok": False, "error_code": 400, "description": "Bad Request: message is too long"})))
-        self.assertEqual((self.rows(a)[0]["state"], self.acc(a)["status"], self.inbox()), ("refused", "connected", []))
+        self.assertEqual((self.rows(a)[0]["state"], self.acc(a)["status"]), ("refused", "connected"))
         self.assertIn("message is too long", self.rows(a)[0]["said"])
+
+    def test_a_post_never_fails_in_silence(self):
+        a = self.send("telegram", ("before", (400, {"ok": False, "error_code": 400, "description": "Bad Request: message is too long"})))
+        got = lambda: [(x["title"], json.loads(x["next_action"])["view"]) for x in self.inbox()]
+        self.assertEqual(got(), [("World Clips did not take a clip", "post")])
+        self.assertIn("message is too long", self.inbox()[0]["cause"])
+        self.assertEqual(state.build(self.core, self.ws, None)["home"]["decide"]["title"], "World Clips did not take a clip", "somebody who works from Home hears of it")
+        self.out(self.best()["id"], a)
+        self.go()
+        self.assertEqual((self.rows(a)[-1]["state"], got()), ("sent", []), "the next one went through, so there is nothing left to tell")
+
+    def test_an_answer_that_was_lost_asks_until_somebody_has_looked(self):
+        a, x = self.connect(), self.best()
+        self.nets.faults.append(("after", "cut"))
+        self.out(x["id"], a)
+        self.go()
+        self.assertEqual((self.rows(a)[0]["state"], [i["title"] for i in self.inbox()]), ("unclear", ["Is the clip on World Clips?"]))
+        self.out(self.best(1)["id"], a)
+        self.go()
+        self.assertEqual((self.rows(a)[-1]["state"], len(self.inbox())), ("sent", 1), "the next one going out does not answer it")
+        with self.core.store.tx() as c:
+            lines.there(self.core, c, self.ws, x["id"], a, self.owner)
+        self.assertEqual(self.inbox(), [])
+
+    def test_a_network_that_wants_days_of_rest_says_so_when_it_is_connected(self):
+        self.nets.shut_for = 10 * 86_400
+        for kind, form in (*((k, {}) for k in ("telegram", "discord", "bluesky", "mastodon")), ("buffer", MANY["buffer"])):
+            with self.subTest(kind), self.assertRaisesRegex(Invalid, "nothing more for about 10 days"):
+                self.connect(kind, **form)
+
+    def test_what_the_person_stopped_is_no_news(self):
+        a = self.connect()
+        self.out(self.best()["id"], a)
+        self.core.stop.stop(f"ws:{self.ws}", self.owner, "desk", "lunch")
+        self.go()
+        self.assertEqual((self.rows(a)[0]["state"], self.inbox()), ("refused", []))
 
 
     def test_a_failed_sign_in_has_posted_nothing(self):

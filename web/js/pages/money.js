@@ -21,10 +21,11 @@ function way(k, p, d) {
 /** One position of the switch. */
 function position(k, d, ctx) {
   const m = d.modes[k], p = d.plans[k], on = d.how === k, say = (l) => names(l.map((n) => d.names[n])), by = way(k, p, d);
+  const small = p.small && ` Buffer’s free plan carries about ${d.buffer_day} clips a day.`;
   const row = (t, text, more) => h("div", { key: t }, h("dt", t), h("dd", text, more && h("span.sub", ` ${more}`)));
   const free = () => (barred("budget.write") ? toast(barred("budget.write"), { tone: "bad" }) : run("costs.choose", { to: "free" }).then(() => ctx.reload()).catch((e) => toast(e.message, { tone: "bad" })));
   return h("li", { key: k, "data-role": "mode", class: on ? "yes" : "" }, h("h2", m.name), h("p.price", h("strong", money(p.month)), " a month"),
-    h("dl", p.alone.length > 0 && row("Goes by itself", `${say(p.alone)}.`, by), p.hand.length > 0 && row("You press the last button", `${say(p.hand)}.`, `${presses(p.presses)} a day.`), p.out.length > 0 && row("Left out", `${say(p.out)}.`, "No money opens a door there.")),
+    h("dl", p.alone.length > 0 && row("Goes by itself", `${say(p.alone)}.`, by), p.hand.length > 0 && row("You press the last button", `${say(p.hand)}.`, `${presses(p.presses)} a day.${small || ""}`), p.out.length > 0 && row("Left out", `${say(p.out)}.`, "No money opens a door there.")),
     on ? h("p.now", icon("check", 18), "The app works like this now") : k === "free" ? h("button", { type: "button", "aria-disabled": barred("budget.write") ? "true" : null, title: barred("budget.write") || null, onclick: free }, "Choose Free")
       : button("costs.choose", { to: k }, { label: `Choose ${m.name}`, title: `Set the app to ${m.name}`, press: `Set to ${m.name}`, perm: "budget.write", done: () => ctx.reload() }));
 }

@@ -31,6 +31,7 @@ class Networks(http.server.ThreadingHTTPServer):
         self.once: dict[str, dict] = {}  # what a network that knows its own marks would not take twice
         self.good = {BOT, HOOK[1], APP, TOKEN, X["me"], KEY}
         self.channels, self.plan, self.fate = [{**c, "isDisconnected": False, "isLocked": False} for c in CHANNELS], 3, ["sending", "sent"]  # what somebody has at Buffer, how many channels the plan takes, and what becomes of a post there
+        self.shut_for = 0  # so many seconds nobody answers any more, because too much was asked already
         self.held: list[dict] = []  # what Buffer has taken, with what became of it so far
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
@@ -116,6 +117,8 @@ class Answer(http.server.BaseHTTPRequestHandler):
     def handle_one(self, way: str) -> None:
         s, at, b, auth = self.server, self.path, self.body() if way == "POST" else {}, (self.headers.get("Authorization") or "").removeprefix("Bearer ")
         s.asked.append(f"{way} {at}")
+        if s.shut_for:
+            return self.say(429, {}, Retry_After=s.shut_for)
         if at == "/" and way == "POST":
             return self.buffer(b) if auth in s.good else self.say(401, {"errors": [{"message": "Not authorized", "extensions": {"code": "UNAUTHORIZED"}}]})
         if at.startswith("/2/"):

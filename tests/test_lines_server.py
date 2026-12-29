@@ -48,15 +48,15 @@ class Lines(Served):
 
     def test_home_counts_what_went_out_this_week(self):
         text = lambda: self.get("state")["home"]["change"]["text"]
-        self.assertEqual(text(), "No audience numbers yet. Views stand in each network’s own app.")
+        self.assertEqual(text(), "No audience numbers yet.")
         ids = [x["id"] for x in self.get("share")["clips"][:3]]
         self.do("share.out", {"id": ids[0], "to": ["x", "facebook"]}, self.web)
-        self.assertEqual(text(), "1 clip went out this week, none the week before. Views stand in each network’s own app.")
+        self.assertEqual(text(), "1 clip this week, none the week before.")
         self.clock.advance(7 * 24 * 3600 * 1000 + 1000)
         self.web = self.browser("owner")
         for i in ids[1:]:
             self.do("share.out", {"id": i, "to": ["x"]}, self.web)
-        self.assertEqual(text(), "2 clips went out this week, 1 the week before. Views stand in each network’s own app.")
+        self.assertEqual(text(), "2 clips this week, 1 the week before.")
 
     def test_with_nothing_but_own_lines_no_page_opens(self):
         a = self.connect()[1]["id"]

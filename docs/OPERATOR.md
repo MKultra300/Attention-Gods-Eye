@@ -47,7 +47,7 @@ curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claud
 
 Connected once, a network takes the link from the app itself: no page opens, and you press nothing there.
 
-* **X, your Facebook page, LinkedIn, Threads:** through [Buffer](https://buffer.com), with one key for all. Its free plan carries three of them.
+* **X, your Facebook page, LinkedIn, Threads:** through [Buffer](https://buffer.com), with one key for all. Its free plan carries three of them and about 16 posts a day for each. By itself a clip goes there every 3 hours on that plan, and every hour on the paid one.
 * **Telegram, Discord, Bluesky, Mastodon:** directly, for nothing.
 * **X through its own door:** X takes money for each post. It works when the app is set to Paid or Both, see [Costs](#/money).
 * **Others:** through Zapier, Make, IFTTT or n8n, if you have an account there. Put the field “text” into the post there, and for X the field “short”, which fits into 280 letters.
@@ -58,7 +58,7 @@ Connected once, a network takes the link from the app itself: no page opens, and
 
 **Day and night:** tick *Also post the best clip of every hour by itself*, or choose **Change** later on [Post](#/post): every hour, every 3 or 6 hours, once a day, once a week, and in which languages. Nobody looks at these clips before they go out. Clips about harm and politics are left out of the lists, but no filter is perfect. Your computer has to be switched on and connected.
 
-* [Post](#/post) shows what became of each post, with its link. **It may be there** means that the network did not answer: look, then press *It is there* or *Send it again*. The app never tries that by itself, so nothing stands there twice.
+* [Post](#/post) shows what became of each post, with its link. **It may be there** means that the network did not answer: look, then press *It is there* or *Send it again*. The app never tries that by itself, so nothing stands there twice. When a network does not take a clip or does not answer, Home and the inbox say so.
 * **Disconnect** ends the permission and deletes the key here. A week before a permission ends, the inbox asks you to renew it.
 * **Pause a channel** and **Stop all publishing** work here too.
 
@@ -143,7 +143,7 @@ Start with **Only you** as the audience. A private post proves that the way work
 
 Paid and Both ask for your password and for the most that the app itself may spend in a month. Only posts through X's own door are paid by the app: their price is put aside before anything leaves, and at the limit nothing more goes there. Buffer and other services bill you themselves; the limit does not hold them. On the first day of a month the count starts again.
 
-**Paying is seldom needed:** with three networks or fewer beside Telegram, Discord, Bluesky and Mastodon, Buffer's free plan is enough.
+**Paying is seldom needed:** with three networks or fewer beside Telegram, Discord, Bluesky and Mastodon, Buffer's free plan is enough, up to about 16 clips a day.
 
 Record bills and income there too, under *Income, bills and your time*. Profit stays “unknown” until there is income. A bill that comes late can be given the day it belongs to. Amounts in another currency stand beside the sum and are not added in.
 

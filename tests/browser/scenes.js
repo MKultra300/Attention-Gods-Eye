@@ -501,7 +501,7 @@ module.exports = {
     out.text = await box.locator('details .pre').textContent();
     await press('Share');
     await other(out.first);
-    out.second = await title(); out.said = await p.locator('#toasts').innerText();
+    out.second = await title(); out.said = await p.locator('#toasts').innerText(); out.notes = await p.locator('#toasts .toast').count();
     await Promise.all(tabs.map((t) => t.waitForURL(/^https:/)));
     out.tabs = tabs.map((t) => t.url()); out.openers = await Promise.all(tabs.map((t) => t.evaluate(() => String(window.opener))));
     await p.bringToFront();
@@ -582,16 +582,16 @@ module.exports = {
   },
   // how far below the edge the one button, the four answers and the line about the app stand, on the screens that people have; the numbers are the room inside a browser window
   async home_fold({ open, go, shot }) {
-    const p = await open({ width: 1366, height: 633 }), box = p.locator('#main [data-role=share]'), out = { first: {}, then: {}, wide: [], earth: {} };
+    const p = await open({ width: 1366, height: 633 }), box = p.locator('#main [data-role=share]'), out = { first: {}, then: {}, wide: [], cut: [], earth: {} };
     const SIZES = [[1024, 700], [1280, 600], [1280, 720], [1366, 633], [1440, 790], [1470, 840], [1512, 860], [1920, 960], [2560, 1300], [390, 760]];
     const look = async (into, name) => {
       for (const [w, h] of SIZES) {
         await p.setViewportSize({ width: w, height: h }); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(150);
         const r = await p.evaluate(() => {
           const y = (q) => document.querySelector(q).getBoundingClientRect(), dock = document.querySelector('nav.dock'), floor = getComputedStyle(dock).display === 'none' ? innerHeight : dock.getBoundingClientRect().top, under = (q) => Math.max(0, Math.round(y(q).bottom - floor));
-          return { say: [under('#main .sharing .actions .primary'), under('#main .answers'), under('#main .howitis')], over: document.documentElement.scrollWidth - innerWidth, earth: [Math.round(y('#stage').top), Math.round(y('#stage').height)] };
+          return { say: [under('#main .sharing .actions .primary'), under('#main .answers'), under('#main .howitis')], cut: [...document.querySelectorAll('#main .answers .sub')].filter((x) => x.scrollHeight > x.clientHeight + 1).map((x) => x.innerText), over: document.documentElement.scrollWidth - innerWidth, earth: [Math.round(y('#stage').top), Math.round(y('#stage').height)] };
         });
-        into[`${w}x${h}`] = r.say; if (r.over > 0) out.wide.push(`${w}: ${r.over}`); out.earth[`${w}x${h}`] = r.earth;
+        into[`${w}x${h}`] = r.say; if (r.over > 0) out.wide.push(`${w}: ${r.over}`); out.cut.push(...r.cut.map((t) => `${w}x${h}: ${t}`)); out.earth[`${w}x${h}`] = r.earth;
         if (['1366x633', '1440x790', '1280x600'].includes(`${w}x${h}`)) await shot(p, `fold-${name}-${w}`);
       }
     };
@@ -600,6 +600,10 @@ module.exports = {
     await p.setViewportSize({ width: 1366, height: 633 });
     await box.getByLabel(/^Your channel/).fill('youtube.com/@my-channel'); await box.getByRole('button', { name: 'Save' }).click(); await box.getByLabel(/^Your channel/).waitFor({ state: 'detached' });
     await look(out.then, 'then');
+    // and once something went out, when the fourth answer has more to say
+    await p.context().route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: '<h1>there</h1>' }));
+    await box.getByRole('button', { name: 'Share', exact: true }).click(); await p.bringToFront(); await p.locator('#main .answers', { hasText: 'this week' }).waitFor();
+    out.told = await p.locator('#main .answers .sub').last().innerText(); await look({}, 'shared');
     return out;
   },
   // free, paid, or both: one page says what each position costs, and the choice changes what a press on Share does
@@ -622,7 +626,7 @@ module.exports = {
     await p.keyboard.press('Escape'); await dlg.waitFor({ state: 'detached' });
     // Both: the limit of the month and the password
     await mode(2).getByRole('button', { name: 'Choose Both' }).click(); await dlg.waitFor(); out.asks = await dlg.innerText(); out.found.push(...await judge(p)); await shot(p, 'costs-limit');
-    await dlg.getByLabel(/^The most/).fill('5'); await dlg.getByLabel(/^Your password/).fill(d.phrase); await dlg.getByRole('button', { name: 'Set to Both' }).click(); await dlg.waitFor({ state: 'detached' });
+    await dlg.getByLabel(/^The most/).click(); await p.waitForTimeout(100); await p.keyboard.type('5'); out.typed = await dlg.getByLabel(/^The most/).inputValue(); await dlg.getByLabel(/^Your password/).fill(d.phrase); await dlg.getByRole('button', { name: 'Set to Both' }).click(); await dlg.waitFor({ state: 'detached' });
     await main.locator('[data-role=mode].yes h2', { hasText: 'Both' }).waitFor(); out.then = await now(); out.month = await main.locator('[data-role=month]').innerText();
     const t0 = Date.now(); await way.filter({ hasText: 'Both' }).waitFor(); out.lag = Date.now() - t0; out.menu.push((await way.innerText()).replace(/\s+/g, ' ')); // the menu hears of it in a request of its own
     await main.getByRole('button', { name: 'Connect a network' }).click(); await dlg.locator('li', { hasText: '$0.20' }).getByRole('button').click();
@@ -753,7 +757,7 @@ module.exports = {
   // the eye: every label leads to its list, none covers another, whichever way the Earth is turned
   async home_world({ open, shot }) {
     const wrong = [], seen = {}, out = {};
-    for (const [flat, width, height] of [['0', 1440, 900], ['0', 1280, 720], ['0', 1024, 768], ['0', 390, 844], ['1', 1440, 900], ['1', 390, 844]]) {
+    for (const [flat, width, height] of [['0', 1440, 900], ['0', 1280, 720], ['0', 1024, 768], ['0', 390, 844], ['1', 1440, 900], ['1', 1024, 768], ['1', 390, 844]]) {
       const name = `${flat === '1' ? 'map' : 'globe'} ${width}`, p = await open({ width, height });
       await p.evaluate((x) => localStorage.setItem('attn:flat', x), flat); await p.reload();
       await p.waitForFunction(() => document.querySelectorAll('#stage .pins a').length > 1 && [...document.querySelectorAll('#stage img')].every((x) => x.complete));
@@ -787,6 +791,45 @@ module.exports = {
       await p.close();
     }
     return { ...out, wrong, seen };
+  },
+  // five labels beside the Earth: all of them stand between the lids, however the Earth is turned, and the outline of the eye does not jump about meanwhile
+  async home_lids({ open, shot }) {
+    const p = await open({ width: 1366, height: 690 }), out = { wrong: [], labels: 0 };
+    const ink = async (clip) => p.evaluate(async (b) => { // how much of this strip of the screen is dark
+      const i = await createImageBitmap(new Blob([Uint8Array.from(atob(b), (x) => x.charCodeAt(0))])), c = new OffscreenCanvas(i.width, i.height).getContext('2d'); c.drawImage(i, 0, 0);
+      const d = c.getImageData(0, 0, i.width, i.height).data; let n = 0; for (let k = 0; k < d.length; k += 4) n += d[k] + d[k + 1] + d[k + 2] < 330; return n / (d.length / 4);
+    }, (await p.screenshot({ clip })).toString('base64'));
+    await p.waitForFunction(() => document.querySelectorAll('#stage .pins a').length === 5); out.labels = await p.locator('#stage .pins a').count();
+    for (const [w, h] of [[1024, 700], [1180, 720], [1280, 720], [1280, 800], [1366, 690], [1440, 790], [1512, 860], [1920, 960], [2560, 1300]]) {
+      await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(150);
+      if (await p.locator('#stage.list').count()) continue; // too narrow for labels at the side: they stand in a list below
+      const lids = [];
+      for (let i = 0; i < 5; i++) {
+        const r = await p.evaluate(() => {
+          const s = document.querySelector('.lids'), at = s.getBoundingClientRect(), white = s.querySelector('.white'), bad = [];
+          for (const a of document.querySelectorAll('#stage .pins a')) {
+            const b = a.getBoundingClientRect(), far = [[b.left - 3, b.top - 3], [b.right + 3, b.top - 3], [b.left - 3, b.bottom + 3], [b.right + 3, b.bottom + 3]].filter(([x, y]) => { const q = s.createSVGPoint(); q.x = x - at.left; q.y = y - at.top; return !white.isPointInFill(q); });
+            if (far.length) bad.push(`${a.querySelector('.city').textContent.trim()} ${far.length} corners outside`);
+          }
+          const text = (q) => { const r = document.createRange(); r.selectNodeContents(q); return r.getBoundingClientRect(); }, dark = [white, ...s.querySelectorAll('.lid')];
+          for (const [name, b] of [...[...document.querySelectorAll('.eyebar h2, .eyebar .sub')].map((q) => [q.textContent, text(q)]), ...[...document.querySelectorAll('.eyebar button')].map((q) => [q.textContent || q.title, q.getBoundingClientRect()])]) {
+            const on = [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]].some(([x, y]) => { const q = s.createSVGPoint(); q.x = x - at.left; q.y = y - at.top; return dark.some((d) => d.isPointInFill(q)); });
+            if (on) bad.push(`the outline runs through "${name}"`);
+          }
+          return { bad, d: white.getAttribute('d') };
+        });
+        out.wrong.push(...r.bad.map((x) => `${w}x${h}, turn ${i}: ${x}`)); lids.push(r.d);
+        if (i === 0) {
+          await shot(p, `lids-${w}x${h}`);
+          const a = await p.locator('#stage .pins a.yes').boundingBox(), row = (y) => ink({ x: a.x + 8, y, width: a.width - 16, height: 1 }), frame = [await row(Math.round(a.y) - 6), await row(Math.round(a.y + a.height) + 5)];
+          if (frame.some((k) => k < 0.95)) out.wrong.push(`${w}x${h}: the frame of the chosen label is covered, ${frame.map((k) => k.toFixed(2)).join(' and ')} of it is there`);
+          if (h <= 800) out.wrong.push(...(await p.evaluate(() => [...document.querySelectorAll('#stage .pins strong, #main .answers strong')].filter((x) => x.scrollHeight > x.clientHeight * 1.5).map((x) => `${x.lang || 'en'}: a hidden second line shows its tips`))).map((x) => `${w}x${h}, ${x}`));
+        }
+        await p.getByRole('button', { name: 'Turn right' }).click(); await p.waitForTimeout(120);
+      }
+      if (new Set(lids).size > 1) out.wrong.push(`${w}x${h}: the outline changes while the Earth turns`);
+    }
+    return out;
   },
   // the globe opens into the flat map and closes again: one picture, never two
   async home_unroll({ open, must, shot }) {

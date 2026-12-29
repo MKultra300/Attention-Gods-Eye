@@ -89,9 +89,10 @@ def _line_form(q: Ask) -> list[dict]:
         raise Invalid("Choose a network from the list.", field="kind")
     n = nets.KINDS[k]
     a_post = costs.prices()["x_post"] if k == "x" else 0
+    alone = "Also post the best clip by itself, day and night: every 3 hours on Buffer’s free plan, every hour on its paid plan" if k == "buffer" else "Also post the best clip of every hour by itself, day and night"
     return [F("kind", "", "hidden", value=k), F("steps", "First, there", "note", value=list(n.steps), required=False), *(F(name, label, type, max=600, hint=hint) for name, label, type, hint in n.asks),
             *([F(n.price[0], n.price[1], "money", value=n.price[2], hint=n.price[3], required=False)] if n.price else []),
-            F("alone", "Also post the best clip of every hour by itself, day and night" + (f". At {costs.usd(a_post)} each that is about {costs.usd(a_post * 24 * costs.MONTH)} a month" if a_post else ""), "bool", value=False, required=False), F("phrase", "Your password", "passphrase", hint=_signs(a_post))]
+            F("alone", alone + (f". At {costs.usd(a_post)} each that is about {costs.usd(a_post * 24 * costs.MONTH)} a month" if a_post else ""), "bool", value=False, required=False), F("phrase", "Your password", "passphrase", hint=_signs(a_post))]
 
 
 @act("line.connect", "Connect a network", "account.write", _line_form, step_up=False, view="post", ref=True, words="telegram discord bluesky mastodon zapier make ifttt webhook automatic by itself bot key",
@@ -102,7 +103,8 @@ def _(q):
     alone = q.want("alone", bool, default=False)
     r = lines.connect(q.core, q.token, q.want("phrase"), q.ws, k, form, "hour" if alone else "press")
     what = f"The first clip is on its way: “{r['first'][0]}”." if r["first"] else "The first clip goes out after the next reading of the lists." if alone else "The next press on Share goes there too."
-    return {"id": r["id"], "said": f"{r['label']} {'is' if r['n'] == 1 else 'are'} connected. {what}"}
+    then = " After that one goes every 3 hours: Buffer’s free plan takes no more." if r["when"] == "3h" else ""
+    return {"id": r["id"], "said": f"{r['label']} {'is' if r['n'] == 1 else 'are'} connected. {what}{then}"}
 
 
 def _line(q: Ask, i: str) -> dict:
@@ -112,7 +114,8 @@ def _line(q: Ask, i: str) -> dict:
 def _when_form(q: Ask) -> list[dict]:
     a = _line(q, q.query.get("id", ""))
     a_month = lambda every: f": about {costs.usd(round(a['per_post'] * lines.DAY / every * costs.MONTH))} a month" if every and a["per_post"] else ""
-    return [F("when", "When does a clip go there?", "choice", value=lines.when(a), options=O((k, w[2] + a_month(w[0])) for k, w in lines.WHEN.items())), F("langs", "Only clips in", "choices", options=O(share.LANG.items()), value=a["langs"], required=False, hint="Nothing chosen means every language."),
+    only = lambda w: ", only with Buffer’s paid plan" if lines.too_often(a["adapter"], a["per_month"], w) else ""
+    return [F("when", "When does a clip go there?", "choice", value=lines.when(a), options=O((k, w[2] + a_month(w[0]) + only(k)) for k, w in lines.WHEN.items())), F("langs", "Only clips in", "choices", options=O(share.LANG.items()), value=a["langs"], required=False, hint="Nothing chosen means every language."),
             *([F("month", "What it costs you a month, in dollars", "money", value=f"{a['per_month'] / 1e6:.2f}", hint="0 on a free plan. While the app is set to Free, what costs money rests.")] if a["adapter"] in ("buffer", "service") else []),
             F("phrase", "Your password", "passphrase", hint=_signs(a["per_post"]))]
 
@@ -121,7 +124,7 @@ def _when_form(q: Ask) -> list[dict]:
      text="What goes out by itself is the first clip of the list that is not there yet. Nobody has looked at it before. Clips about harm and politics are left out.")
 def _(q):
     a, w = _line(q, q.want("id")), q.want("when")
-    a_month = costs.micro(q.body["month"], "month") if a["adapter"] in ("buffer", "service") and q.body.get("month") not in (None, "") else None
+    a_month = costs.micro(q.body["month"], "month", 2) if a["adapter"] in ("buffer", "service") and q.body.get("month") not in (None, "") else None
     if (a_month or 0) < 0:
         raise Invalid("Write the amount without a minus sign.", field="month")
     lines.allow(q.core, q.token, q.want("phrase"), q.ws, a["id"], w, q.want("langs", list, default=[]), a_month)

@@ -171,8 +171,8 @@ def home(core, s: dict) -> dict:
     views = core.store.one("SELECT COUNT(*) n, MAX(arrived_at) at FROM metric WHERE workspace_id=? AND mode='live'", s["workspace"]["id"])
     week = lambda n: core.store.val("SELECT count(DISTINCT url) FROM share WHERE workspace_id=? AND at>? AND at<=? AND state NOT IN('waiting','refused')", s["workspace"]["id"], core.clock.now() - 7 * n * DAY, core.clock.now() - 7 * (n - 1) * DAY)
     out, before = week(1), week(2)
-    told = f"{out or 'No'} clip{'s' * (out != 1)} went out this week, {before or 'none'} the week before." if out or before else "No audience numbers yet."
-    audience = f"{told} Views stand in each network’s own app." if not live else "No audience numbers have arrived yet." if not views["n"] else "Audience numbers are in."
+    told = f"{out or 'No'} clip{'s' * (out != 1)} this week, {before or 'none'} the week before." if out or before else "No audience numbers yet."
+    audience = told if not live else "No audience numbers have arrived yet." if not views["n"] else "Audience numbers are in."
     cur = m["budgets"][0]["currency"] if m["budgets"] else "USD"
     limit, name = sum(b["limit"] for b in m["budgets"]), costs.MODES[s["costs"]][0]
     note = "Set to Free: nothing can cost money." if s["costs"] == "free" else f"Set to {name}. " + (f"The limit is {limit / 1e6:,.2f} {cur}." if limit else "The limit is nothing, so the app itself spends nothing.")

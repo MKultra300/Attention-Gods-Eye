@@ -5,10 +5,11 @@
  "x_look": 10000,
  "buffer_month": 6000000,
  "buffer_free": 3,
+ "buffer_asks": [1000, 3000],
  "stack": [
   {"what": "Finding the most viral clips", "free": "Dailymotion, Wikimedia Commons, NASA and Blender need no key. YouTube’s list needs a key of your own, which costs nothing.", "paid": "Nothing to buy. TikTok, Instagram and Facebook give no list to any app: paste a link."},
   {"what": "X", "free": "Through Buffer’s free plan by itself, or its page opens with the finished text.", "paid": "X’s own door for apps: $0.20 for each post with a link."},
-  {"what": "Facebook page, LinkedIn, Threads", "free": "Through Buffer’s free plan by themselves, up to three channels. For the others the page opens.", "paid": "Buffer’s paid plan: $6.00 a month for each channel, as many as you like."},
+  {"what": "Facebook page, LinkedIn, Threads", "free": "Through Buffer’s free plan by themselves: up to three channels, about 16 posts a day for each. For the others the page opens.", "paid": "Buffer’s paid plan: $6.00 a month for each channel, as many as you like."},
   {"what": "Telegram, Discord, Bluesky, Mastodon", "free": "The app posts there itself. These networks take nothing for it.", "paid": "Nothing to buy."},
   {"what": "YouTube posts, WhatsApp, Reddit, Repost on TikTok and Instagram", "free": "The page opens with the finished text, and you press the last button.", "paid": "The app has no paid door there. In Paid they are left out."},
   {"what": "Speech, captions and video", "free": "Runs on this computer.", "paid": "Nothing to buy."},
@@ -17,6 +18,7 @@
  ],
  "sources": [
   {"name": "X, price list for apps", "link": "https://docs.x.com/x-api/getting-started/pricing", "says": "A post with a link costs $0.200, without a link $0.015. Reading an account costs $0.010. Credits are bought beforehand."},
-  {"name": "Buffer, comparison of plans", "link": "https://buffer.com/resources/buffer-vs-hootsuite/", "says": "The free plan takes three channels, Essentials costs $6 a month for each channel. Read in the results of a search: the price page itself could not be opened."}
+  {"name": "Buffer, comparison of plans", "link": "https://buffer.com/resources/buffer-vs-hootsuite/", "says": "The free plan takes three channels, Essentials costs $6 a month for each channel. Read in the results of a search: the price page itself could not be opened."},
+  {"name": "Buffer, limits for programs", "link": "https://developers.buffer.com/guides/api-limits.html", "says": "On the free plan a program may ask 1,000 questions in thirty days for each channel, on Essentials 3,000. A post takes two: send it, and look whether it is out. Read in the results of a search as well."}
  ]
 }

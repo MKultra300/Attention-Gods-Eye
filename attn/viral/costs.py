@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from functools import cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -35,13 +36,15 @@ def usd(micro: int) -> str:
     return f"${micro / 1e6:,.2f}"
 
 
-def micro(v, field: str = "amount") -> int:
-    """An amount someone typed, as millionths. Exact: never through a binary fraction."""
-    try:
-        x = Decimal(str(v).replace(",", "").replace("$", "").strip())
-    except InvalidOperation:
-        raise Invalid("Write an amount like 25 or 12.50.", field=field) from None
-    if not x.is_finite() or abs(x) > 10_000_000:
+def micro(v, field: str = "amount", digits: int = 6) -> int:
+    """An amount someone typed, as millionths. Exact: never through a binary fraction. What can be read in two ways is asked again: “12,50” is twelve and a half for some people, and would be more than a thousand here."""
+    m = re.fullmatch(r"(-?(?:\d{1,3}(?:,\d{3})+|\d+))(?:\.(\d+))?", str(v).replace("$", "").strip())
+    if m is None:
+        raise Invalid("Write an amount like 25 or 12.50, with a point before the cents.", field=field)
+    if len(m[2] or "") > digits:
+        raise Invalid(f"Write at most {'two' if digits == 2 else digits} digits after the point.", field=field)
+    x = Decimal(f"{m[1].replace(',', '')}.{m[2] or 0}")
+    if abs(x) > 10_000_000:
         raise Invalid("This amount is out of range.", field=field)
     return int(x * 1_000_000)
 
@@ -177,7 +180,7 @@ def look(core, ws: str, kind: str, fn):
 def typed(kind: str, form: dict) -> tuple[int, int]:
     """What a post and what a month cost through this door, as the person has written it down."""
     x = micro(form.get("price") or prices()["x_post"] / 1e6, "price") if kind == "x" else 0
-    m = micro(form.get("month") or 0, "month") if kind == "service" else 0
+    m = micro(form.get("month") or 0, "month", 2) if kind == "service" else 0
     if kind == "x" and x <= 0:
         raise Invalid("X takes money for every post. Write what its price list says, for example 0.20.", field="price")
     if m < 0:
@@ -205,15 +208,22 @@ def tend(core) -> None:
                     release(core, c, sid, "The post never left.")
 
 
+def takes(paid: bool) -> int:
+    """So many posts a day one channel at Buffer takes from a program. Buffer counts questions, and a post takes two: send it, and look whether it is out."""
+    return prices()["buffer_asks"][paid] // 2 // MONTH
+
+
 # what each position costs ------------------------------------------------------------------------------------------------------------
 def sums(nets: list[str], a_day: int) -> dict:
     """For these networks and so many clips a day: what a month costs in each position, what goes out by itself, and how many last presses are left. The way is always the cheapest that the position allows."""
     p, own = prices(), [n for n in nets if n in OPEN]
     passed, rest = [n for n in nets if n in PASSED], [n for n in nets if n not in OPEN and n not in PASSED]
-    plan, row = lambda k: 0 if k <= p["buffer_free"] else k * p["buffer_month"], lambda money, way, alone, hand, out=(): {"month": money, "way": way, "passed": sum(n in PASSED for n in alone), "alone": alone, "hand": hand, "presses": len(hand) * a_day, "out": list(out)}
+    small = bool(passed) and a_day > takes(False)  # so many a day are more than the free plan carries
+    plan, row = lambda k: 0 if k <= p["buffer_free"] and not (k and small) else k * p["buffer_month"], lambda money, way, alone, hand, out=(): {"month": money, "way": way, "passed": sum(n in PASSED for n in alone), "alone": alone, "hand": hand, "presses": len(hand) * a_day, "out": list(out)}
     ways = [(plan(len(passed)), "buffer"), *([(plan(len(passed) - 1) + p["x_post"] * a_day * MONTH, "x")] if "x" in passed else [])]
     money, way = min(ways)
-    out = {"free": row(0, "", passed[:p["buffer_free"]] + own, passed[p["buffer_free"]:] + rest), "paid": row(len(passed) * p["buffer_month"], "buffer" if passed else "", passed + own, [], rest), "both": row(money, way if money else "", passed + own, rest)}
+    n = 0 if small else p["buffer_free"]
+    out = {"free": {**row(0, "", passed[:n] + own, passed[n:] + rest), "small": small}, "paid": row(len(passed) * p["buffer_month"], "buffer" if passed else "", passed + own, [], rest), "both": row(money, way if money else "", passed + own, rest)}
     return {**out, "best": "both" if out["both"]["presses"] < out["free"]["presses"] else "free"}
 
 
@@ -234,4 +244,4 @@ def view(core, ws: str, pace: int | None = None) -> dict:
         rows.append({"id": a["id"], "kind": a["adapter"], "label": a["label"], "post": a["per_post"], "month": a["per_month"] + round(a["per_post"] * a_day * MONTH), "asleep": asleep(a, to)})
     nets = list(dict.fromkeys([*(k for k in (*share.PLACES, "repost") if k in picked), *(a["platform"] for a in own if a["id"] in picked and a["platform"] != "service")]))
     return {"how": to, "pace": n, "measured": pace is None and real > 0, "nets": nets, "names": {k: share.PLACES[k][0] if k in share.PLACES else {"repost": "Repost on TikTok and Instagram", "discord": "Discord", "mastodon": "Mastodon"}[k] for k in nets}, "lines": rows, "plans": sums(nets, n),
-            "modes": {k: {"name": a, "text": b} for k, (a, b) in MODES.items()}, "budget": month(core, s.c, ws), **{k: prices()[k] for k in ("checked", "x_post", "buffer_month", "buffer_free", "stack", "sources")}}
+            "modes": {k: {"name": a, "text": b} for k, (a, b) in MODES.items()}, "budget": month(core, s.c, ws), "buffer_day": takes(False), **{k: prices()[k] for k in ("checked", "x_post", "buffer_month", "buffer_free", "stack", "sources")}}

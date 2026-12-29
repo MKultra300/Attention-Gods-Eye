@@ -80,6 +80,11 @@ def _elsewhere(core, ws: str, p: dict, kind: str) -> str:
     return "" if a is None else "through Buffer" if a["adapter"] == "buffer" else "directly"
 
 
+def too_often(kind: str, a_month: int, w: str) -> bool:
+    """More than Buffer's free plan takes in a month: it would go well for some days and then stand still for the rest."""
+    return kind == "buffer" and not a_month and bool(WHEN[w][0]) and DAY // WHEN[w][0] > costs.takes(False)
+
+
 def connect(core, token: str, phrase: str, ws: str, kind: str, form: dict, w: str = "press", langs: list | tuple = ()) -> dict:
     """Try the key, sign, lock the key away. The same place connected again is the same place: what is there already does not go there twice. One key of Buffer opens several places, and each gets a signature of its own."""
     if kind not in nets.KINDS:
@@ -96,8 +101,11 @@ def connect(core, token: str, phrase: str, ws: str, kind: str, form: dict, w: st
     new = [p for p in places if not _elsewhere(core, ws, p, kind)]
     if not new:
         raise Invalid(f"{places[0]['label']} is connected already, {_elsewhere(core, ws, places[0], kind)}. Disconnect it there first.", "connected")
-    out = [_open(core, token, phrase, ws, kind, p, w, langs, who, {"per_post": a_post, "per_month": costs.prices()["buffer_month"] if p["paid"] else a_month}) for p in new]
-    return {"id": out[0], "n": len(out), "label": " and ".join(q for q in (", ".join(p["label"] for p in new[:-1]), new[-1]["label"]) if q), "first": [t for aid in out for t in tick(core, ws, aid)]}
+    month = lambda p: costs.prices()["buffer_month"] if p["paid"] else a_month
+    if any(too_often(kind, month(p), w) for p in new):
+        w = "3h"
+    out = [_open(core, token, phrase, ws, kind, p, w, langs, who, {"per_post": a_post, "per_month": month(p)}) for p in new]
+    return {"id": out[0], "n": len(out), "when": w, "label": " and ".join(q for q in (", ".join(p["label"] for p in new[:-1]), new[-1]["label"]) if q), "first": [t for aid in out for t in tick(core, ws, aid)]}
 
 
 def _open(core, token: str, phrase: str, ws: str, kind: str, place: dict, w: str, langs, who: str, price: dict) -> str:
@@ -123,7 +131,7 @@ def _chosen(w: str, langs) -> dict:
 
 
 def _fine(c, now: int, ws: str, aid: str, who: str) -> None:
-    for k in ("", ":until"):
+    for k in ("", ":until", ":missed"):
         close_item(c, now, ws, f"line:{aid}{k}", "Done", who)
     events.emit(c, now, ws, "accounts", aid, {})
 
@@ -135,6 +143,8 @@ def allow(core, token: str, phrase: str, ws: str, aid: str, w: str, langs: list 
     a = accounts.get(core.store.c, ws, aid, line=True)
     if a["status"] != "connected":
         raise Conflict("Connect it again first.", "not_connected")
+    if too_often(a["adapter"], a["per_month"] if a_month is None else a_month, w):
+        raise Invalid(f"Buffer’s free plan takes about {costs.takes(False)} posts a day for each channel, so every hour is too often. Choose every 3 hours. If you pay for a plan there, write below what it costs.", field="when")
     _sign(core, token, phrase, ws, aid)
     with core.store.tx() as c:
         now = core.clock.now()
@@ -235,6 +245,7 @@ def send(core, job) -> dict:
 
 def _end(core, c, r, a: dict, state: str, said: str) -> dict:
     now = core.clock.now()
+    _tell(core, c, now, r, a, state, said)
     c.execute("UPDATE share SET state=?,said=? WHERE id=?", (state, said[:300], r["id"]))
     if state == "sent":
         costs.settle(core, c, r["id"])
@@ -243,6 +254,17 @@ def _end(core, c, r, a: dict, state: str, said: str) -> dict:
     audit.append(c, now, r["workspace_id"], r["by"], f"share.{state}", r["id"], {"to": a["id"], "label": a["label"], "said": said[:300]})
     events.emit(c, now, r["workspace_id"], "viral", r["hot_id"], {"share": state})
     return {"state": state}
+
+
+def _tell(core, c, now: int, r, a: dict, state: str, said: str) -> None:
+    """Nothing fails in silence: one line in the inbox for each network that did not take a clip or did not answer, until the next one goes through or somebody has looked. What the person stopped is no news, and a network that needs a new key has a line of its own."""
+    ws, key = r["workspace_id"], f"line:{a['id']}:missed"
+    if state == "sent":
+        if c.execute("SELECT 1 FROM share WHERE workspace_id=? AND place=? AND state='unclear' AND id<>?", (ws, a["id"], r["id"])).fetchone() is None:
+            close_item(c, now, ws, key, "It is settled.", r["by"])
+    elif not (core.stop.blocked(c, ws, a["id"])[0] or costs.asleep(a, costs.how(core, ws)) or accounts.get(c, ws, a["id"], line=True)["status"] != "connected"):
+        title, impact = (f"Is the clip on {a['label']}?", "The app does not send it twice by itself.") if state == "unclear" else (f"{a['label']} did not take a clip", "It is not there. The other networks go on.")
+        open_item(c, now, ws, key, "line", "account", a["id"], title, said, impact, {"label": "Look at it", "view": "post"})
 
 
 def there(core, c, ws: str, hid: str, aid: str, actor: str) -> None:

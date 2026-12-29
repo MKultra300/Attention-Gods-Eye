@@ -303,10 +303,63 @@ class Passing(MoneyCase):
         self.assertLessEqual(share.weigh(t["text"]), 280)
         self.assertEqual((f["metadata"]["facebook"]["type"], f["metadata"]["facebook"]["linkAttachment"]["url"], "metadata" in t), ("post", x["url"], False))
         self.assertEqual({self.rows(a)[0]["state"] for a in own}, {"sending"}, "Buffer has it, and it is not out yet")
-        self.later(30_000)
+        self.later(MINUTE)
         self.go()
         self.assertEqual([(self.rows(a)[0]["state"], self.rows(a)[0]["said"][:14]) for a in own], [("sent", "https://x.com/")] * 2)
         self.assertEqual(len(self.nets.of("buffer")), 2)
+
+    def test_a_post_takes_two_questions_because_buffer_counts_them(self):
+        a = self.connect("buffer")
+        n = len(self.nets.asked)
+        self.press(a)
+        self.later(30_000)
+        self.go()
+        self.assertEqual((self.rows(a)[0]["state"], len(self.nets.asked) - n), ("sending", 1), "it gets a minute before anybody asks")
+        self.later(30_000)
+        self.go()
+        self.assertEqual((self.rows(a)[0]["state"], len(self.nets.asked) - n), ("sent", 2))
+
+    def test_a_post_that_hangs_there_is_asked_about_less_and_less(self):
+        a = self.connect("buffer")
+        self.nets.fate, n = ["sending"], len(self.nets.asked)
+        self.press(a)
+        for _ in range(80):
+            self.later(5 * MINUTE)
+            self.go()
+        self.assertEqual(self.rows(a)[0]["state"], "unclear", "after six hours a person has to look")
+        self.assertLessEqual(len(self.nets.asked) - n, 12)
+
+    def test_every_hour_is_more_than_the_free_plan_takes(self):
+        r = lines.connect(self.core, self.sess["token"], PASS, self.ws, "buffer", MANY["buffer"], "hour", [])
+        self.assertEqual((r["when"], {lines.when(a) for a in accounts.lines(self.core.store.c, self.ws)}), ("3h", {"3h"}), "as often as the plan takes it")
+        with self.assertRaisesRegex(Invalid, "16 posts a day") as e:
+            lines.allow(self.core, self.sess["token"], PASS, self.ws, r["id"], "hour", [])
+        self.assertEqual(e.exception.detail["field"], "when")
+        self.use("both")
+        lines.allow(self.core, self.sess["token"], PASS, self.ws, r["id"], "hour", [], 6_000_000)
+        self.assertEqual(lines.when(self.acc(r["id"])), "hour", "somebody who has the paid plan by now")
+
+    def test_with_the_paid_plan_every_hour_is_fine(self):
+        self.nets.plan = 10
+        self.use("both")
+        self.assertEqual(lines.when(self.acc(self.connect("buffer", "hour"))), "hour")
+
+    def test_when_the_plan_is_used_up_it_says_for_how_long(self):
+        a = self.connect("buffer")
+        self.nets.faults.append(("before", (429, {}, {"Retry_After": 10 * 86_400})))
+        r = self.press(a)
+        self.assertEqual((r["state"], "for about 10 days" in r["said"]), ("refused", True), "nothing waits for ten days")
+        self.nets.faults.append(("before", (429, {}, {"Retry_After": 600})))
+        self.assertEqual(self.press(a)["state"], "waiting", "ten minutes are worth waiting for")
+
+    def test_when_it_cannot_look_after_a_lost_answer_nobody_says_it_is_not_there(self):
+        a = self.connect("buffer")
+        self.nets.faults.append(("after", "cut"))
+        self.press(a)
+        self.nets.shut_for = 10 * 86_400
+        self.later(3 * MINUTE)
+        self.go()
+        self.assertEqual((self.rows(a)[0]["state"], len(self.nets.of("buffer"))), ("unclear", 1), "the post is out, and Buffer answers no more questions")
 
     def test_after_a_lost_answer_it_looks_before_it_sends_again(self):
         a = self.connect("buffer")
@@ -383,6 +436,13 @@ class Sums(unittest.TestCase):
         self.assertEqual((self.row("free", four)["hand"], self.row("paid", four)["month"]), (["linkedin", "youtube", "repost"], 24_000_000))
         self.assertEqual([(self.row("both", four, n)["month"], self.row("both", four, n)["hand"]) for n in (1, 3, 5)], [(6_000_000, ["youtube", "repost"]), (18_000_000, ["youtube", "repost"]), (24_000_000, ["youtube", "repost"])], "X’s own interface by the post, or Buffer’s plan by the channel: whichever is cheaper")
 
+    def test_the_free_plan_takes_only_so_many_posts_a_day(self):
+        self.assertEqual((costs.takes(False), costs.takes(True)), (16, 50), "a thousand or three thousand questions in thirty days, and a post takes two")
+        self.assertEqual((self.row("free", self.FIRST, 16)["alone"], self.row("free", self.FIRST, 16)["small"]), (["x", "facebook", "threads"], False))
+        f, b = self.row("free", self.FIRST, 17), self.row("both", self.FIRST, 17)
+        self.assertEqual((f["alone"], f["month"], f["presses"], f["small"]), ([], 0, 5 * 17, True))
+        self.assertEqual((b["month"], b["way"], b["presses"], costs.sums(self.FIRST, 17)["best"]), (18_000_000, "buffer", 2 * 17, "both"))
+
     def test_networks_with_a_door_of_their_own_never_cost_anything(self):
         for how in ("free", "paid", "both"):
             r = self.row(how, ["telegram", "discord", "bluesky", "mastodon"], 9)
@@ -390,6 +450,14 @@ class Sums(unittest.TestCase):
 
     def test_it_never_advises_money_that_buys_nothing(self):
         self.assertEqual((costs.sums(self.FIRST, 3)["best"], costs.sums([*self.FIRST, "linkedin"], 3)["best"], costs.sums(["youtube"], 3)["best"]), ("free", "both", "free"))
+
+    def test_an_amount_is_read_as_it_was_meant_or_not_at_all(self):
+        self.assertEqual([costs.micro(v) for v in ("5", "12.50", "$1,250", "1,250,000.5", " 0.015 ", "-3", 20)], [5_000_000, 12_500_000, 1_250_000_000, 1_250_000_500_000, 15_000, -3_000_000, 20_000_000])
+        for v in ("12,50", "1.250,00", "1,25", "12,5000", "1e3", "1.2.3", "", None, "five"):
+            with self.subTest(v), self.assertRaises(Invalid):
+                costs.micro(v)
+        with self.assertRaisesRegex(Invalid, "two digits"):
+            costs.micro("12.005", "limit", 2)
 
     def test_the_prices_say_where_they_stand_and_when_somebody_looked(self):
         p = costs.prices()

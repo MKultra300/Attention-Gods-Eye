@@ -135,7 +135,7 @@ class Post(Recordings):
         s, b, _ = self.web.get(f"{self.W}/state")
         self.assertEqual({(o["platform"], o["state"]) for o in b["ops"]}, {(k, "ready") for k in FOUR})
         self.assertEqual(b["home"]["ships"]["n"], 0)
-        self.assertEqual(b["home"]["change"]["text"], "No audience numbers yet. Views stand in each network’s own app.")  # a clip that waits for a press has reached nobody
+        self.assertEqual(b["home"]["change"]["text"], "No audience numbers yet.")  # a clip that waits for a press has reached nobody
 
 
 class Narrated(Recordings):

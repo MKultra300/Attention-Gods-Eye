@@ -39,7 +39,7 @@ from tests.support import HERE, PASS
 from tests.test_proof import SMALL as SMALL_SCOPE
 from tests.test_change_server import ASK, ChangeServed
 from tests.update_kit import PUB, base, package
-from tests.viral_support import FILM, recorded
+from tests.viral_support import FILM, recorded, file
 
 SCENES = Path(__file__).parent / "browser" / "run.js"
 
@@ -753,6 +753,16 @@ class HomeWorld(Lists):
         self.assertNotIn("0", out["quick"][1], "less motion means none")
         self.assertEqual(out["plain"], ["flat", 0, 1], "without 3D the switch is not offered")
 
+    def test_no_label_crosses_the_lids_with_all_five_languages(self):
+        """The recorded lists have three; two more, with long titles, are what a real day looks like."""
+        for la, title in (("vi", "Toàn cảnh trận mưa lũ lịch sử ở miền Trung nhìn từ trên cao"), ("hi", "रीवा में चोरियों से परेशान लोगों ने घर में पोस्टर लगाए, पुलिस ने क्या कहा")):
+            d = json.loads(file("dailymotion_ja"))
+            d["list"] = [{**d["list"][0], "id": f"x{la}0001", "title": title, "language": la, "url": f"https://www.dailymotion.com/video/x{la}0001"}]
+            self.net.on(f"languages={la}", json.dumps(d).encode())
+        board.collect(self.core, self.net, self.ws, self.clock.now(), force=True)
+        out = self.see("home_lids")
+        self.assertEqual((out["labels"], out["wrong"], out["noise"]), (5, [], []))
+
     def test_the_eye_sees_the_world(self):
         out = self.see("home_world")
         want = [[x["for"], x["title"]] for x in board.in_short(self.core, self.ws)["world"]]
@@ -761,7 +771,7 @@ class HomeWorld(Lists):
             self.assertCountEqual(v, want, k)
         self.assertEqual(out["wrong"], [], "no label lies on another one, on a button, or outside the picture")
         for x, la, name in zip(out["places"], ("ko", "en"), ("Korean", "English"), strict=True):
-            self.assertIn(f"No. 1 in {name}", x["says"])
+            self.assertTrue(x["says"].startswith(f"{name}, "), x["says"])
             self.assertEqual((x["lang"], x["pick"], x["marked"], x["front"], x["others"]), (la, la, 1, 1, len(want)), "the clip of this place is up for sharing, and the Earth has turned to it")
         self.assertEqual(out["at"], "#/home?lang=en")
         self.assertEqual(out["still"], 0, "nothing moves by itself")
@@ -798,6 +808,7 @@ class Share(Lists):
         self.assertIn(a["url"], out["text"])
         self.assertTrue(out["text"].endswith("https://youtube.com/@my-channel"))
         self.assertIn("X, Facebook, Threads and YouTube", out["said"])
+        self.assertEqual(out["notes"], 1, "the newest message takes the place of the one before, so they never cover the page")
         self.assertIn(a["title"], out["last"])
         self.assertEqual((out["second"], out["back"]), (b["title"], a["title"]), "the next one is there at once, and Undo brings the first one back")
         self.assertEqual((out["skipped"], out["again"]), (b["title"], a["title"]))
@@ -810,6 +821,7 @@ class Share(Lists):
         self.assertEqual(({k: v[0] for k, v in out["first"].items() if v[0]}, {k: v[0] for k, v in out["then"].items() if v[0]}), ({}, {}), "pixels below the edge, on the first day with the field for the channel and after it")
         seen = {k: v[1:] for k, v in out["then"].items() if k not in ("1024x700", "1280x600", "390x760") and any(v[1:])}
         self.assertEqual((seen, out["wide"]), ({}, []), "on a laptop and on anything larger the four answers and the line about the app are in sight as well")
+        self.assertEqual((out["told"].split(".")[0], out["cut"]), ("1 clip this week, none the week before", []), "no answer ends in the middle of a sentence")
         self.assertEqual(out["noise"], [])
 
     def test_a_browser_that_opens_one_page_for_each_press(self):
@@ -921,6 +933,7 @@ class Costs(Lists):
         self.assertIn("the app is set to Free", out["shut"])
         self.assertNotIn("X", out["press"], "nothing is offered that the server would refuse")
         self.assertIn("in a month", out["asks"])
+        self.assertEqual(out["typed"], "5", "typing replaces the amount that stood there, instead of adding to it")
         self.assertEqual(out["then"], "Both")
         self.assertIn("$5.00", out["month"])
         self.assertIn("$0.20", out["form"])

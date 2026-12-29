@@ -7,6 +7,8 @@ import { store } from "./store.js";
 export function toast(text, { tone = "ok", go = null, undo = null, ms = 7000 } = {}) {
   const box = $("#toasts"), t = h("div.toast", { class: "t-" + tone, role: tone === "bad" ? "alert" : "status" }, icon(tone === "bad" ? "warn" : "check", 18), h("span", text),
     go && h("a", { href: go.href, onclick: () => t.remove() }, go.label), undo && h("button.small", { type: "button", onclick: () => { t.remove(); undo(); } }, "Undo"), h("button.ghost.small", { type: "button", "aria-label": "Close this message", onclick: () => t.remove() }, icon("cross", 16)));
+  if (tone === "ok") for (const old of box.querySelectorAll(".t-ok:not([data-stays])")) old.remove(); // the newest takes the place of the one before, so they never cover the page
+  if (!ms) t.dataset.stays = "";
   box.append(t);
   while (box.children.length > 4) box.firstChild.remove();
   if (ms) setTimeout(() => t.remove(), tone === "bad" ? ms * 2 : ms);
@@ -52,11 +54,12 @@ export function field(f) {
   const wrap = (control, extra) => h("div.field", { "data-name": f.name, "data-type": f.type }, h("label", { for: id }, f.label, !f.required && h("span.opt", " (optional)")), control, extra, f.hint && h("p.hint", { id: hint }, f.hint));
   const group = (kind, opts, cls = "") => h("fieldset.field", { "data-name": f.name, "data-type": f.type, class: cls }, h("legend", f.label, !f.required && kind !== "radio" && h("span.opt", " (choose any)")),
     h("div.options", opts.map((o) => { const i = uid(); return h("div.option", { class: o.disabled ? "is-off" : "" }, h("input", { type: kind, id: i, name: f.name, value: o.value, checked: kind === "radio" ? String(o.value) === String(f.value) : (f.value || []).includes(o.value), disabled: !!o.disabled, "data-off": o.disabled ? "1" : null, required: kind === "radio" && f.required, "aria-describedby": o.why ? i + "w" : null }), h("label", { for: i }, o.label, o.why && h("span.why", { id: i + "w" }, o.why))); })));
+  const mark = (e) => { const i = e.currentTarget; requestAnimationFrame(() => { if (i.value === String(f.value ?? "") && i.selectionStart === i.selectionEnd) i.select(); }); }; // a frame later: only after the click does the browser let go of what was marked
   switch (f.type) {
     case "hidden": return h("input", { type: "hidden", name: f.name, value: f.value });
     case "longtext": return wrap(h("textarea", { ...common, rows: Math.min(8, Math.max(3, Math.ceil(String(f.value || "").length / 60))), maxlength: f.max, value: f.value || "" }));
     case "number": return wrap(h("input", { ...common, type: "number", min: f.min, max: f.max, step: 1, inputmode: "numeric", value: f.value ?? "" }));
-    case "money": return wrap(h("input", { ...common, type: "text", inputmode: "decimal", autocomplete: "off", value: f.value ?? "" }));
+    case "money": return wrap(h("input", { ...common, type: "text", inputmode: "decimal", autocomplete: "off", value: f.value ?? "", onfocus: mark, onclick: mark })); // typing replaces the amount that stands there
     case "time": return wrap(h("input", { ...common, type: "datetime-local", value: f.value ? local(f.value) : "" }));
     case "clock": return wrap(h("input", { ...common, type: "time", value: f.value || "" }));
     case "secret": return wrap(h("input", { ...common, type: "password", autocomplete: "off", maxlength: f.max }));

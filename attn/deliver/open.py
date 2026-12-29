@@ -60,6 +60,10 @@ def _after(r: Reply) -> float:
         return 300
 
 
+def _long(s: float) -> str:
+    return f"{round(s / 86_400)} days" if s > 36 * 3600 else f"{round(s / 3600)} hours"
+
+
 class Network:
     name = what = ""
     steps: tuple = ()  # what a person does there before the key exists
@@ -76,7 +80,9 @@ class Network:
         except NoAnswer:
             raise (Later(f"{self.name} did not answer.", maybe=True) if again else Unclear(f"{self.name} took it but did not answer.")) from None
         if r.status == 429:
-            raise Later(f"{self.name} takes no more posts for the moment.", _after(r))
+            if (s := _after(r)) > 6 * 3600:  # longer than any post waits
+                raise Refused(f"{self.name} takes nothing more for about {_long(s)}.")
+            raise Later(f"{self.name} takes no more posts for the moment.", s)
         if r.status >= 500:
             text = f"{self.name} has a fault of its own ({r.status})."
             raise Later(text, 120, maybe=True) if again else Unclear(text)
@@ -319,7 +325,10 @@ class Buffer(Network):
     def post(self, k: dict, p: dict) -> str:
         at, _, most = self.TAKES[k["service"]]
         text = p["short"] if at == "x" else p["words"](True, most)
-        x = self._found(k, p, text) if p["again"] else None
+        try:
+            x = self._found(k, p, text) if p["again"] else None
+        except Refused as e:  # no answer to the question whether the post of the first try is there
+            raise Unclear(str(e)) from None
         if x is None:
             card = {"url": p["url"], "title": cut(p["title"], 200) or p["url"], "description": " on ".join(q for q in (p["creator"], p["platform_name"]) if q)}
             more = {"linkAttachment": card, **({"type": "post"} if at == "facebook" else {})}
@@ -337,7 +346,7 @@ class Buffer(Network):
             raise Refused(f"Buffer could not post it: {str((x.get('error') or {}).get('message') or 'no reason given').rstrip('.')[:200]}.")
         if x["status"] in ("draft", "needs_approval"):
             raise Unclear("Buffer keeps it until somebody approves it there.")
-        raise Later("Buffer has it and is sending it.", 15 if p["age"] < 120_000 else 120, maybe=True)
+        raise Later("Buffer has it and is sending it.", min(3600, max(60, p["age"] / 1000)), maybe=True)  # Buffer counts every question, so they come less and less often
 
 
 class Service(Network):
@@ -376,6 +385,8 @@ def look(kind: str, form: dict) -> list[dict]:
         r = n.look(f)
     except (Later, Unclear):
         raise Invalid(f"{n.name} does not answer at the moment. Try again in a few minutes.", "no_answer") from None
+    except Refused as e:
+        raise Invalid(str(e), "no_answer") from None
     return [{"platform": kind, "paid": False, **x, "label": cut(" ".join(str(x["label"]).split()), 60)} for x in (r if isinstance(r, list) else [r])]
 
 

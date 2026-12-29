@@ -300,15 +300,18 @@ class Globe extends Stage {
   /** Home: the labels stand left and right of the Earth, each level with its place as far as there is room, and follow the round edge. */
   sides() {
     // Whether there is room follows from the window, never from the height of this picture: a list makes the picture lower, and it would change back and forth.
-    const [W, H] = this.size, cx = W / 2, cy = H / 2, room = cx - 0.393 * Math.max(208, Math.min(480, innerHeight * 0.44, innerHeight - 435)) - 26, few = !this.hooks.still && this.list(room < LEAST), wide = Math.min(LABEL, room), R = Math.min(this.disc() + 20, cx - wide - 4), out = [];
+    const [W, H] = this.size, cx = W / 2, cy = H / 2, room = cx - 0.393 * Math.max(208, Math.min(480, innerHeight * 0.44, innerHeight - 435)) - 26, few = !this.hooks.still && this.list(room < LEAST), wide = Math.min(LABEL, room, Math.max(190, W * 0.2)), R = Math.min(this.disc() + 20, cx - wide - 4), out = [];
     this.root.style.setProperty("--label", `${Math.floor(wide)}px`);
     const all = this.nodes.map((n) => ({ n, ...this.spot(n), off: ((n.at.lon - this.lon + 540) % 360 + 360) % 360 - 180 })).sort((a, b) => a.off - b.off);
     let lines = "";
     for (const p of all) { p.n.el.style.visibility = ""; p.n.el.classList.toggle("far", !p.seen); if (p.seen) out.push(dot(p.x, p.y)); }
-    const past = few || this.hooks.still ? 0 : Math.max(0, (1100 - W) * 0.25); // with less room the corners of the eye lie beyond the edge, so that the labels stay between the lids
+    // With less room the corners of the eye lie beyond the edge, just so far that the fuller side with the widest label stands between the lids. It is reckoned once for all sides, so that the outline keeps still while the Earth turns.
+    const half = all.length / 2, size = (k) => Math.max(0, ...all.map((p) => p.n.el[k])), need = few || this.hooks.still ? 0 : Math.min(H / 2 - 9, Math.ceil(half) * (size("offsetHeight") + 8) / 2 + 5), edge = need && cx - R - size("offsetWidth") - 4;
+    let past = 0;
+    while (past < 160 && this.half(edge + past, W + 2 * past, H) < need) past += 4;
     this.eye(W, H, past);
     if (!few) {
-      const half = all.length / 2, cut = Math.max(Math.floor(half), Math.min(Math.ceil(half), all.filter((p) => p.off < 0).length));
+      const cut = Math.max(Math.floor(half), Math.min(Math.ceil(half), all.filter((p) => p.off < 0).length));
       for (const [left, mine] of [[true, all.slice(0, cut)], [false, all.slice(cut)]]) {
         mine.sort((a, b) => (a.seen ? a.y : H + a.off) - (b.seen ? b.y : H + b.off));
         const tall = mine.map((p) => { p.n.el.classList.toggle("left", left); return p.n.el.offsetHeight; }), sum = tall.reduce((a, b) => a + b + 8, -8), most = Math.max(0, ...mine.map((p) => p.n.el.offsetWidth)), low = Math.max(4, Math.min(cy - this.half(cx - R - most + past, W + 2 * past, H) + 8, (H - sum) / 2)), top = [];

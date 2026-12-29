@@ -1,6 +1,15 @@
 <!-- class: REFERENCE · what is new in each version, in plain words. The app shows it before an update. -->
 # What is new
 
+## 1.0.13
+
+* **Buffer's free plan is not overrun:** it takes about 16 posts a day for each network. By itself the app sends a clip there every 3 hours; every hour needs the paid plan. The page Costs reckons with that.
+* The app asks Buffer less often whether a post is out, so more posts fit into the plan. When a plan is used up, Post says for how long.
+* **A calmer eye on Home:** each label says the language, the city and the title in two lines, and every label stands inside the outline, in small windows too.
+* **No post fails in silence:** when a network does not take a clip or does not answer, Home and the inbox say so, until the next one goes through or you have looked.
+* **Amounts:** what you type replaces the amount that stands in the field, and an amount that can be read in two ways, such as “12,50”, is asked again.
+* A new message takes the place of the one before, so messages no longer cover the page. On a laptop no answer on Home ends in the middle of a sentence.
+
 ## 1.0.12
 
 * **Free, paid, or both:** the new page **Costs** shows what each way of working costs with your own networks, and one press changes how the app works. In Free nothing can cost money. Paid and Both ask for a limit for each month, and the app never passes it.

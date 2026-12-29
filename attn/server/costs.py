@@ -31,7 +31,7 @@ def _(q):
     to = q.want("to")
     limit = None
     if to in costs.MODES and to != "free":
-        limit = costs.micro(q.body.get("limit"), "limit")
+        limit = costs.micro(q.body.get("limit"), "limit", 2)
         if limit < 0:
             raise Invalid("Write the amount without a minus sign.", field="limit")
     costs.choose(q.core, q.token, q.want("phrase", default=""), q.ws, to, limit, q.want("version", int, default=None))
