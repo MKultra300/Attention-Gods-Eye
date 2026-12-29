@@ -798,6 +798,7 @@ class Kept(Seen, delivery.Platform):
         for page, (before, after) in out["reload"].items():
             self.assertEqual(after, before, page)
         self.assertEqual((out["reload"]["board"][0]["fields"][:3], out["reload"]["board"][0]["side"][:11]), (["VN", "review", "storm"], "Vietnamese "))
+        self.assertEqual(out["quick"], ["KR", "held"], "whoever is quick loses nothing either")
         self.assertEqual((out["lost"], out["back"]), (out["board"], out["board"]), "the line was lost, not the work")
         self.assertRegex(out["then"][0], "You are looking at")
         self.assertEqual(out["then"][1], out["then"][0], "the earlier time stays as well")

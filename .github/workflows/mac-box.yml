@@ -1,9 +1,9 @@
-# Only when the file it runs has changed: tries on a real Mac how added code can be locked in. Reads the repository and nothing else.
+# Only when the box for added code has changed: tries on a real Mac whether it closes. Reads the repository and nothing else.
 name: The box on a Mac
 on:
   push:
     branches: [claude/nifty-volta-erbb4d]
-    paths: [".github/mac_box.py", ".github/workflows/mac-box.yml"]
+    paths: [".github/mac_box.py", ".github/workflows/mac-box.yml", "attn/change/box.py", "attn/change/cage.py"]
 permissions:
   contents: read
 jobs:
@@ -13,10 +13,14 @@ jobs:
       matrix:
         on: [macos-latest, macos-15]
     runs-on: ${{ matrix.on }}
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: bash install.sh --no-browser
-      - run: '"$HOME/Library/Application Support/attention-gods-eye/app/.venv/bin/python" .github/mac_box.py'
+      - run: |
+          app="$HOME/Library/Application Support/attention-gods-eye/app"
+          for x in .venv .venv-media bin models; do ln -s "$app/$x" "$x"; done
+          .venv/bin/python .github/mac_box.py
+          .venv/bin/python -m tests.run -j 3 test_box test_changes test_change_server

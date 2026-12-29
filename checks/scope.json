@@ -1,9 +1,10 @@
 {
  "schema": "attn.scope.v1",
- "revision": 1,
- "frozen_at": "2026-12-28",
+ "revision": 2,
+ "frozen_at": "2026-12-29",
  "changes": [
-  {"revision": 1, "at": "2026-12-28", "why": "First list, taken from the owner's brief. No target was lowered."}
+  {"revision": 1, "at": "2026-12-28", "why": "First list, taken from the owner's brief. No target was lowered."},
+  {"revision": 2, "at": "2026-12-29", "why": "One part more: a film from your own words. Nothing was taken away and no target was lowered."}
  ],
  "days": {"here": 30, "maker": 90, "people": 180},
  "gates": [
@@ -42,7 +43,8 @@
    {"id": "b", "what": "Sound and picture stay together, the volume is right and every text fits", "as": "controlled", "need": ["test_media.Listening", "test_media.Planted", "test_clip_media.ClipMedia"]},
    {"id": "c", "what": "A long recording becomes finished clips that a person can change", "as": "controlled", "need": ["test_clips.Taking", "test_clips.Listening", "test_clips.Finding", "test_clips.Changing", "test_clips.Words", "test_clips.Wordless", "test_clips.Together", "test_clips.Listing", "test_clip_server.Films", "test_clip_media.ClipMedia", "test_browser.Clips", "test_viral_board.ByItself"]},
    {"id": "d", "what": "Twenty or more films on a named computer: time to the preview, wait, delay and cost", "as": "controlled", "need": ["run:benchmark"]},
-   {"id": "e", "what": "Another language is added by itself, without touching the others", "as": "controlled", "need": ["test_workflow.InForce", "test_post.Readers"]}]},
+   {"id": "e", "what": "Another language is added by itself, without touching the others", "as": "controlled", "need": ["test_workflow.InForce", "test_post.Readers"]},
+   {"id": "f", "what": "Your own words become a narrated film: read, spoken and checked in each language", "as": "controlled", "need": ["test_own.Aloud", "test_own.Reading"], "open": "Being built."}]},
   {"id": "B14", "group": "Run the factory", "title": "Quality in each language", "ask": "People who know the language score what they see. A language that nobody has checked stays in Review.", "parts": [
    {"id": "a", "what": "Planted defects in numbers, meaning, covers, sound and repetition are blocked", "as": "controlled", "need": ["test_media.Planted", "test_story.Seeds"]},
    {"id": "b", "what": "A language nobody has checked stays in Review", "as": "controlled", "need": ["test_delivery.Gate", "test_delivery.Autopilot", "test_post.Readers"]},

@@ -922,6 +922,17 @@ module.exports = {
     await p.locator('.sidepanel h2', { hasText: /\S/ }).first().waitFor();
     out.board = await again('board');
     await shot(p, 'kept');
+    // two choices in one breath, before the page is drawn again: the second does not take the first one back
+    out.quick = await p.evaluate(async () => {
+      const pick = (l, v) => { const s = [...document.querySelectorAll('#main .filters label')].find((x) => x.textContent.startsWith(l)).querySelector('select'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); };
+      const now = () => [...document.querySelectorAll('#main .filters select')].slice(0, 2).map((x) => x.value), frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+      pick('Market', 'KR'); pick('State', 'held');
+      await frame(); await frame();
+      const both = now();
+      pick('Market', 'VN'); pick('State', 'review');
+      await frame(); await frame();
+      return both;
+    });
     // the line is lost and comes back
     await p.route('**/events*', (r) => r.abort());
     await p.context().setOffline(true);
@@ -973,6 +984,7 @@ module.exports = {
     await p.goBack();
     await p.locator('#main h1', { hasText: 'Board' }).waitFor();
     await side.locator('h2', { hasText: /\S/ }).first().waitFor();
+    await p.waitForFunction(() => /Revision\s*2/.test(document.querySelector('.sidepanel')?.innerText), null, { timeout: 5000 }).catch(() => {}); // the new picture of the server is on its way
     return { at, side: await side.innerText() };
   },
 

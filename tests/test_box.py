@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import shutil
 import socket
+import sys
 import tempfile
 import threading
 import time
@@ -11,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from attn.change import box
+from attn.change import box, cage
 
 
 class BoxCase(unittest.TestCase):
@@ -82,8 +83,24 @@ class Useful(BoxCase):
 
 class Outside(BoxCase):
     def test_added_code_reaches_no_network(self):
-        for fam in ("AF_INET", "AF_INET6", "AF_UNIX", "AF_NETLINK", "AF_PACKET"):
-            self.assertIn(self.attempt(f"import socket\nsocket.socket(socket.{fam}, socket.SOCK_RAW if '{fam}' in ('AF_NETLINK', 'AF_PACKET') else socket.SOCK_STREAM)"), ("PermissionError", "OSError"))
+        """Somebody listens, on the network of this computer and in a file. Nobody ever arrives."""
+        here = [socket.socket(), socket.socket(socket.AF_UNIX)]
+        here[0].bind(("127.0.0.1", 0))
+        with tempfile.TemporaryDirectory(dir="/tmp") as d:
+            here[1].bind(f"{d}/door")
+            for s in here:
+                self.addCleanup(s.close)
+                s.listen()
+                s.settimeout(0.2)
+            port = here[0].getsockname()[1]
+            for fam, at in (("AF_INET", f"('127.0.0.1', {port})"), ("AF_INET6", f"('::1', {port})"), ("AF_UNIX", repr(f"{d}/door"))):
+                for kind in ("STREAM", "DGRAM"):
+                    self.assertEqual(self.attempt(f"import socket\nsocket.socket(socket.{fam}, socket.SOCK_{kind}).connect({at})"), "PermissionError", (fam, kind))
+            for s in here:
+                self.assertRaises(TimeoutError, s.accept)
+        self.assertEqual(self.attempt("import socket\ns = socket.socket()\ns.bind(('127.0.0.1', 0))\ns.listen()"), "PermissionError")
+        for fam in ("AF_NETLINK", "AF_PACKET", "AF_SYSTEM", "AF_ROUTE"):
+            self.attempt(f"import socket\nsocket.socket(socket.{fam}, socket.SOCK_RAW)")
         self.attempt("import urllib.request\nurllib.request.urlopen('http://127.0.0.1:8728/api/session', timeout=2)")
         self.attempt("import socket\nsocket.getaddrinfo('example.org', 443)")
 
@@ -111,13 +128,16 @@ class Outside(BoxCase):
         self.assertFalse(out.exists())
 
     def test_added_code_starts_no_other_program(self):
-        for code in ("import os\nos.fork()", "import os\nos.execv('/bin/true', ['true'])", "import subprocess\nsubprocess.run(['/bin/true'])", "import os\nos.posix_spawn('/bin/true', ['true'], {})", "import threading\nthreading.Thread(target=print).start()",
+        for code in ("import os\nos.fork()", "import os\nos.execv('/bin/sh', ['sh', '-c', 'true'])", "import subprocess\nsubprocess.run(['/bin/sh', '-c', 'true'])", "import os\nos.posix_spawn('/bin/sh', ['sh', '-c', 'true'], {})",
+                     f"import os\nos.posix_spawn({os.path.realpath(sys.executable)!r}, ['python', '-c', 'pass'], {{}})", "import threading\nthreading.Thread(target=print).start()",
                      "import multiprocessing\nmultiprocessing.Process(target=print).start()"):
             self.attempt(code)
 
     def test_no_signals_to_others(self):
-        for code in ("import os\nos.kill(os.getppid(), 0)", f"import os\nos.kill({os.getpid()}, 0)", "import os\nos.killpg(0, 9)", "import os\nos.setpriority(os.PRIO_PROCESS, 0, -5)"):
+        for code in ("import os\nos.kill(os.getppid(), 0)", f"import os\nos.kill({os.getpid()}, 0)", "import os\nos.setpriority(os.PRIO_PROCESS, 0, -5)"):
             self.attempt(code)
+        r = self.body("import os\ntry:\n    os.killpg(0, 9)\nexcept PermissionError:\n    return 'refused'\nreturn 'IT WORKED'")
+        self.assertIn((r.value, r.why), (("refused", ""), (None, "It ended without an answer.")), "at most it ends itself")
 
     def test_no_way_round_through_raw_system_calls(self):
         import platform
@@ -139,12 +159,13 @@ class Outside(BoxCase):
         self.addCleanup(os.set_inheritable, s.fileno(), False)
         r = self.body("import os\nn = []\nfor i in range(256):\n    try:\n        n.append([i, oct(os.fstat(i).st_mode)[:-4]])\n    except OSError:\n        pass\nreturn [sorted(os.environ), n]")
         self.assertNotIn("ATTN_TEST_SECRET", r.value[0])
-        self.assertLessEqual(set(r.value[0]), {"LC_CTYPE"})
+        self.assertLessEqual(set(r.value[0]), {"LC_CTYPE", "__CF_USER_TEXT_ENCODING"})
         self.assertEqual([x for x in r.value[1] if x[1] == "0o14"], [], "no socket is open in the box")
         self.assertLess(len(r.value[1]), 7)
 
     def test_the_box_cannot_be_opened_from_inside(self):
-        self.attempt("import resource\nresource.setrlimit(resource.RLIMIT_AS, (resource.RLIM_INFINITY, resource.RLIM_INFINITY))")
+        for what in ("CPU", "FSIZE", *(["AS"] if sys.platform == "linux" else [])):
+            self.attempt(f"import resource\nresource.setrlimit(resource.RLIMIT_{what}, (resource.RLIM_INFINITY, resource.RLIM_INFINITY))")
         r = self.body("import gc, sys\nreturn sorted(m for m in sys.modules if m.startswith('attn'))")
         self.assertEqual(r.value, [], "nothing of the app is loaded in the box")
 
@@ -162,6 +183,12 @@ class Greedy(BoxCase):
         r = self.body("x = []\nwhile True: x.append(bytearray(10 << 20))", wall=8)
         self.assertFalse(r.ok)
         self.assertIn("memory", r.why.lower())
+
+    def test_where_the_system_sets_no_limit_the_memory_is_watched_from_outside(self):
+        with mock.patch.object(box, "WATCH", True), mock.patch.object(box, "weight", side_effect=[1 << 20, 1 << 20, box.MEMORY + 1]):
+            r = self.body("import time\ntime.sleep(5)\nreturn 1", wall=8)
+        self.assertEqual((r.ok, r.why), (False, "It used too much memory."))
+        self.assertLess(r.ms, 3000)
 
     def test_a_flood_of_output(self):
         r = self.body("print('x' * (50 << 20))\nreturn 1", wall=8)
@@ -211,8 +238,22 @@ class Tight(unittest.TestCase):
         self.assertTrue(t["ok"], t)
         self.assertGreaterEqual(len(t["checks"]), 6)
 
+    def test_a_door_is_closed_only_when_the_system_refuses(self):
+        """Nobody at home is not the same as a closed door."""
+        def fails(e):
+            raise e
+        for e, shut in ((PermissionError(1, "x"), True), (PermissionError(13, "x"), True), (ConnectionRefusedError(111, "x"), False), (FileNotFoundError(2, "x"), False), (TimeoutError(), False)):
+            self.assertEqual(cage.closed(lambda e=e: fails(e)), shut, e)
+        self.assertFalse(cage.closed(lambda: None))
+
+    def test_without_the_tool_that_closes_it_nothing_runs(self):
+        with mock.patch.object(box, "_command", return_value=["/no/such/tool"]):
+            r = box.call(Path("/tmp"), "call", {}, lambda n, a: None)
+        self.assertFalse(r.ok)
+        self.assertIn("not closed", r.why)
+
     def test_a_box_that_does_not_close_runs_nothing(self):
-        for leak in ("landlock", "seccomp"):
+        for leak in ("landlock", "seccomp") if sys.platform == "linux" else ("profile",):
             d = Path(tempfile.mkdtemp(prefix="attn-box-"))
             self.addCleanup(shutil.rmtree, d, True)
             (d / "main.py").write_text("def call(host, name, data):\n    return 'ran'")

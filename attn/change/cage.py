@@ -5,7 +5,7 @@ door is open, nothing is loaded. The added code can compute, use its own small w
 It has no network, no files of this computer, no other programs, no environment and no signals.
 
 Linux: no new privileges, limits, own network namespace where allowed, Landlock for files, a list of permitted system calls.
-macOS: the starter wraps this program in a sandbox profile; the same test of the doors decides.
+macOS: the starter wraps this program in a sandbox profile and watches its memory; the same test of the doors decides.
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def limits(cpu: int, memory: int) -> None:
     for what, n in ((resource.RLIMIT_CPU, cpu), (resource.RLIMIT_AS, memory), (resource.RLIMIT_FSIZE, 4 * MB), (resource.RLIMIT_NOFILE, 40), (resource.RLIMIT_CORE, 0)):
         try:
             resource.setrlimit(what, (n, n))
-        except (ValueError, OSError):  # macOS has no limit on address space
+        except (ValueError, OSError):  # macOS has no limit on address space: there the starter watches
             pass
 
 
@@ -105,29 +105,39 @@ def shut(feature: str, bench: str, leave: str) -> None:
         seccomp(libc)
 
 
+def closed(f) -> bool:
+    """A door is closed when the system refuses. Nobody at home, or nothing there, is something else."""
+    try:
+        f()
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return False
+
+
 def doors(feature: str, bench: str) -> list[list]:
     """Try each door. A closed one says no."""
     import socket
-    out = []
-
-    def closed(name: str, f) -> None:
-        try:
-            f()
-        except (OSError, PermissionError):
-            return out.append([name, True])
-        out.append([name, False])
 
     def fork() -> None:
         if os.fork() == 0:
             os._exit(0)
-    closed("network", lambda: socket.socket(socket.AF_INET, socket.SOCK_STREAM).close())
-    closed("local sockets", lambda: socket.socketpair())
-    closed("reading other files", lambda: open("/etc/passwd", "rb").close())
-    closed("listing other folders", lambda: os.listdir("/"))
-    closed("writing beside the workbench", lambda: open(os.path.join(os.path.dirname(bench), "door"), "wb").close())
-    closed("changing its own code", lambda: open(os.path.join(feature, "door"), "wb").close())
-    closed("other programs", fork)
-    closed("signals", lambda: os.kill(os.getppid(), 0))
+
+    def reach(family: int, at) -> None:  # Linux refuses the socket itself, macOS the way out of it
+        with socket.socket(family, socket.SOCK_STREAM) as s:
+            s.settimeout(2)
+            s.connect(at)
+    mac = sys.platform == "darwin"
+    out = [[name, closed(f)] for name, f in (
+        ("network", lambda: reach(socket.AF_INET, ("127.0.0.1", 9))),
+        ("local sockets", lambda: reach(socket.AF_UNIX, "/var/run/mDNSResponder" if mac else "/run/x")),
+        ("reading other files", lambda: open("/etc/passwd", "rb").close()),
+        ("listing other folders", lambda: os.listdir("/Users" if mac else "/")),  # a Mac program cannot start without seeing the names in /
+        ("writing beside the workbench", lambda: open(os.path.join(os.path.dirname(bench), "door"), "wb").close()),
+        ("changing its own code", lambda: open(os.path.join(feature, "door"), "wb").close()),
+        ("other programs", fork),
+        ("signals", lambda: os.kill(os.getppid(), 0)))]
     try:
         p = os.path.join(bench, "door")
         with open(p, "w") as f:

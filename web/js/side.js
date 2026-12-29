@@ -73,7 +73,7 @@ export function side() {
 
 /** Filters, view switch and time, the same on both views. */
 export function controls(ctx, view) {
-  const f = store.filter, set = (p) => store.put({ filter: { ...f, ...p } });
+  const f = store.filter, set = (p) => store.put({ filter: { ...store.filter, ...p } }); // as it is at the press: a second choice may come before the page is drawn again
   const near = store.moments.length ? store.moments : [];
   return h("div.filters", { key: "filters" },
     h("div.tabs", { role: "group", "aria-label": "View" }, h("button", { type: "button", "aria-pressed": String(view === "board"), onclick: () => ctx.go("board") }, icon("board", 18), "Board"), h("button", { type: "button", "aria-pressed": String(view === "globe"), onclick: () => ctx.go("globe") }, icon("globe", 18), "Globe")),
