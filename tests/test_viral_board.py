@@ -37,6 +37,31 @@ class Gathering(ViralCase):
         self.read(force=True)
         self.assertEqual((self.rows(), {r["id"] for r in self.core.store.all("SELECT id FROM hot")}), (n, ids))
 
+    def test_a_new_app_shows_the_most_watched_clip_after_the_first_answer(self):
+        """Eleven questions take a dozen seconds. Nobody waits for the last one."""
+        page, early = [], lambda: self.core.store.val("SELECT count(*) FROM event WHERE topic='viral' AND body LIKE '%first%'")
+
+        def second(url):
+            page.append([x["title"] for x in board.listing(self.core, self.ws)["viral"]])
+            return file("dailymotion_ko")
+        self.net.on(r"languages=en", file("dailymotion_all"))
+        self.net.on(r"languages=ko", second)
+        self.read()
+        asked = [u for u in self.net.asked if "api.dailymotion.com" in u]
+        self.assertIn("languages=en", asked[0], "the list with the most watched clips, not the one that is called trending")
+        self.assertIn("languages=ko", asked[1])
+        self.assertTrue(page[0], "the first answer is on the page while the second question is being asked")
+        self.assertEqual(early(), 1)
+        self.clock.advance(HOUR)
+        self.read()
+        self.assertEqual(early(), 1, "later the old list stands there until the whole new one is here")
+
+    def test_a_new_app_whose_first_answer_fails_goes_on_with_the_next(self):
+        self.net.on(r"languages=en", Transient("api.dailymotion.com answered 503."))
+        r = self.read()
+        self.assertEqual(r["sources"]["dailymotion"]["state"], "partial")
+        self.assertGreater(len(board.listing(self.core, self.ws)["viral"]), 5)
+
     def test_a_fast_place_is_shown_while_a_slow_one_is_still_asked(self):
         asked, go = threading.Event(), threading.Event()
 

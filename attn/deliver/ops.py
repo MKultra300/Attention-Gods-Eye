@@ -131,5 +131,5 @@ def cancel(core, c, ws: str, op_id: str, actor: str, why: str = "Cancelled by a 
 
 def in_flight(c, ws: str, account: str | None = None) -> list[dict]:
     """What a stop cannot call back by itself: bytes on the way, unknown outcomes, posts the platform will publish on its own, films a person has in hand."""
-    q = "SELECT * FROM op WHERE workspace_id=? AND (state IN('dispatching','unknown','uploaded','processing','scheduled') OR (kind='publish' AND state='ready' AND dispatched_at IS NOT NULL))" + (" AND account_id=?" if account else "")
-    return [{"op": r["id"], "state": r["state"], "say": "Opened by you, not confirmed" if r["state"] == "ready" else SAY[r["state"]], "account": r["account_id"], "edition": r["edition_id"], "publish_at": r["publish_at"], "post": r["provider_ref"]} for r in c.execute(q, (ws, account) if account else (ws,))]
+    q = "SELECT *,(SELECT json_extract(meta,'$.title') FROM edition WHERE id=op.edition_id) AS title FROM op WHERE workspace_id=? AND (state IN('dispatching','unknown','uploaded','processing','scheduled') OR (kind='publish' AND state='ready' AND dispatched_at IS NOT NULL))" + (" AND account_id=?" if account else "")
+    return [{"op": r["id"], "state": r["state"], "say": "Opened by you, not confirmed" if r["state"] == "ready" else SAY[r["state"]], "account": r["account_id"], "edition": r["edition_id"], "title": r["title"] or "", "publish_at": r["publish_at"], "post": r["provider_ref"]} for r in c.execute(q, (ws, account) if account else (ws,))]

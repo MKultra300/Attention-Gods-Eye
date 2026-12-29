@@ -5,7 +5,7 @@ import json
 from urllib.parse import urlsplit
 
 from .. import clips
-from ..viral import share
+from ..viral import lines, share
 from ..deliver import accounts, hand, ops
 from ..kernel import audit, events
 from ..kernel.clock import DAY
@@ -14,6 +14,7 @@ from ..kernel.errors import Conflict, Invalid
 from .actions import F, act, tx
 from .door import Ask, Door
 from .http import File
+from .share import kinds
 
 SITES = {"tiktok": ("tiktok.com",), "instagram": ("instagram.com",), "youtube": ("youtube.com", "youtu.be"), "facebook": ("facebook.com", "fb.watch")}
 
@@ -95,7 +96,7 @@ def _(q):
 
 
 def page(q: Ask) -> dict:
-    return {**hand.listing(q.core, q.core.store.c, q.ws, q.actor), "shared": share.recent(q.core, q.ws, q.core.clock.now() - 30 * DAY), "learned": share.learned(q.core, q.ws), "channel": share.channel(q.core, q.ws)}
+    return {**hand.listing(q.core, q.core.store.c, q.ws, q.actor), "shared": share.recent(q.core, q.ws, q.core.clock.now() - 30 * DAY), "learned": share.learned(q.core, q.ws), "lines": lines.view(q.core, q.ws), "kinds": kinds(q), "channel": share.channel(q.core, q.ws)}
 
 
 def video(q: Ask) -> File:

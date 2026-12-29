@@ -14,6 +14,7 @@ ADAPTERS = {"youtube": {"name": "YouTube Shorts", "live": "https://www.googleapi
             "export": {"name": "Download package", "live": "", "visibility": ["private"]},
             "hand": {"name": "Posted by you", "live": "", "visibility": ["public"]}}
 OWN = ("export", "hand")  # nothing leaves by itself: a person carries it out
+LINES = ("telegram", "discord", "bluesky", "mastodon", "service")  # networks that take the link of a clip from the app. Films never go there
 NOT_BUILT = {"tiktok": "TikTok allows only private posts from apps it has not audited. Post there yourself, from the page Post.", "instagram": "Needs a Meta app review and a professional account. Post there yourself, from the page Post.",
              "facebook": "Needs a Meta app review and a Page. Post there yourself, from the page Post."}
 MODES = {"observe": "Find and rank stories. Make nothing.", "review": "Prepare previews and wait for a person.", "autopilot": "Verify, produce, schedule and post within a signed limit."}
@@ -96,15 +97,25 @@ def update(c, now: int, ws: str, actor: str, aid: str, expect: int, **f) -> int:
     return v
 
 
-def get(c, ws: str, aid: str) -> dict:
+_full = lambda r: {**dict(r), "langs": json.loads(r["langs"]), "quiet": json.loads(r["quiet"])}
+
+
+def get(c, ws: str, aid: str, line: bool = False) -> dict:
+    """One destination. With `line` also a network that takes only links; everything that moves films does not know those."""
     r = c.execute("SELECT * FROM account WHERE id=? AND workspace_id=?", (aid, ws)).fetchone()
-    if r is None:
+    if r is None or r["adapter"] in LINES and not line:
         raise NotFound("No such destination in this workspace.")
-    return {**dict(r), "langs": json.loads(r["langs"]), "quiet": json.loads(r["quiet"])}
+    return _full(r)
 
 
 def listing(c, ws: str) -> list[dict]:
-    return [{**dict(r), "langs": json.loads(r["langs"]), "quiet": json.loads(r["quiet"])} for r in c.execute("SELECT * FROM account WHERE workspace_id=? ORDER BY created_at", (ws,))]
+    """The destinations for films."""
+    return [_full(r) for r in c.execute(f"SELECT * FROM account WHERE workspace_id=? AND adapter NOT IN{LINES} ORDER BY created_at", (ws,))]
+
+
+def lines(c, ws: str) -> list[dict]:
+    """The networks that the app serves with links, as long as they are not given up."""
+    return [_full(r) for r in c.execute(f"SELECT * FROM account WHERE workspace_id=? AND adapter IN{LINES} AND status<>'revoked' ORDER BY created_at,rowid", (ws,))]
 
 
 def seed_export(c, now: int, ws: str, langs: list[str]) -> str:

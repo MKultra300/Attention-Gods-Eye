@@ -15,7 +15,7 @@ from ..kernel.authority import ROLES
 from ..kernel.clock import DAY, HOUR, MINUTE
 from ..kernel.errors import NotFound
 from ..story.lang import MARKET
-from ..viral import board
+from ..viral import board, lines as sends
 
 EVERY, KEEP = 10 * MINUTE, 7 * DAY
 SAME = 7 * DAY  # two events of one kind that lie further apart are two events
@@ -100,7 +100,7 @@ def build(core, ws: str, who: dict | None) -> dict:
         w = c.execute("SELECT * FROM workspace WHERE id=?", (ws,)).fetchone()
         if w is None:
             raise NotFound("No such workspace.")
-        acc = accounts.listing(c, ws)
+        acc, own = accounts.listing(c, ws), accounts.lines(c, ws)
         st = [dict(r) for r in c.execute("SELECT * FROM story WHERE workspace_id=? AND kind<>'clip' AND (updated_at>? OR state IN('verified','held')) ORDER BY COALESCE(event_at,updated_at) DESC LIMIT 80", (ws, now - 14 * DAY))]
         eds = editions(c, ws, [s["id"] for s in st])
         from_: dict[str, list] = {}
@@ -119,7 +119,7 @@ def build(core, ws: str, who: dict | None) -> dict:
         depth = {r["kind"]: r["n"] for r in c.execute("SELECT kind,count(*) n FROM job WHERE workspace_id=? AND state IN('queued','leased') AND not_before<=? GROUP BY kind", (ws, now))}
         m = who and c.execute("SELECT role,langs FROM membership WHERE workspace_id=? AND principal_id=?", (ws, who["principal_id"])).fetchone()
         out = {"cursor": events.head(c), "now": now, "live": True, "me": {"role": m["role"], "langs": json.loads(m["langs"]), "can": sorted(ROLES[m["role"]])} if m else None, "workspace": {"id": ws, "name": w["name"], "tz": w["tz"], "practice": bool(w["practice"])}, "mode": backup.mode(c),
-               "stop": core.stop.state(ws, [a["id"] for a in acc]),
+               "stop": core.stop.state(ws, [a["id"] for a in (*acc, *own)]), "lines": [{k: a[k] for k in ("id", "label", "adapter", "status", "environment")} for a in own],
                "stories": [{**{k: s[k] for k in ("id", "slug", "kind", "title", "category", "state", "event_at", "expires_at", "updated_at", "version", "trace_id")}, "why": s["hold_reason"] or "", "angle": json.loads(s["angle"]).get("text", ""), "sources": from_.get(s["id"], []), "editions": eds.get(s["id"], {})} for s in st],
                "accounts": [{k: a[k] for k in ("id", "platform", "label", "environment", "adapter", "status", "status_detail", "mode", "langs", "market", "tz", "quiet", "spacing_ms", "daily_cap", "visibility_max", "version", "external_id")} for a in acc],
                "films": films, "clips": made, "ops": ops, "sources": src, "inbox": box, "incidents": inc, "workers": workers(core), "queue": depth,
@@ -155,9 +155,12 @@ def home(core, s: dict) -> dict:
     ready, wait = ([e for x in q for e in x["editions"]] for q in (post, wait))
     kind, waits = ("clip" if all(x["ref_kind"] == "film" for x in post) else "film") + ("" if len(ready) == 1 else "s"), f"{len(wait)} finished video{'s' if len(wait) != 1 else ''} wait{'s' if len(wait) == 1 else ''} for your review"
     held = [e for x in s["stories"] for e in x["editions"].values() if e["state"] == "held"]
-    nxt = plan[0] if plan else None
+    nxt, alone = plan[0] if plan else None, sorted((x for x in sends.view(core, s["workspace"]["id"]) if x["next"]), key=lambda x: x["next"])
+    if alone and (nxt is None or alone[0]["next"] < nxt["publish_at"]):  # a network that takes the best clip by itself
+        x = alone[0]
+        nxt, plan = {"title": f"The best clip of the {sends.WHEN[x['when']][1]}", "publish_at": x["next"]}, []
     ships = {"title": nxt["title"] if nxt else f"{len(ready)} {kind} wait{'s' if len(ready) == 1 else ''} for your press" if ready else waits if wait else "Nothing is planned", "at": nxt["publish_at"] if nxt else None, "n": len(plan), "ids": [o["id"] for o in plan],
-             "text": f"To {nxt['to']} as {nxt['visibility']}." if nxt else "Nothing goes out by itself." if ready else "Nothing ships until you approve it." if wait else "Zero posts is a fine outcome.",
+             "text": (f"To {nxt['to']} as {nxt['visibility']}." if plan else f"To {alone[0]['label']}, by itself.") if nxt else "Nothing goes out by itself." if ready else "Nothing ships until you approve it." if wait else "Zero posts is a fine outcome.",
              "note": " ".join(([f"{waits} as well."] if ready and wait and not nxt else []) + ([f"{len(held)} edition{'s are' if len(held) != 1 else ' is'} on hold."] if held else []))}
     d = s["inbox"]
     first = next((x for x in d if x["kind"] != "review" or x["next_action"]["view"] != "post"), None)  # the finished clips stand on Home themselves
@@ -166,7 +169,10 @@ def home(core, s: dict) -> dict:
     live = [a for a in s["accounts"] if a["environment"] == "live" and a["status"] == "connected" and a["adapter"] not in accounts.OWN]
     m, spent = s["money"], sum(b["spent"] for b in s["money"]["budgets"])
     views = core.store.one("SELECT COUNT(*) n, MAX(arrived_at) at FROM metric WHERE workspace_id=? AND mode='live'", s["workspace"]["id"])
-    audience = "No audience numbers yet, because no live channel is connected." if not live else "No audience numbers have arrived yet." if not views["n"] else "Audience numbers are in."
+    week = lambda n: core.store.val("SELECT count(DISTINCT url) FROM share WHERE workspace_id=? AND at>? AND at<=? AND state NOT IN('waiting','refused')", s["workspace"]["id"], core.clock.now() - 7 * n * DAY, core.clock.now() - 7 * (n - 1) * DAY)
+    out, before = week(1), week(2)
+    told = f"{out or 'No'} clip{'s' * (out != 1)} went out this week, {before or 'none'} the week before." if out or before else "No audience numbers yet."
+    audience = f"{told} Views stand in each network’s own app." if not live else "No audience numbers have arrived yet." if not views["n"] else "Audience numbers are in."
     cur = m["budgets"][0]["currency"] if m["budgets"] else "USD"
     limit = sum(b["limit"] for b in m["budgets"])
     change = {"title": f"{spent / 1e6:,.2f} {cur} spent this month", "n": spent, "ids": [b["id"] for b in m["budgets"]], "text": audience, "note": f"The limit is {limit / 1e6:,.2f} {cur}." if limit else "Spending is off until you set a limit."}

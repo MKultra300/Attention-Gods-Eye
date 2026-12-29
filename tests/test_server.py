@@ -117,8 +117,8 @@ class Table(CoreCase):
         app = App(self.core, 0, 8728)
         self.addCleanup(app.server_close)
         without = {r.name for r in app.door.rows if r.method == "POST" and r.perm in STEP_UP and not r.step_up}
-        signed = {"update.trust", "update.distrust", "update.standing", "update.approve", "update.back", "update.renew"}  # the passphrase in their own form makes the signature: see test_updates.OnThePage
-        self.assertEqual(without, signed | {"source.toggle", "recovery.look", "change.hidden", "change.reject", "change.trial"})  # reversible, reading a channel, stricter, and the owner's private look at a copy
+        signed = {"update.trust", "update.distrust", "update.standing", "update.approve", "update.back", "update.renew", "line.connect", "line.change"}  # the passphrase in their own form makes the signature: see test_updates.OnThePage and test_lines.Connect
+        self.assertEqual(without, signed | {"source.toggle", "recovery.look", "change.hidden", "change.reject", "change.trial", "line.end"})  # reversible, reading a channel, stricter, a permission that ends, and the owner's private look at a copy
         opened = {r.path for r in app.door.rows if r.perm == OPEN}
         self.assertEqual(opened, {"/api/session", "/connect/youtube/callback", "/api/login", "/api/setup"})
 
@@ -647,6 +647,7 @@ class Buttons(Served):
         with self.core.store.tx() as c:
             pick["op"] = pick["post"] = "id=" + hand.give(self.core, c, self.ws, e["id"], e["digest"], hand.places(c, self.ws)[0]["id"], [hand.places(c, self.ws)[0]["id"]], self.owner)["id"]
             look = lists.clip("nasa", "x1", "https://images.nasa.gov/details/x1", "A walk on the Moon") | {"reuse": "check", "note": "A brand can be seen."}
+            pick["line"] = "id=" + ins(c, "account", id=new_id("ac"), workspace_id=self.ws, platform="telegram", environment="live", adapter="telegram", external_id="@clips", label="Clips", status="connected", created_at=self.clock.now())
             pick["viral"] = "id=" + board.put(self.core, c, self.ws, sources.get(c, self.ws, "nasa"), look, self.clock.now())
         rel = Releases(self.home, base(self.home / "installed"), self.clock.now)
         rel.start()

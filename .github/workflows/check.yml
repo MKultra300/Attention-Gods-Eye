@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        on: [macos-latest, macos-15, ubuntu-latest, ubuntu-24.04-arm]
+        on: [macos-latest, ubuntu-latest, ubuntu-24.04-arm]
     concurrency: # Linux: only the newest change. A Mac is often waited for, and a newer change does not take its place in the line.
       group: check-${{ matrix.on }}${{ startsWith(matrix.on, 'macos') && github.run_id || '' }}
       cancel-in-progress: true

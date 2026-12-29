@@ -43,6 +43,20 @@ curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claud
 
 **Everything goes out as the clip's own link with its maker's name.** Nothing is copied, so there is nothing to strike.
 
+## Let the app post by itself
+
+Telegram, Discord, Bluesky and Mastodon take the link from the app at once: no page opens, and you press nothing there. A Facebook page, LinkedIn or X can be reached through Zapier, Make, IFTTT or n8n, if you have an account there: put the field “text” into the post there, and for X the field “short”, which fits into 280 letters.
+
+1. Press **Connect a network** on Home and choose one. The form says what to do there; it takes about two minutes.
+2. Sign with your password: links of clips, at this one place, at most 50 a day, for 90 days.
+3. From now on **Share** goes there too. You have eight seconds for **Undo**; after that you delete the post there.
+
+**Day and night:** tick *Also post the best clip of every hour by itself*, or choose **Change** later on [Post](#/post): every hour, every 3 or 6 hours, once a day, once a week, and in which languages. Nobody looks at these clips before they go out. Clips about harm and politics are left out of the lists, but no filter is perfect. Your computer has to be switched on and connected.
+
+* [Post](#/post) shows what became of each post, with its link. **It may be there** means that the network did not answer: look, then press *It is there* or *Send it again*. The app never tries that by itself, so nothing stands there twice.
+* **Disconnect** ends the permission and deletes the key here. A week before a permission ends, the inbox asks you to renew it.
+* **Pause a channel** and **Stop all publishing** work here too.
+
 ## It learns
 
 After six choices the app brings clips like those you share to the front, by language, subject, length and maker. A clip moves by a few places at most, and the reason stands beside it. [Post](#/post) says what it learned, and there you switch it off or make it forget. The counts stay on this computer.

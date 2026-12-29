@@ -75,7 +75,24 @@ The owner's correction (BRIEF, amendment 10): the app does not make clips. It fi
 | How is a clip watched? | In the player of its own network, and only after a press: before that no network hears of the person |
 | Does it still make films? | Only when asked: with the person's own video, a film whose maker allows a copy, or stories switched on under Workflows. A new installation makes none |
 
-Modules `attn/viral/share.py` (rules), `attn/server/share.py` (buttons), `attn/browse.py`, `web/js/share.js`; tables `share`, `taste`; migration 10. The share addresses of X, Threads, Bluesky, Telegram and WhatsApp are described by these networks themselves; those of Facebook, Reddit and LinkedIn are in general use, but no page of theirs that describes them could be read from here.
+Modules `attn/viral/share.py` (rules), `attn/server/share.py` (buttons), `attn/browse.py`, `web/js/share.js`; tables `share`, `taste`; migrations 10 and 11. The share addresses of X, Threads, Bluesky, Telegram and WhatsApp are described by these networks themselves; those of Facebook, Reddit and LinkedIn are in general use, but no page of theirs that describes them could be read from here.
+
+### Networks the app serves by itself (29 December 2026, as built)
+
+Every press above ends with a last press on each network. Some networks take a post from a program with a key that a person can make there in a minute, without a review by the network: Telegram, Discord, Bluesky and Mastodon. For a Facebook page, LinkedIn or X the app hands the text to a service that the owner already has an account with (an https webhook of Zapier, Make, IFTTT or n8n).
+
+| Question | Decision |
+| --- | --- |
+| What may leave? | Links of clips, at this one place, in public, at most fifty a day, for ninety days. The owner signs exactly that when connecting; the key is locked in the vault. Posting by itself is off until somebody switches it on |
+| What is it in the data? | A row of `account`, so that Stop, pause, permissions and backups work on it like on every channel. Films never go there: `accounts.listing` leaves these rows out, `accounts.lines` gives them |
+| What decides in the last moment? | `lines.send` looks again: paused or stopped, permission, key, today's count, and whether the clip has waited longer than six hours |
+| How does nothing go out twice? | One row for each clip and place. It says `sending`, and the backup has it, before the first byte leaves. No connection: nothing can have arrived, try again. A lost answer: Bluesky and Mastodon know our mark and take the same post only once, so it is asked again while they remember it (six hours, 55 minutes). The others do not: it stays `unclear`, and only a person who has looked sends it again. After a backup was brought back, `sending` becomes `unclear` and `waiting` becomes "not sent" |
+| What goes out by itself? | After every reading of the lists the first clip that is not there yet, in the order of Home, from lists read in the last two hours. Never two in line: after a night without a connection one goes out, not ten. Not what somebody pasted, and nothing about harm or politics. Nobody has looked at it, and the page says so |
+| And Undo? | A press waits eight seconds before it leaves, so Undo is in time. After that the app names the place where the post has to be deleted by hand |
+| When something breaks? | A network that is slow or says "too many" is asked again when it says so. A key that is refused blocks this one place and puts one line into the inbox; the others go on. Connected again, it is the same place and knows what it has had |
+| Does it teach the app? | No. Only what a person shares and skips does |
+
+Modules `attn/deliver/open.py` (the networks), `attn/viral/lines.py` (rules). Tested against stand-ins on this computer that answer the way the networks' own documents say; their servers could not be reached from where this was built, so no real post has been made. The documents: [Telegram](https://github.com/tdlib/telegram-bot-api/blob/master/telegram-bot-api/Client.cpp), [Discord](https://github.com/discord/discord-api-docs/blob/main/developers/resources/webhook.mdx), [Bluesky](https://github.com/bluesky-social/bsky-docs/blob/main/docs/advanced-guides/posts.md), [Mastodon](https://github.com/mastodon/documentation/blob/main/content/en/methods/statuses.md). Bluesky's limit of 300 letters is in general use here but was not found in such a document.
 
 ## Films from other films (26 December 2026, as built)
 
@@ -188,6 +205,8 @@ These are the invariants. A change that breaks one is a defect, whatever it impr
 **The door (`server/door.py`).** Every address the app answers is one row in a table: method, path, the permission it needs, whether it needs the password again, and its handler. A row without a permission cannot be registered, so a forgotten check is a start-up error instead of a hole. Before a handler runs, the door checks in this order: the request names this computer as its host (stops a hostile website from pointing its own name here), a write comes from our own page, the session is alive, the write token of that session is present, the role holds the permission in that workspace. The same table produces the role test: every row against every role in two workspaces.
 
 **The box (`change/box.py`).** Code of an added feature never runs inside the app. It runs as its own process with no network, no view of the home folder, no inherited secrets and hard limits on time, memory and files. It talks in lines of JSON to the host, and the host answers only what the package's signed manifest asked for and the owner approved. Its screen part runs in a separate frame that may run its own script and nothing else: no network, no cookies, no access to the page around it.
+
+On Linux the kernel closes the box (Landlock for files, a list of permitted system calls, a network space of its own where the system allows it), on a Mac the system's own sandbox does. Three things differ on a Mac: added code may start threads, which end with the box; it can see the names in the top folder `/`, not what is inside; and its memory is watched from outside twenty times a second instead of being capped by the kernel. `attn/change/cage.py` tries every door before the first feature may run, and where one stays open no added code runs at all. Tested on GitHub's Macs with an Apple chip (macOS 26).
 
 **Proof (`attn/proof.py`, `checks/`).** `checks/scope.json` freezes 27 checks and their parts before anything is scored; each part names the proof it needs and its kind: seen in real work, tried in a closed room, tried with a stand-in or a faster clock, seen by people, or checked by somebody else. One kind never stands in for another.
 

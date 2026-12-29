@@ -545,6 +545,41 @@ module.exports = {
       return out;
     } finally { await strict.close(); }
   },
+  // a network that the app serves itself: connected once, and from then on the same press reaches it, or the best clip goes there alone
+  async share_lines({ d, open, go, shot }) {
+    const p = await open({ width: 1440, height: 900 }), main = p.locator('#main'), box = main.locator('[data-role=share]'), title = () => box.locator('h2').innerText(), dlg = p.locator('dialog[open]'), tabs = [], out = { found: [] };
+    const other = (x) => p.waitForFunction((y) => { const t = document.querySelector('#main .sharing h2'); return t && t.innerText !== y; }, x);
+    p.context().on('page', (q) => tabs.push(q));
+    await box.waitFor(); await p.evaluate(AXE);
+    for (const name of ['X', 'Facebook', 'Threads', 'YouTube']) await box.getByLabel(name, { exact: true }).uncheck();
+    await box.getByRole('button', { name: 'Connect a network' }).click();
+    await dlg.waitFor();
+    out.kinds = await dlg.locator('li button strong').allInnerTexts(); out.found.push(...await judge(p)); await shot(p, 'lines-kinds');
+    await dlg.getByRole('button', { name: /^Telegram/ }).click();
+    await dlg.getByLabel(/^The key of your bot/).fill(d.key); await dlg.getByLabel(/^Your channel/).fill('@world_clips'); await dlg.getByLabel(/^Your password/).fill(d.phrase);
+    out.steps = await dlg.innerText(); out.found.push(...await judge(p)); await shot(p, 'lines-form');
+    await dlg.getByRole('button', { name: 'Connect a network' }).click();
+    await box.locator('.net', { hasText: 'World Clips' }).waitFor();
+    out.how = await box.locator('.todo > p', { hasText: 'at once' }).innerText(); out.title = await title(); out.text = await box.locator('details .pre').textContent();
+    await shot(p, 'lines-home');
+    await box.getByRole('button', { name: 'Share', exact: true }).click(); await other(out.title);
+    const after = await title(); // read before the press: Undo can be quicker than the next question
+    await p.locator('#toasts').getByRole('button', { name: 'Undo' }).last().click(); await other(after);
+    out.taken = await box.locator('.net.done').count(); out.tabs = tabs.length;
+    await box.getByRole('button', { name: 'Share', exact: true }).click(); await other(out.title); out.next = await title();
+    await go(p, 'post');
+    const book = main.locator('[data-role=shared]').first(), row = main.locator('[data-role=line]');
+    out.link = await book.getByRole('link', { name: /World Clips/ }).getAttribute('href', { timeout: 25000 }); out.row = await row.innerText(); out.found.push(...await judge(p)); await shot(p, 'lines-post');
+    await row.getByRole('button', { name: /^Change/ }).click();
+    await dlg.getByLabel('Every hour, the best of the hour').check(); await dlg.getByLabel(/^Your password/).fill(d.phrase); await dlg.getByRole('button', { name: 'When clips go there', exact: true }).click();
+    await row.getByText(/Next at/).waitFor(); out.alone = await row.innerText(); await shot(p, 'lines-alone');
+    await go(p, 'home'); await box.waitFor(); out.home = await box.locator('.todo > p', { hasText: 'By itself' }).innerText();
+    await p.getByRole('button', { name: /^Pause/ }).first().click();
+    await dlg.locator('li', { hasText: 'World Clips' }).getByRole('button', { name: /^Pause/ }).click();
+    const bar = p.locator('.under .notice', { hasText: 'World Clips is paused since' }); await bar.waitFor(); out.paused = await bar.innerText();
+    out.off = await box.getByLabel(/^World Clips/).isDisabled(); await shot(p, 'lines-paused');
+    return out;
+  },
   async share_computer({ open }) {
     const p = await open(), box = p.locator('#main [data-role=share]'), tabs = [];
     p.context().on('page', (q) => tabs.push(q.url()));
@@ -576,6 +611,21 @@ module.exports = {
     const answered = p.waitForResponse((r) => r.url().includes(`clip=${a}`));
     free(); await answered; await p.waitForTimeout(300);
     return { seen: await p.evaluate(() => window.seen) };
+  },
+  /** Two ticks taken away one after the other, while every answer about the page is slow. What is ticked at any moment is written down. */
+  async share_ticks({ open }) {
+    const p = await open(), box = p.locator('#main [data-role=share]'), out = {};
+    let slow = false, free;
+    const held = new Promise((r) => { free = r; });
+    await box.waitFor();
+    await p.route(/\/share\?/, async (r) => { const got = await r.fetch(); if (slow) await held; await r.fulfill({ response: got }); });
+    await p.evaluate(() => { const t = () => [...document.querySelectorAll('#main .nets input:checked')].map((x) => x.parentElement.textContent).join(' '); window.seen = [t()]; const f = () => { if (t() !== window.seen.at(-1)) window.seen.push(t()); requestAnimationFrame(f); }; f(); });
+    slow = true;
+    for (const n of ['X', 'Facebook']) { const saved = p.waitForResponse((r) => r.url().includes('share.to')); await box.getByLabel(n, { exact: true }).click(); await saved; await p.waitForTimeout(250); }
+    free(); await p.waitForTimeout(700);
+    out.seen = await p.evaluate(() => window.seen);
+    await p.reload(); await box.waitFor(); out.kept = await box.locator('.nets input:checked').evaluateAll((l) => l.map((x) => x.parentElement.textContent).join(' '));
+    return out;
   },
   async share_play({ open, shot }) {
     const p = await open({ width: 1440, height: 900 }), box = p.locator('#main [data-role=share]'), asked = [], out = {};

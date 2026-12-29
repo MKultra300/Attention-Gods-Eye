@@ -48,8 +48,14 @@ def _ask(net, key: str, patience: float = 30, headers: dict | None = None):
 
 # reading ---------------------------------------------------------------------------------------------------------------------------------
 def _dailymotion(core, net, ws, now, mem):
-    full = now - mem.get("month", 0) >= 6 * HOUR - SLACK
-    out = lists.dailymotion(_ask(net, "dailymotion"), now, list(LANGS), full)
+    full, src = now - mem.get("month", 0) >= 6 * HOUR - SLACK, core.store.one("SELECT * FROM source WHERE workspace_id=? AND key='dailymotion'", ws)
+
+    def early(clips: list) -> None:
+        """A new app has nothing to show yet, so its first answer stands on the page at once. A dozen seconds later the whole list is there."""
+        with core.store.tx() as c:
+            _keep(core, c, ws, src, {"clips": [x for x in clips if x["lang"] in ("", *LANGS)]}, now)
+            events.emit(c, core.clock.now(), ws, "viral", "dailymotion", {"state": "first"})
+    out = lists.dailymotion(_ask(net, "dailymotion"), now, list(LANGS), full, early if src["last_ok_at"] is None else None)
     out["clips"] = [x for x in out["clips"] if x["lang"] in ("", *LANGS)]
     keep = {x["id"] for w in lists.WINDOWS for la in ("", *LANGS) for x in sorted((x for x in out["clips"] if la in ("", x["lang"])), key=lambda x: -x["numbers"][w])[:40]}
     return {**out, "clips": [x for x in out["clips"] if x["id"] in keep], "mem": {"month": now} if full else {}}

@@ -50,8 +50,8 @@ DM = "id,title,url,views_total,views_last_hour,views_last_day,views_last_week,vi
 
 WRITING = (("ko", "가-힣"), ("ja", "ぁ-ゖァ-ヺ"), ("hi", "\u0900-\u097f"), ("ru", "\u0400-\u04ff"), ("ar", "\u0600-\u06ff"), ("th", "\u0e00-\u0e7f"), ("zh", "\u4e00-\u9fff"), ("vi", "ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ"))
 SPEECH = {k: set(v.split()) for k, v in {
-    "en": "the a an of to in and is are for on with at from his her this that what how why after by you your it he she they be has have not new was will its who when", "fr": "le la les l d des du de une est et pour dans que qu qui sur avec au aux en ce cette il elle son sa ses pas plus leur s",
-    "es": "el los las una del de y con para que en se su es al lo por más la fue así", "pt": "o os as uma do da dos das de para com não que em é um na no", "it": "il lo gli di che per con una del della dei è la nel sono", "de": "der die das und ist nicht mit für von den dem ein eine auf im zu aus sind",
+    "en": "the a an of to in and is are for on with at from his her this that what how why after by you your it he she they be has have not new was will its who when", "fr": "le la les l d des du de une est et pour dans que qu qui sur avec au aux en ce cette il elle son sa ses pas plus leur s saison épisode bande annonce vostfr",
+    "es": "el los las una del de y con para que en se su es al lo por más la fue así temporada capítulo tráiler oficial español subtitulado", "pt": "o os as uma do da dos das de para com não que em é um na no série temporada capítulo dublado legendado", "it": "il lo gli di che per con una del della dei è la nel sono", "de": "der die das und ist nicht mit für von den dem ein eine auf im zu aus sind",
     "id": "yang dan di untuk dengan ini dari itu bikin tidak ke", "tr": "ve bir bu için ile çok nasıl", "nl": "de het een van en is op voor met niet zijn", "pl": "w z na i nie się jest do że"}.items()}
 
 OWN = (("pt", "ãõ"), ("de", "äöß"), ("es", "ñ¿¡"), ("tr", "ğış"), ("pl", "łąęż"), ("fr", "êèàùœîûç"))  # letters that give a language away
@@ -74,16 +74,16 @@ def tongue(title: str, said: str) -> str:
     return said
 
 
-def dailymotion(ask: Ask, now: int, langs: list[str], full: bool) -> dict:
-    """The newest clips in every language, and from time to time the best of the month."""
+def dailymotion(ask: Ask, now: int, langs: list[str], full: bool, early=None) -> dict:
+    """The most watched of the last two days in every language, and from time to time the best of the month. `early` gets the clips of the first answer while the others are still asked for."""
     s = lambda ms: (now - ms) // 1000
-    asks = [{"sort": "trending"}] + [{"sort": "visited", "languages": la, "created_after": s(2 * DAY)} for la in langs] + ([{"sort": "visited", "languages": la, "created_after": s(30 * DAY)} for la in langs] if full else [])
-    clips, note, got = {}, "", 0
+    asks = [{"sort": "visited", "languages": la, "created_after": s(2 * DAY)} for la in langs] + [{"sort": "trending"}] + ([{"sort": "visited", "languages": la, "created_after": s(30 * DAY)} for la in langs] if full else [])
+    clips, notes, got = {}, [], 0
     for q in asks:
         try:
             d = body(ask("https://api.dailymotion.com/videos?" + urlencode({"fields": DM, "limit": 100, **q})), "Dailymotion")
         except (Transient, Permanent) as e:
-            note = e.message
+            notes.append(e.message)
             continue
         got += 1
         for x in d.get("list", []):
@@ -91,6 +91,10 @@ def dailymotion(ask: Ask, now: int, langs: list[str], full: bool) -> dict:
                 continue
             clips[x["id"]] = clip("dailymotion", x["id"], f"https://www.dailymotion.com/video/{x['id']}", x["title"], creator=text(x.get("owner.screenname"), 80), creator_url=text(x.get("owner.url"), 200), lang=tongue(x["title"], x.get("language") or "")[:2], seconds=x["duration"],
                                   published_at=x["created_time"] * 1000, thumb=x.get("thumbnail_240_url") or "", numbers={**{w: x.get(f"views_last_{w}") or 0 for w in WINDOWS}, "total": x.get("views_total") or 0})
+        if early and clips:
+            early(list(clips.values()))
+            early = None
+    note = " ".join(dict.fromkeys(notes))
     if not got:
         raise Transient(note, "source:dailymotion")
     return {"clips": list(clips.values()), "expected": len(asks), "got": got, "note": note}

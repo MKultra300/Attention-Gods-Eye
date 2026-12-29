@@ -1,6 +1,16 @@
 <!-- class: REFERENCE · what is new in each version, in plain words. The app shows it before an update. -->
 # What is new
 
+## 1.0.11
+
+* Networks the app serves by itself: connect Telegram, Discord, Bluesky or Mastodon once, and the same press on **Share** goes there without opening a page. A Facebook page, LinkedIn and X work through a service such as Zapier or Make.
+* Day and night, if you like: the best clip of every hour, day or week goes there by itself. You sign for it, for ninety days, and end it with one press.
+* On a new computer the first clip stands on the screen after about two seconds. Before, it took thirteen.
+* Trailers in Portuguese, Spanish and French are no longer taken for English ones when their channel is labelled English.
+* Home counts the clips that went out this week and the week before.
+* After a stop the app names the videos that were already on their way.
+* A network that you untick stays unticked at once; the tick no longer comes back for a moment.
+
 ## 1.0.10
 
 * Updates by one press: the app looks once a day whether a newer version is there, brings it when you say yes, and goes back by itself when it does not work.

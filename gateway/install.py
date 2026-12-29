@@ -233,7 +233,7 @@ class Plain(Service):
     def entry(self, program: Path) -> bytes:
         quoted = re.sub(r'(["`$\\])', r"\\\1", str(program)).replace("\\", "\\\\").replace("%", "%%")
         icon = str(self.p.app / "packaging/icon.png").replace("\\", "\\\\")
-        return f'[Desktop Entry]\nType=Application\nVersion=1.0\nName={NAME}\nComment=Find what is going viral, clip it, post it\nExec="{quoted}"\nIcon={icon}\nTerminal=false\nStartupNotify=false\nCategories=AudioVideo;Video;\n'.encode()
+        return f'[Desktop Entry]\nType=Application\nVersion=1.0\nName={NAME}\nComment=Find what is going viral and share it with the way to your channel\nExec="{quoted}"\nIcon={icon}\nTerminal=false\nStartupNotify=false\nCategories=AudioVideo;Video;\n'.encode()
 
 
 class Systemd(Plain):

@@ -27,7 +27,7 @@ def survey(core, ws: str) -> dict:
     """The recovery page of one workspace: facts first, then what is left to do."""
     s, c = core.store, core.store.c
     now, back, looked = core.clock.now(), _meta(core, "restored"), _meta(core, f"looked:{ws}")
-    chan = [dict(r) for r in s.all("SELECT id,label,platform,status,adapter FROM account WHERE workspace_id=? AND adapter NOT IN('export','hand')", ws)]
+    chan = [dict(r) for r in s.all("SELECT id,label,platform,status,adapter FROM account WHERE workspace_id=? AND adapter NOT IN('export','hand')", ws) if r["adapter"] not in accounts.LINES]
     strangers = [x for x in looked.get("strangers", []) if not x.get("settled")]
     money = [core.budget.summary(c, r["id"]) | {"name": r["name"]} for r in s.all("SELECT id,name FROM budget WHERE workspace_id=?", ws)]
     out = {"mode": mode(c), "restored": back or None, "history": core.anchor.problem(c), "backup": core.backup.status(),

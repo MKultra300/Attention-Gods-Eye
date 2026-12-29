@@ -4,8 +4,8 @@
 One app on your own computer for one loop:
 
 1. **See** the clip that people watch most right now, by the hour, day, week or month, on a living globe.
-2. **Share** it with one press. Every network you chose opens with the finished text: the clip's own link, its maker's name, and the way to your channel.
-3. **Next.** The next clip is there at once.
+2. **Share** it with one press. Every network you chose opens with the finished text: the clip's own link, its maker's name, and the way to your channel. Networks that you have connected get it without another press.
+3. **Next.** The next clip is there at once. If you like, the best clip of every hour goes out by itself, day and night.
 
 The app learns from what you share and skip, repairs itself when something breaks, and is updated from inside. Nothing is downloaded or copied, and one button stops everything.
 
@@ -21,6 +21,7 @@ State of 29 December 2026. "Tested" means automated tests; it does not mean used
 | List: YouTube | Built and tested with recorded answers. Needs your own free key; not yet read live |
 | TikTok, Instagram, Facebook | They give no list to an app like this. You paste a link, anywhere in the app, and it is ready to share |
 | Sharing on X, Facebook, Threads, YouTube, WhatsApp, Telegram, Reddit, Bluesky, LinkedIn | Built and tested in a browser with stand-ins for the networks' pages; not yet with real accounts. You press the last button on each network yourself |
+| Posting by itself on Telegram, Discord, Bluesky and Mastodon, and through a service on Facebook pages, LinkedIn and X | Built and tested with stand-ins that answer like these networks; no real post has been made yet. You connect each one once |
 | Sharing on TikTok, Instagram and YouTube Shorts | They take no links from elsewhere. A clip that lives on TikTok or Instagram gets a button for the repost in its own app |
 | Podcasts | Not covered: no podcast network takes links |
 | Learning from what you share and skip | Works; can be switched off and forgotten |

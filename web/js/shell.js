@@ -99,10 +99,13 @@ export async function stop(account = null) {
   }
 }
 
+/** Everything that can be paused by itself: the channels for films, and the networks that take links from the app. */
+const channels = (s) => [...s.accounts, ...(s.lines || [])];
+
 function pausePick() {
   const s = store.state;
   if (!s) return;
-  const list = s.accounts.map((a) => {
+  const list = channels(s).map((a) => {
     const x = s.stop.scopes[`ch:${a.id}`];
     return h("li.row", h("div.grow", h("strong", a.label), h("div.sub", x?.stopped ? `Paused ${stamp(x.at)}` : a.adapter === "export" ? "Saves files on this computer" : a.adapter === "hand" ? "You post there yourself" : `${a.environment === "test" ? "Practice channel" : "Real channel"}, ${a.status === "connected" ? "sending is possible" : "not connected"}`)),
       x?.stopped ? button("resume", { scope: `ch:${a.id}`, epoch: x.epoch }, { label: "Resume", perm: "resume", ic: "play", done: () => d.close() }) : h("button", { type: "button", onclick: () => { d.close(); stop(a); } }, icon("pause", 18), "Pause"));
@@ -114,7 +117,7 @@ function notices(ctx) {
   const s = store.state, out = [];
   if (halt) out.push(haltBox());
   if (!s) return out;
-  const all = [["install", s.stop.scopes.install], [`ws:${store.ws}`, s.stop.scopes[`ws:${store.ws}`]]].find(([, x]) => x?.stopped), one = s.accounts.filter((a) => s.stop.scopes[`ch:${a.id}`]?.stopped);
+  const all = [["install", s.stop.scopes.install], [`ws:${store.ws}`, s.stop.scopes[`ws:${store.ws}`]]].find(([, x]) => x?.stopped), one = channels(s).filter((a) => s.stop.scopes[`ch:${a.id}`]?.stopped);
   if (!s.stop.verified) out.push(h("div.notice.t-failed", { key: "unverified", role: "alert" }, icon("warn"), h("p", h("strong", "Publishing is held. "), `The stop record cannot be verified. ${s.stop.problem || ""}`)));
   if (all && halt?.state !== "done") out.push(h("div.notice.t-failed", { key: "stopped" }, icon("stop"), h("p", h("strong", "All publishing is stopped "), `since ${stamp(all[1].at)}. ${all[1].reason || ""}`), button("resume", { scope: all[0], epoch: all[1].epoch }, { label: "Resume publishing", perm: "resume", ic: "play" })));
   for (const a of all ? [] : one) out.push(h("div.notice.t-hold", { key: "p" + a.id }, icon("pause"), h("p", h("strong", `${a.label} is paused `), `since ${stamp(s.stop.scopes[`ch:${a.id}`].at)}.`), button("resume", { scope: `ch:${a.id}`, epoch: s.stop.scopes[`ch:${a.id}`].epoch }, { label: "Resume", perm: "resume", ic: "play" })));
@@ -134,7 +137,7 @@ function haltBox() {
   if (x.state === "unconfirmed") return h("div.notice.big.t-failed", { key: "halt", role: "alert" }, icon("warn", 28), h("div.grow", h("p", h("strong", "The stop is not confirmed. "), `The app has not answered for ${span(performance.now() - x.at)}. Posts may still go out. This window keeps trying every second.`), h("p", "On the computer that runs the app you can also use the recovery page. Its stop works without the app.")), h("a.btn", { href: "/recovery", target: "_blank", rel: "noopener" }, "Open the recovery page"), close);
   const f = x.answer.in_flight || [], n = f.length;
   return h("div.notice.big.t-out", { key: "halt", role: "alert" }, icon("stop", 28), h("div.grow", h("p", h("strong", `${who} ${x.account ? "is paused" : "is stopped"}. `), `The app confirmed it at ${time(x.answer.committed_at)}, ${(x.ms / 1000).toFixed(1)} s after you pressed. Nothing new is sent.`),
-    n ? h("p", `${n} ${n === 1 ? "post was" : "posts were"} already with a platform: `, f.map((o, i) => [i ? ", " : "", h("a", { href: `#/delivery/${o.id}` }, o.title || o.id)]), ". Each one is followed until its outcome is known.") : h("p", "Nothing was on its way.")), close);
+    n ? h("p", `${n} ${n === 1 ? "post was" : "posts were"} already with a platform: `, f.map((o, i) => [i ? ", " : "", h("a", { href: `#/${o.at || `delivery/${o.op}`}` }, o.title || o.op)]), ". Each one is followed until its outcome is known.") : h("p", "Nothing was on its way.")), close);
 }
 
 // search ------------------------------------------------------------------------------------------------------------

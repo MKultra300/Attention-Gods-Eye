@@ -23,7 +23,7 @@ LIMIT = 900.0  # seconds for everything together
 SLOWER, SLOWER_MS = 1.5, 150  # more than half as slow again, and noticeably so, stops an update
 AGAIN = 2  # how often both versions are measured once more before one of them is called slower
 LARGE = {"event", "topic_hour", "coverage_hour", "fetch", "heartbeat", "moment"}  # only counted: they grow every minute and can be made again
-KEEP = "grant_ audit op op_event receipt approval review money reservation budget consent right_ tombstone claim edition story account job proposal feature_kv".split()  # a lost row here is a loss for good
+KEEP = "grant_ audit op op_event receipt share approval review money reservation budget consent right_ tombstone claim edition story account job proposal feature_kv".split()  # a lost row here is a loss for good
 PROTECTED = ["test_kernel_core.AuthorityTests", "test_kernel_safety", "test_delivery.Working", "test_delivery.Faults", "test_delivery.StopNow", "test_delivery.Gate", "test_delivery.Recall", "test_server.Roles", "test_server.Attacks", "test_package", "test_releases"]
 
 

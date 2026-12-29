@@ -23,7 +23,7 @@ from attn.change.newer import Newer
 from attn.change.updates import Updates
 from attn.data import assets, records, rights
 from attn.discover import hourly, rank
-from attn.viral import board, share
+from attn.viral import board, lines, share
 from attn.kernel.clock import DAY, HOUR
 from attn.deliver import accounts, dispatch, hand, recall
 from attn.produce import studio
@@ -34,6 +34,7 @@ from gateway.releases import Releases, load, save
 from tests import receiver, test_delivery as delivery
 from tests.clip_support import Cutter, heard
 from tests.feature_kit import bundle, second
+from tests.open_support import BOT, networks
 from tests.support import HERE, PASS
 from tests.test_proof import SMALL as SMALL_SCOPE
 from tests.test_change_server import ASK, ChangeServed
@@ -601,7 +602,7 @@ class Lists(Seen):
 
         def loop():
             while not self.end.wait(0.1):
-                work.one(self.core, "t", ["viral.hour", "clip.find", "edition.render"])
+                work.one(self.core, "t", ["viral.hour", "clip.find", "edition.render", "share.send"])
             self.core.store.release_thread()
         t = threading.Thread(target=loop)
         t.start()
@@ -813,11 +814,42 @@ class Share(Lists):
         self.assertEqual(out["seen"], ["x.com", "www.facebook.com", "www.threads.com", "www.youtube.com"])
         self.assertEqual(out["noise"], [])
 
+    def test_a_tick_that_was_taken_away_does_not_come_back_for_a_moment(self):
+        out = self.see("share_ticks")
+        self.assertEqual(out["seen"], ["X Facebook Threads YouTube", "Facebook Threads YouTube", "Threads YouTube"])
+        self.assertEqual((out["kept"], out["noise"]), ("Threads YouTube", []))
+
     def test_a_late_answer_does_not_take_the_clip_off_the_screen_again(self):
         a, b, *_ = self.queue()
         out = self.see("share_late", a=a["id"])
         self.assertEqual(out["seen"], [b["title"], a["title"]], "after Undo the clip comes back once, and it stays")
         self.assertEqual(out["noise"], [])
+
+    def test_a_network_of_ones_own_gets_it_with_the_same_press(self):
+        a, b, *_ = self.queue()
+        nets, end = networks(self), threading.Event()
+
+        def tick():  # here the clock runs, so the first seconds after a press pass
+            while not end.wait(0.5):
+                self.clock.advance(500)
+        t = threading.Thread(target=tick)
+        t.start()
+        self.addCleanup(t.join)
+        self.addCleanup(end.set)
+        with mock.patch.object(lines, "HOLD", 3000):
+            out = self.see("share_lines", key=BOT, phrase=PASS)
+        self.assertEqual(out["kinds"], ["Telegram", "Discord", "Bluesky", "Mastodon", "Facebook page, LinkedIn, X and others"])
+        self.assertIn("@BotFather", out["steps"])
+        self.assertIn("World Clips gets it at once.", out["how"])
+        self.assertEqual((out["title"], out["taken"], out["tabs"]), (a["title"], 0, 0), "Undo in the first seconds: nothing had left yet, and no page opened for a network that needs none")
+        self.assertEqual([x["text"] == out["text"] for x in nets.of("telegram")], [True, False], "sent once after two presses and one Undo; the other one went out by itself, later")
+        self.assertNotIn("last button", out["how"], "there is none to press")
+        self.assertEqual((out["link"], out["next"]), ("https://t.me/world_clips/1", b["title"]))
+        self.assertIn("Telegram. Only when I press Share. 1 post so far.", out["row"])
+        self.assertIn("Every hour, the best of the hour. Next at", out["alone"])
+        self.assertRegex(out["home"], "^By itself: World Clips, next at ")
+        self.assertIn("is paused", out["paused"])
+        self.assertEqual((out["off"], out["found"], out["noise"]), (True, [], []))
 
     def test_the_computer_opens_them_all(self):
         with mock.patch.object(browse, "way", lambda: ["open"]), mock.patch.object(browse, "pages") as go:

@@ -1,6 +1,7 @@
 """A small HTTP client for outside writes: one allowed host, no redirects, hard timeouts, and failures that say whether anything may have arrived."""
 from __future__ import annotations
 
+import errno
 import http.client
 import json
 import os
@@ -15,6 +16,10 @@ from ..kernel.errors import Invalid
 
 class NoAnswer(Exception):
     """The request may or may not have arrived."""
+
+
+class NotSent(NoAnswer):
+    """No connection came about, so nothing can have arrived. Trying again is safe."""
 
 
 class Reply:
@@ -33,6 +38,14 @@ class Reply:
         if isinstance(e, str):
             return e
         return (e.get("errors") or [{}])[0].get("reason") or e.get("status") or f"http_{self.status}"
+
+
+def _never_left(e, why, body) -> bool:
+    """Only what broke while the connection was being made. A small body leaves in one piece, so a wait before that is a wait for the connection."""
+    if not isinstance(e, urllib.error.URLError):
+        return False
+    return isinstance(why, (socket.gaierror, ConnectionRefusedError, ssl.SSLCertVerificationError)) or getattr(why, "errno", None) in (errno.ENETUNREACH, errno.EHOSTUNREACH, errno.ENETDOWN) \
+        or isinstance(why, TimeoutError) and len(body or b"") < 65_536 or str(why).startswith("Tunnel connection failed")
 
 
 class _Stay(urllib.request.HTTPRedirectHandler):
@@ -66,4 +79,5 @@ class Http:
         except urllib.error.HTTPError as e:
             return Reply(e.code, e.headers, e.read(1 << 20))
         except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError, http.client.HTTPException, OSError) as e:
-            raise NoAnswer(f"No answer from {urlsplit(url).hostname}: {type(getattr(e, 'reason', e)).__name__}") from None
+            why = getattr(e, "reason", e)
+            raise (NotSent if _never_left(e, why, body) else NoAnswer)(f"No answer from {urlsplit(url).hostname}: {type(why).__name__}") from None

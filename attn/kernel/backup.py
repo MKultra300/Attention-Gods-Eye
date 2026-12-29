@@ -46,7 +46,7 @@ SINCE = {"story": "updated_at>=:t", "claim": "updated_at>=:t", "claim_history": 
          "review": "at>=:t", "approval": "at>=:t OR revoked_at>=:t", "op": "updated_at>=:t", "op_event": "at>=:t", "receipt": "at>=:t", "reservation": "updated_at>=:t",
          "money": "arrived_at>=:t", "stop_event": "committed_at>=:t", "job": "updated_at>=:t", "job_event": "at>=:t", "slot": "COALESCE(finished_at,started_at,slot_at)>=:t",
          "incident": "updated_at>=:t", "incident_job": "incident_id IN(SELECT id FROM incident WHERE updated_at>=:t)", "alert": "at>=:t OR sent_at>=:t", "inbox": "opened_at>=:t OR resolved_at>=:t",
-         "forecast": "frozen_at>=:t OR evaluated_at>=:t", "proof": "at>=:t"}
+         "forecast": "frozen_at>=:t OR evaluated_at>=:t", "proof": "at>=:t", "share": "at>=:t OR sent_at>=:t"}
 
 
 def mode(c) -> str:
@@ -598,6 +598,8 @@ def _settle(core, last: dict | None, info: dict, skipped: list[str], rehearsal: 
                 c.execute("UPDATE op SET state=?,hold_reason=?,updated_at=? WHERE id=?", (to, why, now, o["id"]))
                 n = c.execute("SELECT COALESCE(max(seq),0)+1 FROM op_event WHERE op_id=?", (o["id"],)).fetchone()[0]
                 c.execute("INSERT INTO op_event VALUES(?,?,?,?,?,?)", (o["id"], n, now, o["state"], to, J({"why": why, "codes": ["restored"]})))
+        c.execute("UPDATE share SET state='unclear',said='Brought back from a backup. It may be there. Look before you send it again.' WHERE state='sending'")
+        c.execute("UPDATE share SET state='refused',said='Brought back from a backup. It was not sent.' WHERE state='waiting'")
         c.execute("UPDATE op SET dispatched_at=COALESCE(dispatched_at,updated_at) WHERE state='ready' AND kind='publish'")  # by hand: it may have been posted since this copy was made, so the person is asked and nothing is offered twice
         set_meta(c, "mode", "recovering")
         c.execute("DELETE FROM meta WHERE k='release_standing'")  # what was allowed in advance on the old computer is asked again on this one

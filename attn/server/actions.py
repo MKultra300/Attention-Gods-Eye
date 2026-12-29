@@ -23,6 +23,7 @@ from ..kernel.errors import AttnError, Conflict, Denied, Invalid, NotFound
 from ..produce import studio
 from ..story import claims as C, stories
 from ..story.write import T as TEXTS
+from ..viral import lines
 from .door import OPEN, SIGNED_IN, Ask, Door
 from .views import ROLE_NAMES, STAFFING, VERSION, names
 
@@ -95,15 +96,15 @@ def _(q):
     for ws in sorted(_mine(q, "stop"), key=lambda w: w != q.ws):
         out.append(q.core.stop.stop(f"ws:{ws}", q.actor, q.device, why, q.at))
         dispatch.on_stop(q.core, ws)
-    return {"stops": out, "received_at": q.at, "committed_at": out[0]["committed_at"], "in_flight": ops.in_flight(q.core.store.c, q.ws)}
+    return {"stops": out, "received_at": q.at, "committed_at": out[0]["committed_at"], "in_flight": ops.in_flight(q.core.store.c, q.ws) + lines.in_flight(q.core.store.c, q.ws)}
 
 
 @act("stop.channel", "Pause this channel", "stop", words="pause halt destination", view="destinations", ref=True, recovery=True)
 def _(q):
-    a = accounts.get(q.core.store.c, q.ws, q.want("id"))
+    a = accounts.get(q.core.store.c, q.ws, q.want("id"), line=True)
     r = q.core.stop.stop(f"ch:{a['id']}", q.actor, q.device, q.want("reason", default="paused by a person", most=200), q.at)
     dispatch.on_stop(q.core, q.ws, a["id"])
-    return {"stops": [r], "received_at": q.at, "committed_at": r["committed_at"], "in_flight": ops.in_flight(q.core.store.c, q.ws, a["id"])}
+    return {"stops": [r], "received_at": q.at, "committed_at": r["committed_at"], "in_flight": ops.in_flight(q.core.store.c, q.ws, a["id"]) + lines.in_flight(q.core.store.c, q.ws, a["id"])}
 
 
 @act("resume", "Resume publishing", "resume", words="start again continue unpause", text="Work that was held does not send itself. Each held delivery waits for a person.")
