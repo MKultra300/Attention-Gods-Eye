@@ -1,6 +1,10 @@
 <!-- class: REFERENCE · what is new in each version, in plain words. The app shows it before an update. -->
 # What is new
 
+## 1.0.14
+
+* Post counts each network once: two clips on the same four networks are “2 clips on 4 networks”, not on 8.
+
 ## 1.0.13
 
 * **Buffer's free plan is not overrun:** it takes about 16 posts a day for each network. By itself the app sends a clip there every 3 hours; every hour needs the paid plan. The page Costs reckons with that.

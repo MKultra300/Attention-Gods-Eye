@@ -902,6 +902,15 @@ class Share(Lists):
         self.assertIn("switched off", out["off"])
         self.assertEqual((out["gone"], out["first"], out["noise"]), (0, a["title"], []), "what did not go out waits again")
 
+    def test_the_book_counts_each_network_once(self):
+        a, b, c, *_ = self.queue()
+        with self.core.store.tx() as t:
+            for x in (a, b, c):
+                share.out(self.core, t, self.ws, x["id"], ["x", "facebook"], self.owner)
+            t.execute("UPDATE share SET at=at-? WHERE url=?", (2 * DAY, c["url"]))
+        out = self.see("share_counts")
+        self.assertTrue(out["says"].startswith("2 clips on 2 networks in the last day. "), out["says"])
+
     def test_the_end_of_the_list_and_a_stop(self):
         with self.core.store.tx() as c:
             for x in share.listing(self.core, self.ws, most=99)["clips"][1:]:

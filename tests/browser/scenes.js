@@ -744,6 +744,11 @@ module.exports = {
     await go(p, 'home'); await box.waitFor(); out.first = await box.locator('h2').innerText();
     return out;
   },
+  async share_counts({ open }) {
+    const p = await open({ at: 'post' }), book = p.locator('#main section', { has: p.getByRole('heading', { name: 'What went out' }) });
+    await book.waitFor();
+    return { says: await book.locator('p.sub').first().innerText() };
+  },
   async share_early({ open, shot }) {
     const p = await open({ width: 1440, height: 900 }), main = p.locator('#main');
     await main.locator('[data-role=looking] h2').waitFor();

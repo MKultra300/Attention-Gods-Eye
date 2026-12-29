@@ -170,7 +170,7 @@ export function panel(d, ctx) {
 
 // the page Post: the book of what went out, and what the app made of it -----------------------------------------------------------
 export function book(d) {
-  const of = (x) => h("span.sr", ` for “${x.title}”`), back = (x) => run("share.undo", { id: x.id, to: x.keys }).catch((e) => toast(e.message, { tone: "bad" })), no = barred("edition.approve"), today = d.shared.filter((x) => x.at > store.now() - 86_400_000);
+  const of = (x) => h("span.sr", ` for “${x.title}”`), back = (x) => run("share.undo", { id: x.id, to: x.keys }).catch((e) => toast(e.message, { tone: "bad" })), no = barred("edition.approve"), today = d.shared.filter((x) => x.to.length && x.at > store.now() - 86_400_000);
   if (!d.shared.length) return null;
   const pages = d.shared.some((x) => x.keys.length), tell = (name, x, to) => run(name, { id: x.id, to }).catch((e) => toast(e.message, { tone: "bad" }));
   /** What became of a post that the app sent itself. */
@@ -181,7 +181,7 @@ export function book(d) {
     if (n.state === "refused") return h("div.sub.fate", { key: n.key }, h("p", icon("warn", 16), ` Not on ${n.name}: ${n.said}`), again && h("div.actions", again));
     return h("div.sub", { key: n.key }, `On its way to ${n.name}.`);
   };
-  return h("section", { key: "book" }, h("h2", "What went out"), h("p.sub", `${today.length ? `${plural(today.length, "clip")} on ${plural(today.reduce((n, x) => n + x.to.length, 0), "network")} in the last day. ` : ""}${pages ? "Where the app only opened the page for you, it cannot see whether you pressed the last button. " : ""}Views stand in each network’s own app.`),
+  return h("section", { key: "book" }, h("h2", "What went out"), h("p.sub", `${today.length ? `${plural(today.length, "clip")} on ${plural(new Set(today.flatMap((x) => x.to)).size, "network")} in the last day. ` : ""}${pages ? "Where the app only opened the page for you, it cannot see whether you pressed the last button. " : ""}Views stand in each network’s own app.`),
     h("ul.list", d.shared.map((x) => h("li", { key: x.url, "data-role": "shared" }, h("div.grow", h("strong", { lang: x.lang || null }, out(x.url, x.title)), x.to.length > 0 && h("div.sub", `${x.posts.length > 0 && x.posts.every((n) => n.alone) && !x.keys.length ? "By itself: " : ""}${names(x.to)}, ${ago(x.at, store.now())}.`), x.posts.map((n) => post(x, n))),
       h("div.actions", x.there && !no && h("a.btn.small", { href: `#/home?clip=${x.id}` }, "More networks", of(x)), x.there && !no && x.keys.length > 0 && h("button.small.ghost", { type: "button", onclick: () => back(x) }, "It did not go out", of(x)))))));
 }
