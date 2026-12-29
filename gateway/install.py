@@ -9,7 +9,7 @@ outside of this folder, the data folder and the few files the computer needs to 
   <root>/parts/python-…          its Python, brought by install.sh
   <root>/parts/core-… media-…    its packages, exactly those of packaging/requirements-*.txt
   <root>/parts/ffmpeg-…          the video tool
-  <root>/models/                 the speech parts, which the app brings itself while it already runs
+  <root>/models/                 the speech parts, which the app brings itself when a video needs them
   <root>/installed.json          the address, the data folder and the version before
 """
 from __future__ import annotations
@@ -41,7 +41,7 @@ from .releases import PARTS, SKIP, load, save
 
 BASE = Path(__file__).resolve().parents[1]
 NEEDED = ("VERSION", "attn/brand.py", "web/index.html", "gateway/__main__.py")
-ROOM, ROOM_AGAIN = 4 << 30, 1 << 30  # the first time with the speech parts and room for films, later only for what is new
+ROOM, ROOM_AGAIN = 2 << 30, 1 << 30  # the first time with room for the work, later only for what is new
 TRY = {"core": "import cryptography.hazmat.primitives.ciphers.aead, astronomy, ephem", "media": "import skia, numpy, sherpa_onnx, budoux"}
 LACK = {"apt-get": "sudo apt-get install -y libegl1 libgl1 libgles2", "dnf": "sudo dnf install -y mesa-libEGL mesa-libGL libglvnd-gles", "zypper": "sudo zypper install -y Mesa-libEGL1 Mesa-libGL1 Mesa-libGLESv2-devel", "pacman": "sudo pacman -S --needed libglvnd mesa"}
 
@@ -285,8 +285,6 @@ class Install:
             self.switch(app)
             self.tidy()
         self.say(f"{NAME} runs: {self.p.url}")
-        if not any((self.p.root / "models").glob("*/*.onnx")):
-            self.say("It now fetches its speech parts by itself (about 700 MB). You can begin meanwhile.")
         if browse:
             self.svc.browse(self.p.url)
         return {"version": self.version, "url": self.p.url}

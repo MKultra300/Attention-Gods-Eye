@@ -29,10 +29,10 @@ function health() {
   const st = store.state, care = st.care || {}, way = st.parts, dead = st.workers.filter((w) => !w.ok), open = st.incidents.filter((i) => i.state === "open"), again = st.incidents.length - open.length, may = store.can("backup");
   const say = (ic, tone, text, go) => h("div.howitis", { key: "health", "data-role": "health", class: "t-" + tone }, icon(ic, 20), h("p", text), go), look = h("a.btn.small", { href: "#/health" }, "Look");
   if (dead.length || !st.workers.length) return say("warn", "failed", `The part of the app that ${PART[dead[0]?.name] || "does the work"} does not answer.`, look);
-  if (way?.why) return say("warn", "hold", `The speech parts cannot be fetched at the moment. ${way.why} The app goes on trying by itself.`, look);
+  if (way?.wanted.length && way.why) return say("warn", "hold", `The speech parts cannot be fetched at the moment. ${way.why} The app goes on trying by itself.`, look);
   if (open.length) return say("warn", "hold", `${plural(open.length, "thing")} ${open.length === 1 ? "needs" : "need"} attention: ${open[0].title}`, look);
   if (again) return say("make", "making", `${plural(again, "thing")} ${again === 1 ? "is" : "are"} being repaired by the app right now.`, look);
-  if (way) return say("make", "making", `The speech parts are coming: ${Math.round(way.done * 100)} % of ${bytes(way.bytes)}. Films with speech wait for them, everything else goes on.`);
+  if (way?.wanted.length) return say("make", "making", `The speech parts are coming: ${Math.round(way.done * 100)} % of ${bytes(way.bytes)}. Films with speech wait for them, everything else goes on.`);
   if (may && (care.copy === "none" || care.copy === "same")) return say("check", "out", `Everything runs. ${care.copy === "none" ? "Your work has no second copy yet." : "The second copy of your work is on the same disk."}`, button("backup.protect", {}, { label: "Choose a backup folder", cls: "small", perm: "backup" }));
   return say("check", "out", `Everything runs.${care.healed ? ` ${plural(care.healed, "thing")} repaired ${care.healed === 1 ? "itself" : "themselves"} in the last 24 hours.` : ""}`);
 }

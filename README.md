@@ -3,34 +3,36 @@
 
 One app on your own computer for one loop:
 
-1. **See** what people watch right now: by the hour, day, week and month.
-2. **Re-clip** what you may use: one press fetches the film, finds its best moments, and finishes them as vertical clips with captions, cover, text and the maker's name.
-3. **Look** at the finished clip.
-4. **Post** it to your channels.
+1. **See** the clip that people watch most right now, by the hour, day, week or month, on a living globe.
+2. **Share** it with one press. Every network you chose opens with the finished text: the clip's own link, its maker's name, and the way to your channel.
+3. **Next.** The next clip is there at once.
 
-Beside that it writes, narrates and checks short films of its own from verified facts, in English, Korean, Vietnamese, Japanese and Hindi. Nothing goes out without a person's yes, and one button stops all publishing.
+The app learns from what you share and skip, repairs itself when something breaks, and is updated from inside. Nothing is downloaded or copied, and one button stops everything.
+
+Beside that it can post videos of your own: it finds the best moments, finishes them as vertical clips with captions, and takes them to TikTok, Instagram, YouTube and Facebook. It does this only when you ask for it.
 
 ## What works, and what does not yet
 
-State of 28 December 2026. "Tested" means automated tests on Linux; it does not mean used by real people or on a real Mac.
+State of 29 December 2026. "Tested" means automated tests; it does not mean used by real people.
 
 | Part | State |
 | --- | --- |
-| Viral board: Dailymotion, Wikimedia Commons, NASA and Blender | Works, read live |
-| Viral board: YouTube | Built and tested with recorded answers. Needs your own free key; not yet read live |
-| Viral board: TikTok, Instagram, Facebook | They give no list to an app like this. You paste a link or open their own chart |
-| Clips from a film or your own recording | Works |
-| Short films from facts, five languages | Works; needs people who read each language to pass them |
-| Posting to YouTube by the app | Built and tested against a stand-in for YouTube on this computer. No live post has been made |
-| Posting on TikTok, Instagram, YouTube and Facebook with your own last press | Works: one yes for the film, one press for each network. Tested in a browser with stand-ins for the networks' pages; not yet with a real account |
+| Lists: Dailymotion, Wikimedia Commons, NASA and Blender | Work, read live |
+| List: YouTube | Built and tested with recorded answers. Needs your own free key; not yet read live |
+| TikTok, Instagram, Facebook | They give no list to an app like this. You paste a link, anywhere in the app, and it is ready to share |
+| Sharing on X, Facebook, Threads, YouTube, WhatsApp, Telegram, Reddit, Bluesky, LinkedIn | Built and tested in a browser with stand-ins for the networks' pages; not yet with real accounts. You press the last button on each network yourself |
+| Sharing on TikTok, Instagram and YouTube Shorts | They take no links from elsewhere. A clip that lives on TikTok or Instagram gets a button for the repost in its own app |
+| Podcasts | Not covered: no podcast network takes links |
+| Learning from what you share and skip | Works; can be switched off and forgotten |
+| Posting videos of your own | One yes for the film, one press for each network. Tested with stand-ins; not yet with a real account. Posting to YouTube by the app itself is built and has never been live |
 | Stop, budgets, roles, recovery, updates, added features | Built and tested |
-| Installing with one line, an icon, starting by itself, updates that go back when they fail | Works on Linux, tested from an empty computer account. Not yet tried on a real Mac |
+| Installing with one line, an icon, starting by itself, updates that go back when they fail | Works on Linux and on GitHub's Macs with an Apple chip. Not yet tried on a Mac at home |
 
-The app never downloads other people's clips from the networks. That is a rule, not a gap: it brings strikes, breaks their terms, and is not needed. Each such clip has other fast ways: ask its maker with a ready message, share or remix it in its own app, or bring a file you are allowed to use.
+The app never downloads other people's clips from the networks. That is a rule, not a gap: it brings strikes, breaks their terms, and is not needed. A shared link brings the same moment to the same people in seconds.
 
 ## Put it on your computer
 
-You need a Mac with an Apple chip (M1 or newer, macOS 12 or newer) or a 64-bit Linux, 4 GB of free space and the internet. No administrator, no other programs.
+You need a Mac with an Apple chip (M1 or newer, macOS 12 or newer) or a 64-bit Linux, 2 GB of free space and the internet. No administrator, no other programs.
 
 1. Open the program **Terminal**. On a Mac: press ⌘ and the space bar, type `Terminal`, press Enter.
 2. Paste this line and press Enter:
@@ -39,7 +41,7 @@ You need a Mac with an Apple chip (M1 or newer, macOS 12 or newer) or a 64-bit L
 curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claude/nifty-volta-erbb4d/install.sh | bash
 ```
 
-After a few minutes the app opens in your browser. From then on it starts by itself when you sign in to the computer, and it has an icon: on a Mac under **Applications** in your home folder, on Linux in the menu of programs. The app brings its speech parts (about 700 MB) by itself while you already use it: films with speech wait for them, everything else goes on.
+After a few minutes the app opens in your browser. From then on it starts by itself when you sign in to the computer, and it has an icon: on a Mac under **Applications** in your home folder, on Linux in the menu of programs. Only when you bring a video of your own does the app fetch its speech parts (about 700 MB) by itself.
 
 The same line brings the newest version later. If the new version does not start, the old one goes on running. This line takes the program away and keeps your work:
 
@@ -67,7 +69,7 @@ mkdir -p models
 .venv/bin/python -m gateway --open
 ```
 
-The browser opens `http://127.0.0.1:8728`. Type your name and choose a password; the app gathers its first lists by itself. With the empty folder `models` beside it, the app fetches its speech parts by itself; without that folder films with speech wait.
+The browser opens `http://127.0.0.1:8728`. Type your name and choose a password; the app gathers its first lists by itself. With the empty folder `models` beside it, the app fetches its speech parts when a video needs them; without that folder films with speech wait.
 
 ## Find your way
 

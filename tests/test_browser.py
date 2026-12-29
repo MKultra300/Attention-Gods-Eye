@@ -687,7 +687,7 @@ class Home(Films):
 
     def test_the_speech_parts_on_their_way_are_one_line(self):
         self.alive()
-        way = {"gone": ["listen", "speak"], "done": 0.43, "why": "", "bytes": 693_208_379}
+        way = {"gone": ["listen", "speak"], "wanted": ["listen", "speak"], "done": 0.43, "why": "", "bytes": 693_208_379}
 
         def deaf(*a, **k):
             return {"ok": True, "needs": "listen"}

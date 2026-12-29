@@ -46,6 +46,14 @@ with wave.open(sys.argv[3], "wb") as w:
 """
 
 
+VOICE = """import sys
+from pathlib import Path
+from attn import parts
+p = parts._list()["speak"]
+parts.parts.get(p, Path(sys.argv[1]) / p["folder"])
+"""
+
+
 class Failed(Exception):
     pass
 
@@ -171,36 +179,38 @@ class Life:
         return f"The workspace is called “{s['workspace']['name']}”."
 
     def parts(self) -> str:
-        """The speech parts come by themselves"""
-        said = []
-
-        def here() -> bool:
-            p = self.app.state()["parts"]
-            if p:
-                said.append(p["done"])
-                must(not p["why"], p["why"])
-            return p is None
-        until(here, 1500, "the speech parts are here", 2)
-        return f"Seen on the way: {', '.join(f'{x:.0%}' for x in sorted(set(said))[:12])}." if said else "They were here at the first look."
+        """Nothing large comes before a video needs it"""
+        a = ROOT / "app"
+        time.sleep(8)
+        p, size = self.app.state()["parts"], sum(f.stat().st_size for f in (a / "models").rglob("*") if f.is_file())
+        must(p and not p["wanted"] and len(p["gone"]) == 3 and size < 1000, f"{p}, {size} bytes")
+        r = run(a / ".venv/bin/python", "-c", VOICE, a / "models", env={**os.environ, "PYTHONPATH": str(a)})  # the sample film needs a voice, and nobody is here to speak
+        must(r.returncode == 0, f"The part that speaks could not be fetched: {r.stdout[-800:]}")
+        return f"{p['bytes'] / 1e6:.0f} MB stayed away. The part that speaks was fetched now, for the sample film."
 
     def make(self) -> str:
-        """A film with speech becomes a finished clip"""
+        """A film with speech brings the part that listens, and becomes a finished clip"""
         a, wav, mp4 = ROOT / "app", self.dir / "talk.wav", self.dir / "talk.mp4"
         r = run(a / ".venv-media/bin/python", "-c", SPEAK, a / "models", self.dir / "said", wav, *TALK, env={**os.environ, "PYTHONPATH": str(a)})
         must(r.returncode == 0, f"The part that speaks failed: {r.stdout[-800:]}")
         r = run(a / "bin/ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30", "-i", wav, "-shortest", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", mp4)
         must(r.returncode == 0, f"The video tool failed: {r.stdout[-800:]}")
-        t = time.monotonic()
+        t, said = time.monotonic(), []
         up = self.app.w("POST", "film", raw=mp4.read_bytes())["upload"]
         self.film = self.app.w("POST", "do/film.add", {"upload": up, "name": "talk.mp4", "mine": True})["film"]
 
         def ready():
+            p = self.app.state()["parts"]
+            if p and p["wanted"]:
+                said.append(p["done"])
+                must(not p["why"], p["why"])
             f = next(x for x in self.app.w("GET", f"clips?film={self.film}")["films"] if x["id"] == self.film)
             must(f["state"] != "failed", f"The film failed: {f.get('why')}")
             bad = [c for c in f["clips"] if c["state"] in ("failed", "held")]
             must(not bad, f"A clip is on hold: {json.dumps(bad)[:600]}")
             return next((c for c in f["clips"] if c["state"] == "review"), None)
-        c = until(ready, 900, "the first clip is finished", 1)
+        c = until(ready, 2100, "the first clip is finished", 1)
+        must(said, "The part that listens came without being asked for.")
         self.clip, took = c.get("edition") or c["id"], time.monotonic() - t
         v = self.dir / "clip.mp4"
         v.write_bytes(self.app.w("GET", f"file/{self.clip}/video.mp4"))
@@ -211,7 +221,7 @@ class Life:
         must({"h264", "aac"} <= set(s) and (s["h264"]["width"], s["h264"]["height"]) == (1080, 1920), json.dumps(q)[:400])
         must(8 <= secs <= 60, f"The clip is {secs} s long.")
         must(re.search(r"nobody|rule|trade|afternoon", words), f"The captions do not hold what was said: {words[:300]}")
-        return f"“{c['title']}”, {secs:.1f} s, 1080 × 1920, {took:.0f} s after the file was handed in."
+        return f"“{c['title']}”, {secs:.1f} s, 1080 × 1920, {took:.0f} s after the file was handed in, with the part that listens fetched on the way ({len(set(said))} steps seen)."
 
     def crash(self) -> str:
         """The supervisor is killed"""

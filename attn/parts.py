@@ -1,5 +1,5 @@
-"""The parts that listen and speak. They are large, so they come after the installation, in the background, while the app already works.
-Work that needs a missing part waits for it and loses none of its tries. What got lost or cut short comes again by itself."""
+"""The parts that listen and speak. They are large, and whoever only shares never needs them, so they come when a video asks for them.
+Work that needs a missing part waits for it and loses none of its tries. What got lost or cut short comes again in the same way."""
 from __future__ import annotations
 
 import fcntl
@@ -16,7 +16,8 @@ from .kernel.errors import Wait
 ROOT = Path(__file__).resolve().parents[1]
 ORDER = ("voices", "listen", "speak")  # clips need the first two, so these come first
 WORDS = {"voices": "the part that finds voices", "listen": "the part that listens", "speak": "the part that speaks"}
-LOOK, PAUSES = 600.0, (10.0, 30.0, 60.0, 120.0, 300.0)  # seconds: how often to look whether all is here, and the rests after a round without luck
+TOGETHER = {"voices": ("listen",)}  # a film with a voice in it needs the second right after the first
+LOOK, LATER, PAUSES = 3.0, 600.0, (10.0, 30.0, 60.0, 120.0, 300.0)  # seconds: how often to look whether work asks for something, and the rests after a round without luck
 
 
 @functools.cache
@@ -38,12 +39,19 @@ def need(*names: str) -> None:
         raise Wait(f"Waiting for {WORDS[n]}.", f"parts:{n}")
 
 
+def wanted(c) -> list[str]:
+    """What the work in line waits for."""
+    q = {r[0].partition(":")[2] for r in c.execute("SELECT DISTINCT cause_key FROM job WHERE state IN ('queued','leased') AND error_kind='wait' AND cause_key LIKE 'parts:%'")}
+    return lacks(*(n for n in ORDER if n in q or any(n in TOGETHER.get(k, ()) for k in q))) if q else []
+
+
 def status(core) -> dict | None:
-    """What is still on its way and how far all of it is, or nothing when everything is here."""
+    """What is not here, what of it is on its way and how far that is, or nothing when everything is here."""
     if not os.environ.get("ATTN_MODELS") or not (gone := lacks(*ORDER)):
         return None
-    m = json.loads(core.store.val("SELECT v FROM meta WHERE k='parts'") or "{}")
-    return {"gone": gone, "done": m.get("done", 0.0), "why": m.get("why", ""), "bytes": sum(p["bytes"] for p in _list().values())}
+    m, want = json.loads(core.store.val("SELECT v FROM meta WHERE k='parts'") or "{}"), wanted(core.store.c)
+    way = m.get("names") if want and m.get("names") else want or list(ORDER)
+    return {"gone": gone, "wanted": want, "done": m.get("done", 0.0), "why": m.get("why", "") if want else "", "bytes": sum(_list()[n]["bytes"] for n in way)}
 
 
 class Bring(threading.Thread):
@@ -51,7 +59,7 @@ class Bring(threading.Thread):
 
     def __init__(self, core, stop: threading.Event, plain: bool = False) -> None:
         super().__init__(daemon=True)
-        self.core, self.stop, self.plain, self.fails, self._said = core, stop, plain, 0, None
+        self.core, self.stop, self.plain, self.fails, self._said, self.names = core, stop, plain, 0, None, []
 
     def rest(self, seconds: float) -> bool:
         return self.stop.wait(seconds)
@@ -63,14 +71,16 @@ class Bring(threading.Thread):
             except Exception:
                 traceback.print_exc()
                 good = False
-            if self.rest(LOOK if good or self.fails > len(PAUSES) else PAUSES[max(self.fails, 1) - 1]):
+            if self.rest(LOOK if good else LATER if self.fails > len(PAUSES) else PAUSES[max(self.fails, 1) - 1]):
                 break
         self.core.store.release_thread()
 
     def round(self) -> bool:
-        """Fetch what is missing. True when everything is here."""
-        if not lacks(*ORDER):
+        """Fetch what work in line asks for. True when nothing is left to fetch."""
+        want = wanted(self.core.store.c)
+        if not want:
             return self.well()
+        self.names = [n for n in ORDER if n in {*self.names, *want}]  # what came a moment ago still counts: the number on the page only rises
         folder().mkdir(parents=True, exist_ok=True)
         with open(folder() / ".lock", "w") as f:
             try:
@@ -78,7 +88,7 @@ class Bring(threading.Thread):
             except OSError:
                 return False  # another copy of this thread is at it
             bad = None
-            for n in lacks(*ORDER):
+            for n in want:
                 try:
                     parts.get(_list()[n], folder() / _list()[n]["folder"], functools.partial(self.on, n), pause=self.rest, plain=self.plain)
                 except parts.Off:
@@ -93,7 +103,7 @@ class Bring(threading.Thread):
 
     def on(self, name: str, step: str, done: int, of: int) -> bool:
         """How far all of it is: fetching counts by its bytes, unpacking a quarter of that."""
-        whole = {n: p["bytes"] * 1.25 for n, p in _list().items()}
+        whole = {n: _list()[n]["bytes"] * 1.25 for n in self.names}
         have = sum(v for n, v in whole.items() if n != name and n not in lacks(n))
         self.tell(done=(have + _list()[name]["bytes"] * (done / of if step == "fetch" else 1 + 0.25 * done / of if step == "unpack" else 1)) / sum(whole.values()))
         return not self.stop.is_set()
@@ -107,7 +117,7 @@ class Bring(threading.Thread):
         from .kernel import events
         from .kernel.backup import set_meta
         with self.core.store.tx() as c:
-            set_meta(c, "parts", json.dumps({"done": done, "why": why}))
+            set_meta(c, "parts", json.dumps({"done": done, "why": why, "names": self.names}))
             events.emit(c, self.core.clock.now(), None, "parts", "parts", {"done": done})
 
     def well(self) -> bool:
@@ -119,7 +129,7 @@ class Bring(threading.Thread):
                 events.emit(c, self.core.clock.now(), None, "parts", "parts", {"done": 1})
                 for i in c.execute("SELECT workspace_id FROM incident WHERE cause_key='parts' AND state<>'resolved'").fetchall():
                     self.core.incidents.resolve(c, i["workspace_id"], "parts", "Everything has arrived.")
-        self._said = None
+        self._said, self.names = None, []
         return True
 
     def ill(self, e: parts.Bad) -> bool:

@@ -1,9 +1,9 @@
-<!-- class: OPERATIONS · how to run the factory from the app. The Help page shows this file. -->
+<!-- class: OPERATIONS · how to use the app. The Help page shows this file. -->
 # Operator guide
 
 ## Install, update, remove
 
-You need a Mac with an Apple chip (M1 or newer, macOS 12 or newer) or a 64-bit Linux, 4 GB of free space and the internet.
+You need a Mac with an Apple chip (M1 or newer, macOS 12 or newer) or a 64-bit Linux, 2 GB of free space and the internet.
 
 1. Open the program **Terminal**. On a Mac: press ⌘ and the space bar, type `Terminal`, press Enter.
 2. Paste this line and press Enter:
@@ -14,8 +14,8 @@ curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claud
 
 3. After a few minutes the app opens in your browser. It has an icon from now on, and it starts by itself when you sign in to the computer.
 
-* **The parts for speech** (about 700 MB) come by themselves while you already use the app. Films with speech wait for them. [Home](#/home) says how far they are.
-* **Switch it off:** [Health](#/health), then **Switch the app off**. Its icon starts it again. While it is off, nothing is read, cut or posted.
+* **Speech parts** (about 700 MB) are fetched only when a video of your own needs them. Sharing never does.
+* **Switch it off:** [Health](#/health), then **Switch the app off**. Its icon starts it again. While it is off, nothing is read or posted.
 * **Newer version:** the same line again. Your work stays. If the new version does not start, the old one goes on running.
 * **Something is broken:** the same line repairs the program. Your work stays.
 * **Remove:** the same line with ` -s -- --remove` behind it. Your work stays in the folder `.attention`, and a later installation goes on with it.
@@ -25,31 +25,53 @@ curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claud
 
 1. Type your name, choose a password, press **Start**. Write the password down. Next time the app asks for the password alone.
 2. The app reads what people watch right now. After that it does so every hour, also when no window is open.
-3. Press **Re-clip this film**, or leave it alone: once a day the app cuts one free film by itself.
-4. When a clip is ready, it stands on Home. Watch it, press **Post** or **Skip**. The next one follows.
+3. Paste the address of your channel, for example `youtube.com/@yourname`. It stands under everything you share.
+4. Press **Share**. Every network you ticked opens with the finished text. Press the last button there. The next clip is waiting already.
+
+## Share a clip
+
+[Home](#/home) shows the clip that is watched most and that you have not shared or skipped yet.
+
+* **Share** opens the networks with a tick below the clip. X, Threads, WhatsApp, Telegram and Bluesky have the text in place already, and Reddit the title and the link. On Facebook, YouTube and LinkedIn you paste the text: it is already copied.
+* **Skip** shows the next one. **Undo** brings a clip back, after Share as well.
+* **Hour, Day, Week, Month** and the language choose another list. A press on a country of the globe shows the clip that is first there.
+* **The picture** plays the clip in the player of its own network. Before you press, that network hears nothing of you.
+* **From TikTok, Instagram, Facebook or anywhere:** copy the link of a clip and paste it anywhere in the app. It is ready to share at once.
+* TikTok, Instagram and YouTube Shorts take no links from other networks. For a clip that lives on TikTok or Instagram the app offers **Repost** there.
+* The pages open in the browser that your computer uses for links. Sign in to your networks there once. If only one page opens for each press, the button says which one is next. To open all at once, allow pop-ups for the app: the sign stands at the end of the address bar.
+* The app cannot look into your accounts. It writes down which pages it opened. [Post](#/post) holds that book; **It did not go out** takes a line back.
+
+**Everything goes out as the clip's own link with its maker's name.** Nothing is copied, so there is nothing to strike.
+
+## It learns
+
+After six choices the app brings clips like those you share to the front, by language, subject, length and maker. A clip moves by a few places at most, and the reason stands beside it. [Post](#/post) says what it learned, and there you switch it off or make it forget. The counts stay on this computer.
+
+## YouTube's own list
+
+YouTube shows what is viral to an app only with a free key of your own. It is the most useful minute you can spend here: press **Connect it** on Home and follow the steps. The key is kept encrypted on this computer.
 
 ## Home
 
-* **The next step** is one film with one button. It is always the thing worth doing now.
-* **The eye** shows the Earth as the Sun lights it at this moment, and what is watched most in each country. Press a label to see that country's list. **Map** opens the globe into a flat map.
+* **The eye** shows the Earth as the Sun lights it at this moment, and what is watched most in each country. **Map** opens the globe into a flat map.
 * **Four answers**: what is rising, what ships next, what needs a decision, how audience and costs are changing. If an answer says “unknown”, nothing was measured. It does not mean zero.
 * **The last line** says whether everything runs and where the backup is.
 
 Everything else stands in the menu under **More**.
 
-## Find something to clip
+## Post the video itself
 
-Open [Viral](#/viral) and choose an hour, a day, a week or a month.
+Sharing the link is the fast way. A video on your own channel is worth more, and three kinds may stand there:
 
-* **Free to re-clip now** lists films that anyone may use. One press fetches the film, finds its best moments, and names the maker for you.
-* **Going viral** lists what people watch on the big platforms. These clips belong to somebody. **Use it** shows the fast ways that are allowed: ask the maker with a ready message, remix it in its own app, or bring the file if you may use it.
-* **Your own recordings** make the best clips. Drop a file anywhere on [Clips](#/clips).
+* **Free films** on the page [Viral](#/viral): their makers allow a copy. **Post the video itself** fetches one, finds its best moments and names the maker for you.
+* **Clips of others whose maker says yes.** **More…** beside a clip holds a ready message to the maker, the way to remix it in its own app, and the button for the file once you have it.
+* **Your own recordings.** Drop a file anywhere in the app, or open [Clips](#/clips).
 
 You can change a clip's first words, its beginning and end, the part of the picture and the cover on its page. Throwing a clip away can be undone.
 
-## Post a clip
+## Post a finished video
 
-1. Open [Home](#/home) or [Post](#/post). The next finished clip waits there. Watch it.
+1. Open [Post](#/post). The next finished video waits there. Watch it.
 2. Press **Post on TikTok**. TikTok opens in a new tab. The film is in your Downloads and the text is copied: drop the film in, paste the text, press the last button there.
 3. Come back and press **Yes, next: Instagram**. So it goes through all networks you chose. The next clip follows by itself.
 
@@ -59,9 +81,11 @@ You can change a clip's first words, its beginning and end, the part of the pict
 * A [connected channel](#/destinations) needs no last press: the app posts there by itself, within the limits you signed.
 * Films you saved for posting lie in your Downloads. The app cannot delete them there.
 
-## Your first video from facts
+## A video from facts
 
-1. Open [Sources](#/sources). The free ones are already on: news lists, official space bulletins, a sky calendar. They are read every hour.
+The app can write and speak short films about the sky. It does so only when you switch it on.
+
+1. Open [Workflows](#/workflows) and set how many stories a day you want. The sources are already on: news lists, official space bulletins, a sky calendar.
 2. A story appears on the [Board](#/board) when its facts are checked. You do not have to pick one.
 3. Open an edition marked **Needs your review**. Watch it to the end once.
 4. Choose **Record a review**. Someone who reads the language gives five short marks. A machine cannot do this step.

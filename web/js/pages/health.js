@@ -30,7 +30,7 @@ function count(a) {
 }
 
 /** The large files for listening and speaking, which the app fetches by itself after it was installed. */
-const parts = (p) => !p ? "Complete" : p.why || `${Math.round(p.done * 100)} % of ${bytes(p.bytes)} have arrived`;
+const parts = (p) => !p ? "Complete" : p.why || (p.wanted.length ? `${Math.round(p.done * 100)} % of ${bytes(p.bytes)} have arrived` : `Not needed so far. They come by themselves when a video of yours needs them (${bytes(p.bytes)}).`);
 
 function address(a, now) {
   const [what, ic] = WAY[a.kind] || [a.kind, "link"], l = a.last, may = store.can("settings.write");

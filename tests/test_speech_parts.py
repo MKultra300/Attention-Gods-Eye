@@ -39,6 +39,13 @@ class Bringing(CoreCase):
             self.addCleanup(p.stop)
         self.slept = []
 
+    def ask(self, *names: str) -> None:
+        """Work that cannot go on without these."""
+        with self.core.store.tx() as c:
+            for n in names:
+                i, _ = self.core.jobs.enqueue(c, self.ws, "clip.find", f"asks:{n}", {})
+                c.execute("UPDATE job SET error_kind='wait',cause_key=? WHERE id=?", (f"parts:{n}", i))
+
     def bring(self, **k) -> parts.Bring:
         b = parts.Bring(self.core, threading.Event(), plain=True, **k)
         b.rest = lambda s: self.slept.append(s) or False
@@ -50,7 +57,43 @@ class Bringing(CoreCase):
             (self.models / f"f-{n}" / f"{n}.onnx").write_bytes(BODIES[n])
 
 
+class OnlyThen(Bringing):
+    """Whoever only shares never needs 700 MB of speech parts, so they come when a video asks for them."""
+
+    def test_nothing_is_fetched_before_work_needs_it(self):
+        self.assertTrue(self.bring().round())
+        self.assertEqual((self.shelf.seen, parts.lacks(*parts.ORDER)), ([], ["voices", "listen", "speak"]))
+        s = parts.status(self.core)
+        self.assertEqual((s["wanted"], s["bytes"]), ([], sum(map(len, BODIES.values()))), "the page can say that they are not here, and how large they are")
+
+    def test_only_what_is_asked_for_comes(self):
+        self.ask("speak")
+        self.assertEqual((parts.status(self.core)["wanted"], parts.status(self.core)["bytes"]), (["speak"], len(BODIES["speak"])))
+        self.assertTrue(self.bring().round())
+        self.assertEqual(parts.lacks(*parts.ORDER), ["voices", "listen"])
+        self.ask("voices")
+        self.assertEqual(parts.status(self.core)["wanted"], ["voices", "listen"], "a film with a voice in it needs both, one right after the other")
+        self.assertTrue(self.bring().round())
+        self.assertEqual(parts.lacks(*parts.ORDER), [])
+
+    def test_work_that_looks_again_at_this_moment_still_asks(self):
+        self.ask("speak")
+        self.core.jobs.lease("w", ["clip.find"], 60)
+        self.assertEqual(self.core.store.val("SELECT state FROM job WHERE key='asks:speak'"), "leased")
+        self.assertEqual(parts.status(self.core)["wanted"], ["speak"])
+
+    def test_work_that_asks_is_seen_within_seconds(self):
+        n, b = [], self.bring()
+        b.rest = lambda s: n.append(s) or len(n) > 3
+        b.run()
+        self.assertLessEqual(max(n), 5.0)
+
+
 class Bring(Bringing):
+    def setUp(self) -> None:
+        super().setUp()
+        self.ask(*parts.ORDER)
+
     def test_what_is_missing_comes_in_the_order_it_is_needed(self):
         self.assertEqual(parts.lacks(*parts.ORDER), ["voices", "listen", "speak"])
         self.assertTrue(self.bring().round())

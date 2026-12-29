@@ -1,7 +1,7 @@
 <!-- class: AUTHORITY · how Attention God’s Eye is built and why. Code, schema and tests outrank this file when they disagree; fix the file. -->
 # Attention God’s Eye: architecture
 
-One owner runs a verified, multilingual short-video factory from one local app. The system is standalone: it contains no code or data from another system, calls none, and needs none. The owner brief is `docs/BRIEF.md`. Progress and the resume point are in `docs/PLAN.md`. Acceptance state is produced by `python3 -m checks`, never typed by hand.
+One owner finds the most viral clips and shares them on every network from one local app, and can post verified short videos of their own in five languages. The system is standalone: it contains no code or data from another system, calls none, and needs none. The owner brief is `docs/BRIEF.md`. Progress and the resume point are in `docs/PLAN.md`. Acceptance state is produced by `python3 -m checks`, never typed by hand.
 
 ## 1. Shape
 
@@ -59,16 +59,34 @@ The repository's `main` held a working program of another team: 11,500 lines, Py
 
 Left out: signing in with a key file, eleven expert menu entries, a screen that holds everything back. Each adds a step or a word that amendment 9 rules out.
 
-## The viral loop (26 December 2026, as built)
+## The share loop (29 December 2026, as built)
 
-What the owner asked for: see what is going viral by the hour, day, week and month, re-clip it as fast as possible, and send it out to every network. What decides the design is one fact: most viral clips belong to somebody. Copying them brings strikes and lost accounts, breaks the networks' terms, and is forbidden by the brief itself (A04). So the loop is built around the question "may this be used?", and every answer has a fast next step.
+The owner's correction (BRIEF, amendment 10): the app does not make clips. It finds the most viral one and sends it on, with the way back to the owner's channel. This is the first screen and the first button.
+
+| Question | Decision |
+| --- | --- |
+| What goes out? | The clip's own link, its title, its maker's name and the address of the owner's channel, cut to the length each network takes. No copy of the clip exists anywhere, so there is nothing to strike |
+| How many presses? | One. The server opens every chosen network with the finished text, by the computer's own command (`attn/browse.py`), in its default browser. The person presses the last button there |
+| Why not from the page? | A browser lets one new window through for each press and blocks the rest. Measured on 29 December 2026 with a full Chromium and its normal blocker: one of three. A test browser has that blocker off and shows three of three, so such a test proves nothing |
+| And where the computer cannot open pages? | The page opens as many as it may, and the button becomes "Next: Facebook". A clip that is half out stays until all chosen networks are done, also through a reload |
+| Which networks? | X, Facebook, Threads and YouTube at first; WhatsApp, Telegram, Reddit, Bluesky and LinkedIn by one tick. TikTok and Instagram take no links; a clip that lives there gets "Repost", which happens in its own app. No podcast network takes links |
+| What does the app claim? | That it opened these pages. It cannot look into the person's accounts and says so. "It did not go out" takes the line back |
+| How does it learn? | Shares and skips are counted by language, subject, length and maker, on this computer, and fade by half in thirty days. Below six choices they say nothing; after that a clip moves by eight places at most. The numbers of the networks are never changed or mixed. It can be switched off and forgotten |
+| How is a clip watched? | In the player of its own network, and only after a press: before that no network hears of the person |
+| Does it still make films? | Only when asked: with the person's own video, a film whose maker allows a copy, or stories switched on under Workflows. A new installation makes none |
+
+Modules `attn/viral/share.py` (rules), `attn/server/share.py` (buttons), `attn/browse.py`, `web/js/share.js`; tables `share`, `taste`; migration 10. The share addresses of X, Threads, Bluesky, Telegram and WhatsApp are described by these networks themselves; those of Facebook, Reddit and LinkedIn are in general use, but no page of theirs that describes them could be read from here.
+
+## Films from other films (26 December 2026, as built)
+
+What the owner had asked for first: see what is going viral by the hour, day, week and month, and use it as fast as possible. It serves the owner's own videos now. What decides the design is one fact: most viral clips belong to somebody. Copying them brings strikes and lost accounts, breaks the networks' terms, and is forbidden by the brief itself (A04). So the loop is built around the question "may this be used?", and every answer has a fast next step.
 
 | What the page Viral shows | What one press does | Why it is allowed |
 | --- | --- | --- |
-| **Free to re-clip now**: NASA, Blender, and Wikimedia Commons with a suitable licence | *Re-clip*: fetched, listened to, best moments finished, credit written into picture and text | The licence, stored with its address |
+| **Free films**: NASA, Blender, and Wikimedia Commons with a suitable licence | *Post the video itself*: fetched, listened to, best moments finished, credit written into picture and text | The licence, stored with its address |
 | **Free, but look first**: somebody else is named in the file, or the maker's page has to be seen | *Look first*: a person opens the page and says yes | A label alone is not always right |
 | **Own**, or the maker agreed | Drop the file, or press *I have the file* | A recorded yes that can be taken back |
-| **Going viral**: somebody else's | *Use it*: a ready message to its maker, share or remix it in its own app, or bring the file | Leads only. The app never downloads these |
+| **Going viral**: somebody else's | *Share*, as above. *More…*: a ready message to its maker, remix it in its own app, or bring the file | Leads only. The app never downloads these |
 
 Where it reads, and what each place allows:
 
@@ -82,7 +100,7 @@ Where it reads, and what each place allows:
 
 Not used after checking: the Internet Archive (its most watched "free" films were pirated ones), PeerTube at large, YouTube's public channel feeds (its robots file forbids them), any reading of signed-in pages.
 
-The two lists stand apart on purpose, because views on one place and openings of a library do not measure the same thing. Clips about tragedies and politics are left out until somebody asks for them; the line below the list says how many, and the number is exactly what its button brings back. Once a day the app may take a free film by itself (setting, up to three, or none); it never takes one that has to be looked at first, one whose licence passes on, or a grave subject.
+The two lists stand apart on purpose, because views on one place and openings of a library do not measure the same thing. Clips about tragedies and politics are left out until somebody asks for them; the line below the list says how many, and the number is exactly what its button brings back. The app may take a free film by itself (a setting: none at first, up to three a day); it never takes one that has to be looked at first, one whose licence passes on, or a grave subject.
 
 A recording lies in `home/footage`, outside the backup, for thirty days. Finished clips are stories of the kind `clip` with one edition each, so review, approval, Stop, receipts, recall and undo are the same code as for every other film. Modules `attn/clips.py` (cutting), `attn/viral/` (lists, licences, board); tables `film`, `hot`, `hot_day`.
 
@@ -112,7 +130,7 @@ One line in the terminal brings everything, on a Mac with an Apple chip and on 6
 | Where it goes | One folder of the program, one of the work, one entry to start at sign-in, one icon. No administrator, nothing in the system |
 | A new version | Lies down beside the old one; one link is turned, and turned back when the new one gives no answer. The data are copied first. An older version is refused |
 | Who starts it | launchd on a Mac, systemd or the desktop on Linux. After a crash it comes back; switched off by a person it stays off |
-| The speech parts | 693 MB are fetched by the app while it already works (`attn/parts.py`). A job that needs one waits: no try used, no incident. Every ten minutes the sizes are looked at, and what is missing comes again |
+| The speech parts | 693 MB that sharing never needs. They stay away until a video asks for them (`attn/parts.py`). A job that needs one waits: no try used, no incident. What got lost or cut short comes again in the same way |
 
 `checks/installed.py` lives through all of it on a real computer: from nothing to a finished clip, a killed supervisor, a newer version, a broken one, off and on, removal. Not signed by Apple, not made for Intel Macs, not made for Windows outside WSL 2.
 

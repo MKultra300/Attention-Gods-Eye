@@ -3,7 +3,7 @@
 
 > **For agentic workers:** work inline, one task at a time (superpowers:executing-plans). A task is done when its proof command passes, not when its code exists.
 
-**Goal:** one nontechnical owner runs a verified five-language short-video factory, and changes it, from one app.
+**Goal:** one nontechnical owner finds the most viral clips and shares them on every network with one press, and runs, updates and changes the app from inside. Since 29 December 2026 this loop comes first (BRIEF, amendments 10 and 11); the film factory below serves the owner's own videos.
 **Architecture:** `docs/ARCHITECTURE.md`. **Spec:** `docs/BRIEF.md` (27 checks).
 **Stack:** Python ≥3.12 standard library + `cryptography`; SQLite; media venv (skia-python, numpy, sherpa-onnx, FFmpeg); plain JS + vendored Three.js.
 

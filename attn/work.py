@@ -171,7 +171,7 @@ class Watch(threading.Thread):
 
 
 def bring(core, lane: str, stop: threading.Event) -> None:
-    """Beside the work that makes the films, one thread fetches the speech parts, if the app was given a folder for them."""
+    """Beside the work that makes the films, one thread fetches the speech parts that work asks for, if the app was given a folder for them."""
     if lane in ("media", "all") and os.environ.get("ATTN_MODELS"):
         from . import parts
         parts.Bring(core, stop).start()
