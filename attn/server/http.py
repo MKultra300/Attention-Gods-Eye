@@ -286,12 +286,13 @@ class App(ThreadingHTTPServer):
         super().__init__((host, port), Handler)
         port = self.server_address[1]
         self.door = Door(core, {f"{n}:{p}" for n in ("127.0.0.1", "localhost") for p in {port, public}})
-        from . import actions, changes, clips, post, proof, share, updates, views, viral, workflow  # noqa: F401  updates only adds buttons
+        from . import actions, changes, clips, costs, post, proof, share, updates, views, viral, workflow  # noqa: F401  updates only adds buttons
         views.register(self.door)
         clips.register(self.door)
         post.register(self.door)
         viral.register(self.door)
         share.register(self.door)
+        costs.register(self.door)
         proof.register(self.door)
         changes.register(self.door)
         workflow.register(self.door)

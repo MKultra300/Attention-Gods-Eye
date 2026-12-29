@@ -86,6 +86,20 @@ class BudgetTests(CoreCase):
         with self.core.store.tx() as c:
             return self.core.budget.create(c, self.ws, "main", "USD", limit, self.clock.now(), self.clock.now() + DAY)
 
+    def use(self, mode):
+        with self.core.store.tx() as c:
+            self.core.store.put_setting(c, self.ws, "costs", {"mode": mode}, self.core.store.setting(self.ws, "costs")[1], self.owner)
+
+    def test_set_to_free_nothing_that_costs_money_is_promised_to_anybody(self):
+        b = self.budget(10)
+        self.use("free")
+        r = self.reserve(b, "op", 4)
+        self.assertEqual((r["state"], self.reserve(b, "gift", 0)["state"], self.reserve(b, "open end", None)["state"]), ("held", "reserved", "held"))
+        self.assertIn("set to Free", r["reason"])
+        self.assertEqual(self.core.budget.summary(self.core.store.c, b)["reserved"], 0)
+        self.use("both")
+        self.assertEqual(self.reserve(b, "op", 4)["state"], "reserved", "allowed again, it gets its turn")
+
     def reserve(self, b, key, amount):
         with self.core.store.tx() as c:
             return self.core.budget.reserve(c, b, key, "test", amount)

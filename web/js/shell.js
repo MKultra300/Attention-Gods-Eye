@@ -8,10 +8,10 @@ import { NAME } from "./brand.js";
 import { enter, go, travel } from "./main.js";
 
 const P = (key, label, ic, group, words = "") => ({ key, label, icon: ic, group, words, load: () => import(`./pages/${key}.js`) });
-/** Four pages are always in sight ("main"). The others stand behind "More", in three groups. */
+/** Five pages are always in sight ("main"). The others stand behind "More", in three groups. */
 export const PAGES = Object.fromEntries([
-  P("home", "Home", "home", "main", "start overview today"), P("viral", "Viral", "viral", "main", "trending top clips hour day week month tiktok instagram facebook youtube free footage reuse"), P("post", "Post", "send", "main", "upload publish share tiktok instagram youtube facebook reels shorts"), P("help", "Help", "help", "main", "guide manual how to"),
-  P("clips", "Clips", "clips", "work", "video recording upload cut highlights reels shorts podcast"), P("inbox", "Inbox", "inbox", "work", "decisions todo waiting"), P("rising", "Rising", "rising", "work", "trends topics discovery ranking"), P("board", "Board", "board", "work", "2d stories languages editions matrix"), P("globe", "Globe", "globe", "work", "3d map world god’s-eye view"), P("deliveries", "Deliveries", "send", "work", "posts published queue receipts proof"), P("money", "Money", "money", "work", "budget cost revenue profit"),
+  P("home", "Home", "home", "main", "start overview today"), P("viral", "Viral", "viral", "main", "trending top clips hour day week month tiktok instagram facebook youtube free footage reuse"), P("post", "Post", "send", "main", "upload publish share tiktok instagram youtube facebook reels shorts"), P("money", "Costs", "money", "main", "free paid both price budget money cost revenue profit limit"), P("help", "Help", "help", "main", "guide manual how to"),
+  P("clips", "Clips", "clips", "work", "video recording upload cut highlights reels shorts podcast"), P("inbox", "Inbox", "inbox", "work", "decisions todo waiting"), P("rising", "Rising", "rising", "work", "trends topics discovery ranking"), P("board", "Board", "board", "work", "2d stories languages editions matrix"), P("globe", "Globe", "globe", "work", "3d map world god’s-eye view"), P("deliveries", "Deliveries", "send", "work", "posts published queue receipts proof"),
   P("destinations", "Destinations", "destination", "set", "channels accounts youtube connect authority grants"), P("workflows", "Workflows", "flow", "set", "rules schedules routing approvals"), P("sources", "Sources", "source", "set", "data feeds noaa news"), P("rights", "Rights", "rights", "set", "terms licences permissions policy"), P("assets", "Assets", "asset", "set", "voices images music consent"), P("people", "People", "people", "set", "roles members sessions devices"), P("settings", "Settings", "settings", "set", "languages theme password"),
   P("health", "Health", "health", "care", "incidents workers schedule jobs alerts"), P("recovery", "Recovery", "recovery", "care", "backup restore"), P("changes", "Changes", "change", "care", "updates upgrades features patches"), P("checks", "Checks", "checks", "care", "tests proof acceptance go hold"), P("history", "History", "history", "care", "audit log who did what"),
   P("story", "Story", "board", ""), P("edition", "Edition", "eye", ""), P("delivery", "Delivery", "send", ""), P("recall", "Recall", "warn", ""), P("feature", "Added feature", "added", ""),
@@ -32,7 +32,8 @@ export function frame(ctx, body) {
   const inside = MORE.some(([g]) => PAGES[here].group === g), all = SMALL.matches || open || (inside && shut !== ctx.at);
   const flip = () => { if (all) { open = false; shut = ctx.at; } else if (inside) shut = null; else open = true; localStorage.setItem("attn:more", open ? "1" : "0"); ctx.redraw(); };
   const count = (k) => (wait[k] ? h("span.n", wait[k], h("span.sr", k === "health" ? " open" : " waiting")) : null);
-  const link = (p, cls = "") => h("a", { href: `#/${p.key}`, key: p.key, class: cls, "aria-current": p.key === here ? "page" : null, onclick: close }, icon(p.icon, 19), h("span", p.label), count(p.key));
+  const how = { free: "Free", paid: "Paid", both: "Both" }[s?.costs]; // the position of the switch stands beside the page where it is changed
+  const link = (p, cls = "") => h("a", { href: `#/${p.key}`, key: p.key, class: cls, "aria-current": p.key === here ? "page" : null, onclick: close }, icon(p.icon, 19), h("span", p.label), p.key === "money" && how ? h("span.pos", how) : count(p.key));
   const group = (g) => h("ul", { key: g }, Object.values(PAGES).filter((p) => p.group === g).map((p) => h("li", { key: p.key, class: TABS.includes(p.key) ? "tabbed" : "" }, link(p))));
   return [
     h("header.top", { key: "top" },

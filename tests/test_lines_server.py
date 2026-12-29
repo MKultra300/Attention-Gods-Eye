@@ -158,7 +158,7 @@ class Lines(Served):
 
     def test_practice_offers_none(self):
         for page in ("post", "share"):
-            self.assertEqual([k["key"] for k in self.get(page)["kinds"]], ["telegram", "discord", "bluesky", "mastodon", "service"], page)
+            self.assertEqual([k["key"] for k in self.get(page)["kinds"]], ["buffer", "telegram", "discord", "bluesky", "mastodon", "x", "service"], page)
         self.step_up()
         ws = self.core.auth.add_workspace(self.sess["token"], self.ws, PASS, "Try it", "UTC", practice=True)
         self.assertEqual([self.web.get(f"/api/w/{ws}/{page}")[1]["kinds"] for page in ("post", "share")], [[], []])

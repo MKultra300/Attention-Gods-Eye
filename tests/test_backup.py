@@ -19,6 +19,7 @@ from attn.kernel.clock import DAY, HOUR, MINUTE
 from attn.kernel.db import ins
 from attn.kernel.errors import Conflict, Denied, Invalid, KeyDestroyed, NeedsDecision
 from attn.produce import studio
+from attn.viral import costs
 from tests.support import CoreCase, PASS
 from tests.test_delivery import Platform
 
@@ -199,7 +200,8 @@ class Disaster(Platform):
             accounts.set_status(c, self.clock.now(), self.ws, second, "not_connected", "never signed in")
         with self.core.store.tx() as c:
             bid = c.execute("SELECT id FROM budget WHERE workspace_id=?", (self.ws,)).fetchone()[0]
-            self.core.budget.set_limit(c, self.ws, bid, 10_000_000, 1, self.owner)
+        costs.choose(self.core, self.sess["token"], PASS, self.ws, "both", 10_000_000)
+        with self.core.store.tx() as c:
             self.core.budget.reserve(c, bid, "job-1", "render", 4_000_000)
         self.core.backup.make()
         kept = self.core.store.one("SELECT id FROM record r WHERE source_id=(SELECT id FROM source WHERE key='noaa_swpc') AND superseded_by IS NULL LIMIT 1")["id"]
@@ -214,6 +216,7 @@ class Disaster(Platform):
             self.core.budget.settle(c, "job-1", 3_000_000)
             r = self.core.budget.reserve(c, bid, "job-2", "render", 5_000_000)
         self.assertEqual(r["state"], "reserved")
+        costs.choose(self.core, self.sess["token"], "", self.ws, "free")
         records.revoke_source(self.core, self.ws, "noaa_goes", self.owner, "terms changed")
         with self.core.store.tx() as c:
             records.purge(self.core, c, "r.id=?", (kept,), "asked to delete")
@@ -238,7 +241,8 @@ class Disaster(Platform):
             records.read(core, kept)
         self.assertEqual(st.val("SELECT count(*) FROM record WHERE sealed IS NOT NULL AND source_id=(SELECT id FROM source WHERE key='noaa_goes')"), 0)
         self.assertIsNone(core.auth.session(self.sess["token"]))
-        # money is what it was, once
+        # money is what it was, once, and what was closed stays closed
+        self.assertEqual(costs.how(core, self.ws), "free")
         self.assertEqual({k: core.budget.summary(st.c, bid)[k] for k in ("spent", "reserved")}, {"spent": 3_000_000, "reserved": 5_000_000})
         # the post is known, and nobody may act
         self.assertEqual(st.val("SELECT provider_ref FROM op WHERE id=?", first), later["provider_ref"])

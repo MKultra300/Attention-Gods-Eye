@@ -24,6 +24,7 @@ from ..produce import studio
 from ..story import claims as C, stories
 from ..story.write import T as TEXTS
 from ..viral import lines
+from ..viral.costs import micro
 from .door import OPEN, SIGNED_IN, Ask, Door
 from .views import ROLE_NAMES, STAFFING, VERSION, names
 
@@ -66,18 +67,6 @@ def F(name: str, label: str, type: str = "text", **kw) -> dict:
 
 def O(pairs) -> list[dict]:
     return [p if isinstance(p, dict) else {"value": p[0], "label": p[1]} for p in pairs]
-
-
-def micro(v) -> int:
-    """An amount someone typed, as millionths. Exact: never through a binary fraction."""
-    from decimal import Decimal, InvalidOperation
-    try:
-        x = Decimal(str(v).replace(",", "").strip())
-    except InvalidOperation:
-        raise Invalid("Write an amount like 25 or 12.50.") from None
-    if not x.is_finite() or abs(x) > 10_000_000:
-        raise Invalid("This amount is out of range.")
-    return int(x * 1_000_000)
 
 
 def tx(q: Ask, fn):
@@ -442,11 +431,6 @@ def _(q):
 
 
 # money -------------------------------------------------------------------------------------------------------------------------------
-@act("budget.limit", "Set the spending limit", "budget.write", lambda q: [F("amount", "Most that may be spent this month", "money", value=f"{b['limit'] / 1e6:.2f}" if (b := q.core.budget.summary(q.core.store.c, q.query.get('id', ''))) else "0"), F("unfreeze", "Also continue after an unexpected bill", "bool", required=False)], view="money", ref=True, words="budget cap cost")
-def _(q):
-    return tx(q, lambda c: q.core.budget.set_limit(c, q.ws, q.want("id"), micro(q.body.get("amount")), q.want("version", int), q.actor, unfreeze=q.want("unfreeze", bool, default=False)) or {"ok": True})
-
-
 @act("money.add", "Record income or a cost", "money.write", lambda q: [F("kind", "What is it?", "choice", options=O((("revenue", "Income"), ("actual", "A bill"), ("late_bill", "A late bill"), ("credit", "Money back"), ("shared", "A cost shared by several videos"), ("overhead", "Overhead")))), F("amount", "Amount", "money"), F("currency", "Currency", value="USD", max=3), F("note", "What for?", max=200), F("number", "Invoice or statement number", max=80), F("day", "Which day does it belong to?", "time", required=False, more=True, hint="Leave it empty for today.")],
      view="money", words="revenue invoice expense bill profit", text="The number keeps the same bill from being counted twice.")
 def _(q):
@@ -656,7 +640,7 @@ def commands(q: Ask) -> dict:
     return {"actions": [{"name": a.name, "label": a.label, "words": a.words, "view": a.view, "needs_pick": a.ref, "form": a.fields is not None, "danger": a.danger, "why": allowed(q, a) or ("" if m == "normal" or a.recovery else "The app is read-only until the recovery is finished."), "text": a.text} for a in ACTS.values()]}
 
 
-PAGES = {"home": "Home", "rising": "Rising", "board": "Board and editions", "deliveries": "Deliveries", "destinations": "Destinations", "authority": "Destinations", "sources": "Sources", "rights": "Rights", "assets": "Assets", "money": "Money",
+PAGES = {"home": "Home", "rising": "Rising", "board": "Board and editions", "deliveries": "Deliveries", "destinations": "Destinations", "authority": "Destinations", "sources": "Sources", "rights": "Rights", "assets": "Assets", "money": "Costs",
          "health": "Health", "people": "People", "settings": "Settings", "recovery": "Recovery", "workflows": "Workflows", "changes": "Changes", "checks": "Checks"}
 
 

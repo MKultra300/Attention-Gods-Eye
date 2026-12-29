@@ -11,6 +11,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+ABOUT = ("VERSION", "checks/evidence.json", "docs/PLAN.md")  # these say something about the program and are not it
+
+
 def parts() -> tuple[str, ...]:
     """What gateway/releases.py counts as the program, read without starting it: this check runs with any Python."""
     for n in ast.parse((ROOT / "gateway/releases.py").read_text("utf-8")).body:
@@ -26,7 +29,7 @@ def parts() -> tuple[str, ...]:
 def problem(old: str, new: str, changed: list[str], program: tuple[str, ...]) -> str:
     """Empty when all is well."""
     n = lambda v: tuple(map(int, v.split(".")))
-    mine = [f for f in changed if f.split("/")[0] in program and f != "VERSION"]
+    mine = [f for f in changed if f.split("/")[0] in program and f not in ABOUT]
     if mine and n(new) <= n(old):
         return f"{len(mine)} files of the program changed (the first: {mine[0]}), but its number is still {new}. Raise VERSION above {old}."
     return ""

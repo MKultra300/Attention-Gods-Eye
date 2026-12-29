@@ -111,7 +111,7 @@ export async function run(name, body = {}, { spent = 0, id = newId(), quiet = fa
 }
 
 /** Open the form of an action, or do it at once when it asks for nothing. Resolves with the answer, or null when the person changed their mind. */
-export async function act(name, args = {}, { title, done, fields: preset = {}, intro } = {}) {
+export async function act(name, args = {}, { title, done, fields: preset = {}, intro, press } = {}) {
   let f;
   try { f = await read(`form/${name}?${new URLSearchParams(Object.fromEntries(Object.entries(args).filter(([, v]) => typeof v !== "object")))}`); } catch (e) { toast(e.message, { tone: "bad" }); return null; }
   if (!f.allowed) { toast(f.why, { tone: "bad" }); return null; }
@@ -122,7 +122,7 @@ export async function act(name, args = {}, { title, done, fields: preset = {}, i
   return new Promise((finish) => {
     const t0 = performance.now(), err = h("p.error", { role: "alert", hidden: true }), ask = (l) => l.map((x) => field({ ...x, value: preset[x.name] ?? x.value }));
     let out = null, id = newId();
-    const go = h("button.primary", { type: "submit", class: f.danger ? "danger" : "" }, title && !f.fields.length ? title : f.label);
+    const go = h("button.primary", { type: "submit", class: f.danger ? "danger" : "" }, press || (title && !f.fields.length ? title : f.label));
     const form = h("form.form", {
       onsubmit: async (e) => {
         e.preventDefault();
@@ -171,9 +171,9 @@ function depend(form, fields) {
 export const barred = (perm) => (perm && !store.can(perm) ? `Your role is ${ROLE[store.me?.role] || "limited"}. Ask the owner.` : store.history ? "You are looking at the past. Go back to now first." : store.line === "offline" ? "The app does not answer right now." : "");
 
 /** A button for an action. When it cannot be used it stays visible and says why. */
-export function button(name, args, { label, of = "", cls = "", ic, why = "", perm, title, done, fields } = {}) {
+export function button(name, args, { label, of = "", cls = "", ic, why = "", perm, title, done, fields, press } = {}) {
   const no = why || barred(perm);
-  return h("button", { type: "button", class: cls, "aria-disabled": no ? "true" : null, title: no || null, onclick: () => (no ? toast(no, { tone: "bad" }) : act(name, args, { title, done, fields })) }, ic && icon(ic, 18), label, of && h("span.sr", ` “${of}”`));
+  return h("button", { type: "button", class: cls, "aria-disabled": no ? "true" : null, title: no || null, onclick: () => (no ? toast(no, { tone: "bad" }) : act(name, args, { title, done, fields, press })) }, ic && icon(ic, 18), label, of && h("span.sr", ` “${of}”`));
 }
 export const ROLE = { owner: "Owner", operator: "Operator", reviewer: "Reviewer", readonly: "Read-only", service: "Service" };
 export { Refused };

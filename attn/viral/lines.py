@@ -6,6 +6,7 @@ again by itself, unless the network knows our mark and takes the same post only 
 from __future__ import annotations
 
 import json
+import re
 
 from ..deliver import accounts, open as nets
 from ..kernel import audit, events
@@ -13,7 +14,7 @@ from ..kernel.clock import DAY, HOUR, MINUTE, new_id
 from ..kernel.db import J, bump, ins, row
 from ..kernel.errors import Conflict, Invalid, Wait
 from ..kernel.incidents import close_item, open_item
-from . import board, share
+from . import board, costs, share
 
 # (every, out of which list, how it is called)
 WHEN = {"press": (0, "", "Only when I press Share"), "hour": (HOUR, "hour", "Every hour, the best of the hour"), "3h": (3 * HOUR, "day", "Every 3 hours, the best of the day"), "6h": (6 * HOUR, "day", "Every 6 hours, the best of the day"),
@@ -21,7 +22,7 @@ WHEN = {"press": (0, "", "Only when I press Share"), "hour": (HOUR, "hour", "Eve
 DAYS, A_DAY = 90, 50  # one signature holds for ninety days and fifty posts a day; 90 times 50 is also the total that it names
 OLD, FRESH, SLACK, SOON = 6 * HOUR, 2 * HOUR, 10 * MINUTE, 7 * DAY
 HOLD = 8_000  # so long a press waits, so that Undo is in time
-MARK = {"bluesky": OLD, "mastodon": 55 * MINUTE}  # so long a network that knows our mark still knows it
+MARK = {"bluesky": OLD, "buffer": OLD, "mastodon": 55 * MINUTE}  # so long a network that knows our mark still knows it, or lets us look whether the post is there
 
 
 # what may leave ------------------------------------------------------------------------------------------------------------
@@ -35,13 +36,15 @@ def _grant(core, c, ws: str, aid: str):
     return g and (g["expires_at"], g["epoch"] != core.auth.epoch(c))
 
 
-def why_not(core, c, ws: str, a: dict) -> str:
-    """Why nothing leaves for this place right now, or nothing."""
+def why_not(core, c, ws: str, a: dict, sid: str = "") -> str:
+    """Why nothing leaves for this place right now, or nothing. `sid` is the post in question, when there is one."""
     if a["status"] != "connected":
         return a["status_detail"] or "It is not connected."
     stopped, why, _ = core.stop.blocked(c, ws, a["id"])
     if stopped:
         return why.split(":")[0].rstrip(".") + "."
+    if no := costs.bar(core, c, ws, a, sid):
+        return no
     if not core.vault.has_secret(ws, f"line:{a['id']}"):
         return "Its key is not on this computer. Connect it again."
     d = core.auth.check(c, ws=ws, principal=core.auth.service(ws), action="publish", account=a["id"], environment="live", visibility="public", lang="*")
@@ -68,30 +71,51 @@ def _take_back(core, token: str, ws: str, aid: str, why: str, but: str = "") -> 
         core.auth.revoke_grant(token, ws, r["id"], why)
 
 
+_who = lambda label: re.sub(r"^(?:X|Facebook|LinkedIn|Threads|Bluesky|Mastodon) ", "", label).strip("@").lower()  # the account itself, whichever door it stands behind
+
+
+def _elsewhere(core, ws: str, p: dict, kind: str) -> str:
+    """Through which other door the app serves this very account already, or nothing."""
+    a = next((a for a in accounts.lines(core.store.c, ws) if a["adapter"] != kind and a["platform"] == p["platform"] and _who(a["label"]) == _who(p["label"])), None)
+    return "" if a is None else "through Buffer" if a["adapter"] == "buffer" else "directly"
+
+
 def connect(core, token: str, phrase: str, ws: str, kind: str, form: dict, w: str = "press", langs: list | tuple = ()) -> dict:
-    """Try the key, sign, lock the key away. The same place connected again is the same place: what is there already does not go there twice."""
+    """Try the key, sign, lock the key away. The same place connected again is the same place: what is there already does not go there twice. One key of Buffer opens several places, and each gets a signature of its own."""
     if kind not in nets.KINDS:
         raise Invalid("Choose a network from the list.", field="kind")
     _choice(w, langs)
     who = core.auth.require(token, ws, "account.write", step_up=False)["principal_id"]
     if core.store.val("SELECT practice FROM workspace WHERE id=?", ws):
         raise Invalid("A practice workspace never reaches a real network. Use your own workspace for that.", "practice")
-    place = nets.look(kind, form)  # this may take a while, so it stands outside of every transaction
+    a_post, a_month = costs.typed(kind, form)
+    costs.may(core, ws, kind, a_month)
+    places = costs.look(core, ws, kind, lambda: nets.look(kind, form))  # this may take a while, so it stands outside of every transaction
+    if any(p["paid"] for p in places):
+        costs.may(core, ws, kind, costs.prices()["buffer_month"])
+    new = [p for p in places if not _elsewhere(core, ws, p, kind)]
+    if not new:
+        raise Invalid(f"{places[0]['label']} is connected already, {_elsewhere(core, ws, places[0], kind)}. Disconnect it there first.", "connected")
+    out = [_open(core, token, phrase, ws, kind, p, w, langs, who, {"per_post": a_post, "per_month": costs.prices()["buffer_month"] if p["paid"] else a_month}) for p in new]
+    return {"id": out[0], "n": len(out), "label": " and ".join(q for q in (", ".join(p["label"] for p in new[:-1]), new[-1]["label"]) if q), "first": [t for aid in out for t in tick(core, ws, aid)]}
+
+
+def _open(core, token: str, phrase: str, ws: str, kind: str, place: dict, w: str, langs, who: str, price: dict) -> str:
     old = core.store.one("SELECT id FROM account WHERE workspace_id=? AND adapter=? AND external_id=?", ws, kind, place["external"])
     aid, now = old["id"] if old else new_id("ac"), core.clock.now()
     _sign(core, token, phrase, ws, aid)
     core.vault.put_secret(ws, f"line:{aid}", J(place["secret"]))
-    f = {"label": place["label"], "status": "connected", "status_detail": "", "daily_cap": A_DAY, "visibility_max": "public", **_chosen(w, langs)}
+    f = {"label": place["label"], "status": "connected", "status_detail": "", "daily_cap": A_DAY, "visibility_max": "public", **price, **_chosen(w, langs)}
     with core.store.tx() as c:
         if old:
             bump(c, "account", ws, aid, None, **f)
         else:
-            ins(c, "account", id=aid, workspace_id=ws, platform=kind, environment="live", adapter=kind, external_id=place["external"], created_at=now, **f)
-        audit.append(c, now, ws, who, "line.connected", aid, {"network": kind, "label": place["label"], "when": w, "langs": list(langs)})
+            ins(c, "account", id=aid, workspace_id=ws, platform=place["platform"], environment="live", adapter=kind, external_id=place["external"], created_at=now, **f)
+        audit.append(c, now, ws, who, "line.connected", aid, {"network": kind, "label": place["label"], "when": w, "langs": list(langs), **price})
         _fine(c, now, ws, aid, who)
         if aid not in share.on(core, ws):
             share.choose(core, c, ws, aid, True, who)
-    return {"id": aid, "label": place["label"], "first": tick(core, ws, aid)}
+    return aid
 
 
 def _chosen(w: str, langs) -> dict:
@@ -104,8 +128,8 @@ def _fine(c, now: int, ws: str, aid: str, who: str) -> None:
     events.emit(c, now, ws, "accounts", aid, {})
 
 
-def allow(core, token: str, phrase: str, ws: str, aid: str, w: str, langs: list | tuple) -> dict:
-    """How often, in which languages, and the signature for the next ninety days."""
+def allow(core, token: str, phrase: str, ws: str, aid: str, w: str, langs: list | tuple, a_month: int | None = None) -> dict:
+    """How often, in which languages, what it costs a month if that is known better now, and the signature for the next ninety days."""
     _choice(w, langs)
     who = core.auth.require(token, ws, "account.write", step_up=False)["principal_id"]
     a = accounts.get(core.store.c, ws, aid, line=True)
@@ -114,8 +138,8 @@ def allow(core, token: str, phrase: str, ws: str, aid: str, w: str, langs: list 
     _sign(core, token, phrase, ws, aid)
     with core.store.tx() as c:
         now = core.clock.now()
-        bump(c, "account", ws, aid, None, **_chosen(w, langs))
-        audit.append(c, now, ws, who, "line.changed", aid, {"when": w, "langs": list(langs)})
+        bump(c, "account", ws, aid, None, **_chosen(w, langs), **({} if a_month is None else {"per_month": a_month}))
+        audit.append(c, now, ws, who, "line.changed", aid, {"when": w, "langs": list(langs), **({} if a_month is None else {"per_month": a_month})})
         _fine(c, now, ws, aid, who)
     return {"first": tick(core, ws, aid)}
 
@@ -130,7 +154,9 @@ def end(core, token: str, ws: str, aid: str) -> None:
         now = core.clock.now()
         if aid in share.on(core, ws):
             share.choose(core, c, ws, aid, False, who)
-        c.execute("UPDATE share SET state='refused',said='The network was disconnected before it went out.' WHERE workspace_id=? AND place=? AND state='waiting'", (ws, aid))
+        for r in c.execute("SELECT id FROM share WHERE workspace_id=? AND place=? AND state='waiting'", (ws, aid)).fetchall():
+            c.execute("UPDATE share SET state='refused',said='The network was disconnected before it went out.' WHERE id=?", (r["id"],))
+            costs.release(core, c, r["id"], "The network was disconnected.")
         accounts.set_status(c, now, ws, a["id"], "revoked", "", who)
         _fine(c, now, ws, aid, who)
 
@@ -143,6 +169,7 @@ def put(core, c, ws: str, hot, a: dict, actor: str) -> bool:
         return False
     if r:  # somebody has looked, and it is not there. The mark stays the same, so where the network knows it, even now nothing can stand there twice
         sid = r["id"]
+        costs.release(core, c, sid, "It is not there.")
         c.execute("UPDATE share SET state='waiting',said='',by=? WHERE id=?", (actor, sid))
     else:
         sid = ins(c, "share", id=new_id("sh"), workspace_id=ws, hot_id=hot["id"], url=hot["url"], place=a["id"], at=now, by=actor, platform=hot["platform"], lang=hot["lang"], title=hot["title"], creator=hot["creator"], state="waiting")
@@ -150,10 +177,10 @@ def put(core, c, ws: str, hot, a: dict, actor: str) -> bool:
     return True
 
 
-def _bars(core, c, ws: str, a: dict, job: dict) -> str:
+def _bars(core, c, ws: str, a: dict, job: dict, sid: str) -> str:
     if core.clock.now() - job["created_at"] > OLD:
         return "It waited longer than 6 hours, so it was left out."
-    if why := why_not(core, c, ws, a):
+    if why := why_not(core, c, ws, a, sid):
         return why
     n = c.execute("SELECT count(*) FROM share WHERE workspace_id=? AND place=? AND sent_at>?", (ws, a["id"], core.clock.now() - DAY)).fetchone()[0]
     return f"The limit of {a['daily_cap']} a day is reached." if n >= a["daily_cap"] else ""
@@ -167,10 +194,10 @@ def send(core, job) -> dict:
         if r is None or r["state"] not in ("waiting", "sending"):
             return {"state": r["state"] if r else "taken back"}
         a, again = accounts.get(c, ws, r["place"], line=True), r["state"] == "sending"  # an earlier try may have arrived
-        why = _bars(core, c, ws, a, job)
+        why = _bars(core, c, ws, a, job, sid)
         if again and (why or now - r["sent_at"] > MARK.get(a["adapter"], -1)):
             return _end(core, c, r, a, "unclear", f"{a['label']} did not answer, so it may be there. Look before you send it again.")
-        if why:
+        if why := why or ("" if again else costs.promise(core, c, ws, a, sid, job["id"])):
             return _end(core, c, r, a, "refused", why)
         key = json.loads(core.vault.get_secret(ws, f"line:{a['id']}"))
         if not again:
@@ -187,12 +214,12 @@ def send(core, job) -> dict:
     except OSError as e:
         raise back("line:backup", f"The backup folder did not take the record of this post ({type(e).__name__}), so nothing was sent.", 300) from None
     with s.tx() as c:
-        if not again and (why := why_not(core, c, ws, a)):  # a stop that came while the disk was writing
+        if not again and (why := why_not(core, c, ws, a, sid)):  # a stop that came while the disk was writing
             c.execute("UPDATE share SET sent_at=NULL WHERE id=?", (sid,))
             return _end(core, c, r, a, "refused", why)
     x, me, broken = {**dict(r), "platform_name": board.NAME.get(r["platform"], r["platform"])}, share.channel(core, ws), False
     try:
-        state, said = "sent", nets.post(a["adapter"], key, {**{k: x[k] for k in ("url", "title", "creator", "lang", "platform_name")}, "me": me, "born": r["at"], "key": sid, "words": lambda link, most, size=len: share.words(x, me, link, most, size), "short": share.words(x, me, True, 280, share.weigh)})
+        state, said = "sent", nets.post(a["adapter"], key, {**{k: x[k] for k in ("url", "title", "creator", "lang", "platform_name")}, "me": me, "born": r["at"], "key": sid, "again": again, "since": r["sent_at"] or now, "age": now - (r["sent_at"] or now), "words": lambda link, most, size=len: share.words(x, me, link, most, size), "short": share.words(x, me, True, 280, share.weigh)})
     except nets.Later as e:
         raise back(f"line:{a['id']}", str(e), e.seconds, e.maybe) from None
     except nets.Unclear as e:
@@ -209,6 +236,10 @@ def send(core, job) -> dict:
 def _end(core, c, r, a: dict, state: str, said: str) -> dict:
     now = core.clock.now()
     c.execute("UPDATE share SET state=?,said=? WHERE id=?", (state, said[:300], r["id"]))
+    if state == "sent":
+        costs.settle(core, c, r["id"])
+    elif state == "refused":
+        costs.release(core, c, r["id"], "Nothing was posted.")
     audit.append(c, now, r["workspace_id"], r["by"], f"share.{state}", r["id"], {"to": a["id"], "label": a["label"], "said": said[:300]})
     events.emit(c, now, r["workspace_id"], "viral", r["hot_id"], {"share": state})
     return {"state": state}
@@ -277,7 +308,7 @@ def view(core, ws: str) -> list[dict]:
         why, w, g = why_not(core, s.c, ws, a), when(a), _grant(core, s.c, ws, a["id"])
         t = max(now, _due(core, ws, a)) if w != "press" and not why else None
         out.append({"id": a["id"], "kind": a["adapter"], "network": nets.KINDS[a["adapter"]].name, "label": a["label"], "status": a["status"], "when": w, "says": WHEN[w][2], "langs": a["langs"], "until": g[0] if g else None, "why": why,
-                    "next": ((t - 5 * MINUTE) // HOUR + 1) * HOUR + 5 * MINUTE if t else None, "sent": s.val("SELECT count(*) FROM share WHERE workspace_id=? AND place=? AND state='sent'", ws, a["id"])})
+                    "next": ((t - 5 * MINUTE) // HOUR + 1) * HOUR + 5 * MINUTE if t else None, "sent": s.val("SELECT count(*) FROM share WHERE workspace_id=? AND place=? AND state='sent'", ws, a["id"]), "per_post": a["per_post"], "per_month": a["per_month"], "asleep": costs.asleep(a, costs.how(core, ws))})
     return out
 
 

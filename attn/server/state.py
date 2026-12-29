@@ -15,7 +15,7 @@ from ..kernel.authority import ROLES
 from ..kernel.clock import DAY, HOUR, MINUTE
 from ..kernel.errors import NotFound
 from ..story.lang import MARKET
-from ..viral import board, lines as sends
+from ..viral import board, costs, lines as sends
 
 EVERY, KEEP = 10 * MINUTE, 7 * DAY
 SAME = 7 * DAY  # two events of one kind that lie further apart are two events
@@ -88,8 +88,8 @@ def _made(c, ws: str, items: list[dict]) -> None:
 
 
 def money_now(core, c, ws: str) -> dict:
-    b = [core.budget.summary(c, r["id"]) for r in c.execute("SELECT id FROM budget WHERE workspace_id=? ORDER BY starts_at DESC", (ws,)).fetchall()]
-    return {"budgets": b}
+    """What may be spent this month. Every month has a budget of its own, so what earlier ones cost does not count here."""
+    return {"budgets": [costs.month(core, c, ws)]}
 
 
 def build(core, ws: str, who: dict | None) -> dict:
@@ -124,7 +124,7 @@ def build(core, ws: str, who: dict | None) -> dict:
                "accounts": [{k: a[k] for k in ("id", "platform", "label", "environment", "adapter", "status", "status_detail", "mode", "langs", "market", "tz", "quiet", "spacing_ms", "daily_cap", "visibility_max", "version", "external_id")} for a in acc],
                "films": films, "clips": made, "ops": ops, "sources": src, "inbox": box, "incidents": inc, "workers": workers(core), "queue": depth,
                "schedule": {"slot_at": slot["slot_at"], "state": slot["state"], "start": slot["start_kind"]} if slot else None,
-               "rising": opportunities(c, ws), "money": money_now(core, c, ws), "features": Features(core).visible(ws, who["principal_id"]) if who and "feature.use" in ROLES[who["role"]] else []}
+               "rising": opportunities(c, ws), "money": money_now(core, c, ws), "costs": costs.how(core, ws), "features": Features(core).visible(ws, who["principal_id"]) if who and "feature.use" in ROLES[who["role"]] else []}
     finally:
         c.execute("COMMIT")
     out["parts"] = parts.status(core)
@@ -165,7 +165,7 @@ def home(core, s: dict) -> dict:
     d = s["inbox"]
     first = next((x for x in d if x["kind"] != "review" or x["next_action"]["view"] != "post"), None)  # the finished clips stand on Home themselves
     decide = {"title": first["title"] if first else "Only the finished clips" if d else "Nothing needs a decision", "n": len(d), "ids": [x["id"] for x in d], "deadline": first["deadline"] if first else None,
-              "text": first["cause"] if first else "Watch each one, then post it or skip it." if d else "You can close the app. Work continues without it.", "note": f"{len(d) - 1} more in the inbox." if first and len(d) > 1 else ""}
+              "text": first["cause"] if first else "Watch each one, then post it or skip it." if d else "You can close the app; work goes on.", "note": f"{len(d) - 1} more in the inbox." if first and len(d) > 1 else ""}
     live = [a for a in s["accounts"] if a["environment"] == "live" and a["status"] == "connected" and a["adapter"] not in accounts.OWN]
     m, spent = s["money"], sum(b["spent"] for b in s["money"]["budgets"])
     views = core.store.one("SELECT COUNT(*) n, MAX(arrived_at) at FROM metric WHERE workspace_id=? AND mode='live'", s["workspace"]["id"])
@@ -174,8 +174,9 @@ def home(core, s: dict) -> dict:
     told = f"{out or 'No'} clip{'s' * (out != 1)} went out this week, {before or 'none'} the week before." if out or before else "No audience numbers yet."
     audience = f"{told} Views stand in each network’s own app." if not live else "No audience numbers have arrived yet." if not views["n"] else "Audience numbers are in."
     cur = m["budgets"][0]["currency"] if m["budgets"] else "USD"
-    limit = sum(b["limit"] for b in m["budgets"])
-    change = {"title": f"{spent / 1e6:,.2f} {cur} spent this month", "n": spent, "ids": [b["id"] for b in m["budgets"]], "text": audience, "note": f"The limit is {limit / 1e6:,.2f} {cur}." if limit else "Spending is off until you set a limit."}
+    limit, name = sum(b["limit"] for b in m["budgets"]), costs.MODES[s["costs"]][0]
+    note = "Set to Free: nothing can cost money." if s["costs"] == "free" else f"Set to {name}. " + (f"The limit is {limit / 1e6:,.2f} {cur}." if limit else "The limit is nothing, so the app itself spends nothing.")
+    change = {"title": f"{spent / 1e6:,.2f} {cur} spent this month", "n": spent, "ids": [b["id"] for b in m["budgets"]], "text": audience, "note": note}
     return {"rising": rising, "ships": ships, "decide": decide, "change": change}
 
 

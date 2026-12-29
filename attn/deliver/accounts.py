@@ -14,7 +14,7 @@ ADAPTERS = {"youtube": {"name": "YouTube Shorts", "live": "https://www.googleapi
             "export": {"name": "Download package", "live": "", "visibility": ["private"]},
             "hand": {"name": "Posted by you", "live": "", "visibility": ["public"]}}
 OWN = ("export", "hand")  # nothing leaves by itself: a person carries it out
-LINES = ("telegram", "discord", "bluesky", "mastodon", "service")  # networks that take the link of a clip from the app. Films never go there
+LINES = ("telegram", "discord", "bluesky", "mastodon", "x", "buffer", "service")  # the doors through which the app itself hands over the link of a clip. Films never go there
 NOT_BUILT = {"tiktok": "TikTok allows only private posts from apps it has not audited. Post there yourself, from the page Post.", "instagram": "Needs a Meta app review and a professional account. Post there yourself, from the page Post.",
              "facebook": "Needs a Meta app review and a Page. Post there yourself, from the page Post."}
 MODES = {"observe": "Find and rank stories. Make nothing.", "review": "Prepare previews and wait for a person.", "autopilot": "Verify, produce, schedule and post within a signed limit."}

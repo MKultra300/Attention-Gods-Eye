@@ -35,6 +35,7 @@ from .proof_live import READ
 ROOT = Path(__file__).resolve().parents[1]
 FILE, EVIDENCE = ROOT / "checks" / "scope.json", ROOT / "checks" / "evidence.json"
 PARTS = ("attn", "web", "assets", "docs", "checks", "tests", "gateway", "packaging", "tools")  # what decides how the app behaves; its number alone does not
+ABOUT = ("checks/evidence.json", "docs/PLAN.md")  # written after the proof is there, so they cannot be part of what it is about
 AS = {"live": "Seen in real work", "controlled": "Tried in a closed room", "simulated": "Tried with a stand-in or a faster clock", "people": "Seen by people", "independent": "Checked by somebody else"}
 WORST = ("fail", "blocked", "untested", "pass")
 CHANGED = {"release": "The app has changed since.", "configuration": "The program parts have changed since.", "model": "The speech parts have changed since.", "policy": "The list of terms has changed since.",
@@ -54,12 +55,12 @@ def scope() -> dict:
 
 
 def measure(root: Path) -> str:
-    """One fingerprint of a program folder. Its version number and the maker's proof are left out: they say something about it and are not it."""
+    """One fingerprint of a program folder. Its version number, the maker's proof and the plan with the checkpoint are left out: they say something about it and are not it."""
     h = hashlib.sha256()
     for part in PARTS:
         for f in sorted((root / part).rglob("*")):
             n = f.relative_to(root).as_posix()
-            if f.is_file() and n != "checks/evidence.json" and not n.endswith((".pyc", ".times.json", ".DS_Store")) and "__pycache__" not in f.parts:
+            if f.is_file() and n not in ABOUT and not n.endswith((".pyc", ".times.json", ".DS_Store")) and "__pycache__" not in f.parts:
                 h.update(n.encode() + b"\0" + hashlib.sha256(f.read_bytes()).digest())
     return h.hexdigest()
 

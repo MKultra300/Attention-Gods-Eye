@@ -7,8 +7,10 @@ import { ask, current, drawn, panel, rest } from "../share.js";
 import { SMALL } from "../shell.js";
 import { store } from "../store.js";
 
-const earth = new Holder(), OF = { hour: "this hour", day: "today", week: "this week", month: "this month" };
+const LOW = matchMedia("(max-height: 610px)"), earth = new Holder(), OF = { hour: "this hour", day: "today", week: "this week", month: "this month" };
 let flat = false, fresh = true, at = "", win = "day"; // the flat map instead of the globe, the eye has not opened yet, the place it looks at, how far back
+
+LOW.addEventListener("change", () => store.tell("menu"));
 
 // four answers and one line -------------------------------------------------------------------------------------------------
 function answers() {
@@ -19,7 +21,7 @@ function answers() {
     hot ? one("What is rising?", hot.title, hot.sub, "#/viral", hot.la) : one("What is rising?", H.rising.title, H.rising.text, "#/rising"),
     one("What ships next?", H.ships.title, [H.ships.at && `${stamp(H.ships.at)}, ${ago(H.ships.at, now)}.`, H.ships.text, H.ships.note].filter(Boolean).join(" "), H.ships.ids.length ? `#/delivery/${H.ships.ids[0]}` : other && !posts && lines.some((x) => x.kind === "review") ? "#/inbox" : "#/post"),
     one("What needs a decision?", H.decide.title, [H.decide.deadline && `Decide ${H.decide.deadline > now ? `within ${span(H.decide.deadline - now)}` : "now, the time has passed"}.`, H.decide.text, H.decide.note].filter(Boolean).join(" "), posts && !other ? "#/post" : "#/inbox"),
-    one("How are audience and costs changing?", H.change.title, [H.change.text, H.change.note].filter(Boolean).join(" "), "#/money"));
+    one("How are audience and costs changing?", H.change.title, [H.change.note, H.change.text].filter(Boolean).join(" "), "#/money"));
 }
 
 const PART = { "worker-data": "reads the lists", "worker-media": "makes the videos", "worker-delivery": "posts", "worker-all": "does the work" };
@@ -59,8 +61,8 @@ export default {
   enter() { flat = localStorage.getItem("attn:flat") === "1"; },
   leave() { rest(); earth.close(); fresh = false; at = ""; },
   view(ctx) {
-    const parts = [!store.history && panel(ctx.data, ctx), h("div.glance", { key: "glance" }, answers(), health())], world = eye(ctx); // the order for the eye is the order for the keyboard
-    return [h("h1.sr", { key: "h" }, "Home"), h("div.homegrid", { key: "grid" }, SMALL.matches ? [...parts, world] : [world, ...parts])];
+    const parts = [!store.history && panel(ctx.data, ctx), h("div.glance", { key: "glance" }, answers(), health())], world = eye(ctx); // the order for the eye is the order for the keyboard. Where the window is small or very low, the clip comes first
+    return [h("h1.sr", { key: "h" }, "Home"), h("div.homegrid", { key: "grid" }, SMALL.matches || LOW.matches ? [...parts, world] : [world, ...parts])];
   },
   drawn(ctx) {
     drawn();

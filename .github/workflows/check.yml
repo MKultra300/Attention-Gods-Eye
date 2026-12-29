@@ -4,7 +4,7 @@ name: Check
 on:
   push:
     branches: [claude/nifty-volta-erbb4d]
-    paths-ignore: ["checks/evidence.json", "VERSION", ".github/**"] # what a run has shown, and trying things on a Mac, need no new run
+    paths-ignore: ["checks/evidence.json", "docs/PLAN.md", "VERSION", ".github/**"] # what a run has shown, and trying things on a Mac, need no new run
 permissions:
   contents: read
 jobs:

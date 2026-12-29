@@ -21,7 +21,8 @@ State of 29 December 2026. "Tested" means automated tests; it does not mean used
 | List: YouTube | Built and tested with recorded answers. Needs your own free key; not yet read live |
 | TikTok, Instagram, Facebook | They give no list to an app like this. You paste a link, anywhere in the app, and it is ready to share |
 | Sharing on X, Facebook, Threads, YouTube, WhatsApp, Telegram, Reddit, Bluesky, LinkedIn | Built and tested in a browser with stand-ins for the networks' pages; not yet with real accounts. You press the last button on each network yourself |
-| Posting by itself on Telegram, Discord, Bluesky and Mastodon, and through a service on Facebook pages, LinkedIn and X | Built and tested with stand-ins that answer like these networks; no real post has been made yet. You connect each one once |
+| Posting by itself: X, Facebook pages, LinkedIn and Threads through Buffer; Telegram, Discord, Bluesky and Mastodon directly; X through its own paid door; others through Zapier, Make, IFTTT or n8n | Built and tested with stand-ins that answer like these networks; no real post has been made yet. You connect each one once |
+| Free, paid, or both | One switch on the page Costs, with a limit for each month that the app never passes. In Free nothing can cost money. The prices are those of 29 December 2026 |
 | Sharing on TikTok, Instagram and YouTube Shorts | They take no links from elsewhere. A clip that lives on TikTok or Instagram gets a button for the repost in its own app |
 | Podcasts | Not covered: no podcast network takes links |
 | Learning from what you share and skip | Works; can be switched off and forgotten |

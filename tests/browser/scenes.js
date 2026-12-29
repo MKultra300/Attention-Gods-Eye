@@ -580,6 +580,71 @@ module.exports = {
     out.off = await box.getByLabel(/^World Clips/).isDisabled(); await shot(p, 'lines-paused');
     return out;
   },
+  // how far below the edge the one button, the four answers and the line about the app stand, on the screens that people have; the numbers are the room inside a browser window
+  async home_fold({ open, go, shot }) {
+    const p = await open({ width: 1366, height: 633 }), box = p.locator('#main [data-role=share]'), out = { first: {}, then: {}, wide: [], earth: {} };
+    const SIZES = [[1024, 700], [1280, 600], [1280, 720], [1366, 633], [1440, 790], [1470, 840], [1512, 860], [1920, 960], [2560, 1300], [390, 760]];
+    const look = async (into, name) => {
+      for (const [w, h] of SIZES) {
+        await p.setViewportSize({ width: w, height: h }); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(150);
+        const r = await p.evaluate(() => {
+          const y = (q) => document.querySelector(q).getBoundingClientRect(), dock = document.querySelector('nav.dock'), floor = getComputedStyle(dock).display === 'none' ? innerHeight : dock.getBoundingClientRect().top, under = (q) => Math.max(0, Math.round(y(q).bottom - floor));
+          return { say: [under('#main .sharing .actions .primary'), under('#main .answers'), under('#main .howitis')], over: document.documentElement.scrollWidth - innerWidth, earth: [Math.round(y('#stage').top), Math.round(y('#stage').height)] };
+        });
+        into[`${w}x${h}`] = r.say; if (r.over > 0) out.wide.push(`${w}: ${r.over}`); out.earth[`${w}x${h}`] = r.earth;
+        if (['1366x633', '1440x790', '1280x600'].includes(`${w}x${h}`)) await shot(p, `fold-${name}-${w}`);
+      }
+    };
+    await box.waitFor(); await p.waitForFunction(() => document.querySelectorAll('#stage .pins a').length > 1);
+    await look(out.first, 'first');
+    await p.setViewportSize({ width: 1366, height: 633 });
+    await box.getByLabel(/^Your channel/).fill('youtube.com/@my-channel'); await box.getByRole('button', { name: 'Save' }).click(); await box.getByLabel(/^Your channel/).waitFor({ state: 'detached' });
+    await look(out.then, 'then');
+    return out;
+  },
+  // free, paid, or both: one page says what each position costs, and the choice changes what a press on Share does
+  async costs_switch({ d, open, go, shot }) {
+    const p = await open({ width: 1366, height: 768 }), main = p.locator('#main'), mode = (n) => main.locator('[data-role=mode]').nth(n), dlg = p.locator('dialog[open]'), out = { found: [] }, way = p.locator('nav.side').getByRole('link', { name: /^Costs/ });
+    const now = () => main.locator('[data-role=mode].yes h2').innerText(), money = () => main.locator('[data-role=mode] .price').allInnerTexts();
+    await main.locator('[data-role=share]').waitFor(); await p.evaluate(AXE);
+    out.menu = [(await way.innerText()).replace(/\s+/g, ' ')]; await way.click(); await mode(0).waitFor();
+    out.names = await main.locator('[data-role=mode] h2').allInnerTexts(); out.start = await now(); out.first = await money(); out.free = await mode(0).innerText(); out.paid = await mode(1).innerText(); out.tip = await main.locator('.tip').innerText();
+    out.sight = await mode(2).evaluate((x) => x.getBoundingClientRect().bottom <= innerHeight); out.found.push(...await judge(p)); await shot(p, 'costs-free');
+    // one network more: now paying can save a press
+    await go(p, 'home'); await main.locator('[data-role=share]').getByLabel('LinkedIn', { exact: true }).check(); await go(p, 'money'); await main.locator('[data-role=mode] .price', { hasText: '24.00' }).waitFor();
+    out.fourth = await money();
+    await main.getByRole('button', { name: 'One clip a day less' }).click(); await main.locator('.pace strong', { hasText: '2' }).waitFor();
+    await p.waitForFunction(() => /12\.00/.test(document.querySelectorAll('#main [data-role=mode] .price')[2].innerText)); out.fewer = await money(); out.advice = await main.locator('.tip').innerText();
+    await p.reload(); await mode(0).waitFor(); await p.evaluate(AXE); out.kept = await main.locator('.pace strong').innerText();
+    // what costs money is not offered while the app stands on Free, and it says where to change that
+    await main.getByRole('button', { name: 'Connect a network' }).click(); await dlg.waitFor();
+    out.shut = await dlg.locator('li', { hasText: '$0.20' }).innerText(); out.press = await dlg.locator('li button strong').allInnerTexts(); out.found.push(...await judge(p)); await shot(p, 'costs-doors');
+    await p.keyboard.press('Escape'); await dlg.waitFor({ state: 'detached' });
+    // Both: the limit of the month and the password
+    await mode(2).getByRole('button', { name: 'Choose Both' }).click(); await dlg.waitFor(); out.asks = await dlg.innerText(); out.found.push(...await judge(p)); await shot(p, 'costs-limit');
+    await dlg.getByLabel(/^The most/).fill('5'); await dlg.getByLabel(/^Your password/).fill(d.phrase); await dlg.getByRole('button', { name: 'Set to Both' }).click(); await dlg.waitFor({ state: 'detached' });
+    await main.locator('[data-role=mode].yes h2', { hasText: 'Both' }).waitFor(); out.then = await now(); out.month = await main.locator('[data-role=month]').innerText();
+    const t0 = Date.now(); await way.filter({ hasText: 'Both' }).waitFor(); out.lag = Date.now() - t0; out.menu.push((await way.innerText()).replace(/\s+/g, ' ')); // the menu hears of it in a request of its own
+    await main.getByRole('button', { name: 'Connect a network' }).click(); await dlg.locator('li', { hasText: '$0.20' }).getByRole('button').click();
+    for (const [k, v] of Object.entries(d.keys)) await dlg.locator(`[name="${k}"]`).fill(v);
+    await dlg.getByLabel(/^Your password/).fill(d.phrase); out.form = await dlg.innerText(); out.found.push(...await judge(p)); await shot(p, 'costs-x');
+    await dlg.getByRole('button', { name: 'Connect a network' }).click(); await dlg.waitFor({ state: 'detached' });
+    const row = main.locator('[data-role=cost]'); await row.waitFor(); out.row = await row.innerText(); out.spent = await main.locator('[data-role=month] .meter').getAttribute('aria-label'); await shot(p, 'costs-both');
+    await main.getByText('What each part of the app costs').click(); await main.getByText('Income, bills and your time').click(); out.found.push(...await judge(p)); await shot(p, 'costs-all');
+    // back to Free with one press: the line rests, and the page of the network is there again
+    await mode(0).getByRole('button', { name: 'Choose Free' }).click(); await main.locator('[data-role=mode].yes h2', { hasText: 'Free' }).waitFor(); out.rests = await row.innerText();
+    await go(p, 'home'); const box = main.locator('[data-role=share]'); await box.waitFor(); out.nets = [await box.getByLabel(/^X @/).count(), await box.getByLabel('X', { exact: true }).isEnabled()];
+    return out;
+  },
+  // set to Paid with nothing connected: nothing can go out, so Home says what to do
+  async costs_paid({ open, go, shot }) {
+    const p = await open({ width: 1366, height: 768 }), box = p.locator('#main [data-role=share]'), out = { found: [] };
+    await box.waitFor(); await p.evaluate(AXE);
+    out.text = await box.locator('.todo').innerText(); out.go = await box.getByRole('button', { name: 'Share', exact: true }).count(); out.found.push(...await judge(p)); await shot(p, 'costs-paid-home');
+    await box.getByRole('link', { name: 'Choose Free or Both' }).click(); await p.locator('#main [data-role=mode]').first().waitFor(); out.at = await p.locator('#main [data-role=mode].yes h2').innerText();
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(80); out.found.push(...await judge(p)); await shot(p, 'costs-phone');
+    return out;
+  },
   async share_computer({ open }) {
     const p = await open(), box = p.locator('#main [data-role=share]'), tabs = [];
     p.context().on('page', (q) => tabs.push(q.url()));
@@ -771,7 +836,7 @@ module.exports = {
     await shot(p, 'menu-open');
     await p.reload(); await side.waitFor(); out.kept = await seen();
     await press(false); out.shut = await seen();
-    await go(p, 'money'); out.inside = await seen(); out.at = await at();
+    await go(p, 'sources'); out.inside = await seen(); out.at = await at();
     await press(false); await p.evaluate(async () => (await import('/js/store.js')).store.tell('line')); await p.waitForTimeout(80); out.closed = await seen();
     await go(p, 'rights'); out.other = await seen(); out.at2 = await at();
     await go(p, 'home'); out.home = await seen();
@@ -799,9 +864,9 @@ module.exports = {
     out.pages = await p.evaluate(async () => Object.values((await import('/js/shell.js')).PAGES).filter((x) => x.group).length);
     out.free = await p.evaluate(() => { const b = document.querySelector('.halt .stop').getBoundingClientRect(); return !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest('.halt .stop'); });
     await shot(p, 'phone-more');
-    await side.getByRole('link', { name: 'Money' }).click();
-    await p.waitForFunction(() => document.querySelector('#main').dataset.at === '#/money' && document.querySelector('#main h1'));
-    out.money = await p.locator('#main h1').innerText(); out.shut = await side.locator('a:visible').count(); out.now = await more.getAttribute('aria-current');
+    await side.getByRole('link', { name: 'Sources' }).click();
+    await p.waitForFunction(() => document.querySelector('#main').dataset.at === '#/sources' && document.querySelector('#main h1'));
+    out.page = await p.locator('#main h1').innerText(); out.shut = await side.locator('a:visible').count(); out.now = await more.getAttribute('aria-current');
     await more.click(); await side.locator('a:visible').first().waitFor(); await p.keyboard.press('Escape'); await side.waitFor({ state: 'hidden' });
     out.escaped = await side.locator('a:visible').count(); out.back = await p.evaluate(() => document.activeElement.querySelector('span')?.textContent);
     // the other workspace is chosen in the menu, and the mark for practice stands in the top bar

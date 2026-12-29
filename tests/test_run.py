@@ -22,7 +22,7 @@ class Number(unittest.TestCase):
 
     def test_a_changed_program_needs_a_higher_number(self):
         for old, new, changed, good in (("1.0.1", "1.0.1", ["attn/work.py"], False), ("1.0.9", "1.0.10", ["attn/work.py", "VERSION"], True), ("1.0.10", "1.0.9", ["web/style.css"], False),
-                                        ("1.0.1", "1.0.1", ["README.md", "install.sh", ".github/workflows/check.yml", ""], True), ("1.0.1", "1.0.1", ["VERSION"], True), ("1.9.0", "2.0.0", ["docs/OPERATOR.md"], True)):
+                                        ("1.0.1", "1.0.1", ["README.md", "install.sh", ".github/workflows/check.yml", ""], True), ("1.0.1", "1.0.1", ["VERSION"], True), ("1.0.1", "1.0.1", ["checks/evidence.json", "docs/PLAN.md"], True), ("1.0.1", "1.0.1", ["checks/evidence.json", "checks/scope.json"], False), ("1.9.0", "2.0.0", ["docs/OPERATOR.md"], True)):
             self.assertEqual(not number.problem(old, new, changed, PARTS), good, (old, new, changed))
 
     def test_it_knows_what_belongs_to_the_program(self):

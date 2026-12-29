@@ -45,7 +45,12 @@ curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claud
 
 ## Let the app post by itself
 
-Telegram, Discord, Bluesky and Mastodon take the link from the app at once: no page opens, and you press nothing there. A Facebook page, LinkedIn or X can be reached through Zapier, Make, IFTTT or n8n, if you have an account there: put the field “text” into the post there, and for X the field “short”, which fits into 280 letters.
+Connected once, a network takes the link from the app itself: no page opens, and you press nothing there.
+
+* **X, your Facebook page, LinkedIn, Threads:** through [Buffer](https://buffer.com), with one key for all. Its free plan carries three of them.
+* **Telegram, Discord, Bluesky, Mastodon:** directly, for nothing.
+* **X through its own door:** X takes money for each post. It works when the app is set to Paid or Both, see [Costs](#/money).
+* **Others:** through Zapier, Make, IFTTT or n8n, if you have an account there. Put the field “text” into the post there, and for X the field “short”, which fits into 280 letters.
 
 1. Press **Connect a network** on Home and choose one. The form says what to do there; it takes about two minutes.
 2. Sign with your password: links of clips, at this one place, at most 50 a day, for 90 days.
@@ -128,9 +133,19 @@ Start with **Only you** as the audience. A private post proves that the way work
 * If this device has no connection, the page says **not confirmed** and tries again every second.
 * Only the owner can resume, with the password.
 
-## Money
+## Costs
 
-Spending starts at zero. Set a limit under [Money](#/money). Before a job starts, its highest possible cost is reserved. If it does not fit, the job waits and tells you. Record bills and income there too. Profit stays “unknown” until there is income. A bill that comes late can be given the day it belongs to. Amounts in another currency stand beside the sum and are not added in.
+[Costs](#/money) has one switch with three positions. Each shows what it costs a month with your networks and your number of clips a day.
+
+* **Free:** nothing can cost money. What has a free door goes out by itself. For the rest a page opens with the finished text. The app starts like this, and one press brings you back here at any time.
+* **Paid:** everything goes out by itself and no page opens. What the app has no door to is left out.
+* **Both:** free where it is free, paid where that saves you a press.
+
+Paid and Both ask for your password and for the most that the app itself may spend in a month. Only posts through X's own door are paid by the app: their price is put aside before anything leaves, and at the limit nothing more goes there. Buffer and other services bill you themselves; the limit does not hold them. On the first day of a month the count starts again.
+
+**Paying is seldom needed:** with three networks or fewer beside Telegram, Discord, Bluesky and Mastodon, Buffer's free plan is enough.
+
+Record bills and income there too, under *Income, bills and your time*. Profit stays “unknown” until there is income. A bill that comes late can be given the day it belongs to. Amounts in another currency stand beside the sum and are not added in.
 
 ## The inbox
 

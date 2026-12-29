@@ -79,7 +79,7 @@ Modules `attn/viral/share.py` (rules), `attn/server/share.py` (buttons), `attn/b
 
 ### Networks the app serves by itself (29 December 2026, as built)
 
-Every press above ends with a last press on each network. Some networks take a post from a program with a key that a person can make there in a minute, without a review by the network: Telegram, Discord, Bluesky and Mastodon. For a Facebook page, LinkedIn or X the app hands the text to a service that the owner already has an account with (an https webhook of Zapier, Make, IFTTT or n8n).
+Every press above ends with a last press on each network. Some networks take a post from a program with a key that a person can make there in a minute, without a review by the network: Telegram, Discord, Bluesky and Mastodon. X, a Facebook page, LinkedIn and Threads are reached through Buffer (since 1.0.12, next section), and everything else through a service that the owner already has an account with (an https webhook of Zapier, Make, IFTTT or n8n).
 
 | Question | Decision |
 | --- | --- |
@@ -93,6 +93,27 @@ Every press above ends with a last press on each network. Some networks take a p
 | Does it teach the app? | No. Only what a person shares and skips does |
 
 Modules `attn/deliver/open.py` (the networks), `attn/viral/lines.py` (rules). Tested against stand-ins on this computer that answer the way the networks' own documents say; their servers could not be reached from where this was built, so no real post has been made. The documents: [Telegram](https://github.com/tdlib/telegram-bot-api/blob/master/telegram-bot-api/Client.cpp), [Discord](https://github.com/discord/discord-api-docs/blob/main/developers/resources/webhook.mdx), [Bluesky](https://github.com/bluesky-social/bsky-docs/blob/main/docs/advanced-guides/posts.md), [Mastodon](https://github.com/mastodon/documentation/blob/main/content/en/methods/statuses.md). Bluesky's limit of 300 letters is in general use here but was not found in such a document.
+
+### Free, paid, or both (29 December 2026, as built)
+
+The owner asked for a cost analysis of the whole stack and for a switch with three positions that the app really follows. The switch is a setting of the workspace, `costs`; the lock is not in the page but in the ledger: while it says `free`, `Budget.reserve` holds every amount above zero, whoever asks (I4).
+
+| Position | Free lines | Lines that cost money | Pages with the finished text |
+| --- | --- | --- | --- |
+| Free, from the first day | go | rest; the key and the permission stay | open, also for the network of a line that rests |
+| Paid | go | go | never. YouTube posts, WhatsApp, Reddit and Repost have no door for an app and are left out |
+| Both | go | go | open for every network without a line of its own |
+
+| Question | Decision |
+| --- | --- |
+| Which doors are there? | Bluesky, Mastodon, Telegram and Discord take a post for nothing. X, Facebook pages, LinkedIn and Threads go through Buffer with one key: its free plan carries three channels, the paid plan costs $6 a month for each. X has a door of its own: $0.20 for a post with a link. Zapier, Make, IFTTT and n8n stay as the way to everything else |
+| What does the app itself spend? | Only posts through X's own door, and a cent for looking at one's account there. The price is reserved with the key `share:<post>:<job>` in the first transaction of a delivery, settled when the post is there, released when it is refused or undone, and kept while nobody knows. Two posts can never spend the same money |
+| And the limit? | One budget for each month in the time zone of the workspace. The owner signs its limit with the password; the next month takes it over, and a freeze as well. Buffer and the services bill the owner themselves: the app shows that and cannot cap it |
+| Where do the numbers come from? | `attn/data/prices.json`, with the day somebody looked and the sources. X's price list was read in its own documentation; Buffer's in search results, because its price page could not be opened from here |
+| What does the comparison say? | Plain arithmetic with the owner's networks and pace (`costs.sums`), always the cheapest way that the position allows. It never advises money that buys nothing: up to three networks beside the open ones cost nothing at all |
+| What does money not buy? | A list of the top clips of TikTok, Instagram or Facebook. They give none to an app at any price that we found |
+
+Modules `attn/viral/costs.py` (switch, months, prices, arithmetic), `attn/server/costs.py`, `attn/deliver/open.py` (`Paid` for X, `Buffer`). X and Buffer were built from their own documents and tested with stand-ins; no real post and no real bill yet. Documents: [X, prices](https://docs.x.com/x-api/getting-started/pricing), [X, create a post](https://docs.x.com/x-api/posts/manage-tweets/quickstart), [Buffer, create a post](https://developers.buffer.com/examples/create-text-post.html), [Buffer, limits](https://developers.buffer.com/guides/api-limits.html).
 
 ## Films from other films (26 December 2026, as built)
 

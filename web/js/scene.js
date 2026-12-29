@@ -300,7 +300,7 @@ class Globe extends Stage {
   /** Home: the labels stand left and right of the Earth, each level with its place as far as there is room, and follow the round edge. */
   sides() {
     // Whether there is room follows from the window, never from the height of this picture: a list makes the picture lower, and it would change back and forth.
-    const [W, H] = this.size, cx = W / 2, cy = H / 2, room = cx - 0.393 * Math.max(240, Math.min(480, innerHeight * 0.44)) - 26, few = !this.hooks.still && this.list(room < LEAST), wide = Math.min(LABEL, room), R = Math.min(this.disc() + 20, cx - wide - 4), out = [];
+    const [W, H] = this.size, cx = W / 2, cy = H / 2, room = cx - 0.393 * Math.max(208, Math.min(480, innerHeight * 0.44, innerHeight - 435)) - 26, few = !this.hooks.still && this.list(room < LEAST), wide = Math.min(LABEL, room), R = Math.min(this.disc() + 20, cx - wide - 4), out = [];
     this.root.style.setProperty("--label", `${Math.floor(wide)}px`);
     const all = this.nodes.map((n) => ({ n, ...this.spot(n), off: ((n.at.lon - this.lon + 540) % 360 + 360) % 360 - 180 })).sort((a, b) => a.off - b.off);
     let lines = "";

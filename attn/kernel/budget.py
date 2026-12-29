@@ -1,5 +1,7 @@
-"""Money is reserved before work starts. The sum of what is spent and what is promised never passes the limit."""
+"""Money is reserved before work starts. The sum of what is spent and what is promised never passes the limit, and where the owner set the app to Free, nothing is promised at all."""
 from __future__ import annotations
+
+import json
 
 from . import audit, events
 from .clock import new_id
@@ -26,6 +28,10 @@ class Budget:
                       "WHERE id=? AND workspace_id=? AND version=?", (limit, int(unfreeze), bid, ws, expect)).rowcount
         if n != 1:
             raise Conflict("The budget changed after you opened it.")
+        if unfreeze:
+            from .incidents import close_item
+            for r in c.execute("SELECT dedupe FROM inbox WHERE workspace_id=? AND kind='budget_frozen' AND resolved_at IS NULL", (ws,)).fetchall():  # also one of an earlier month
+                close_item(c, self.clock.now(), ws, r["dedupe"], "The owner has looked at the bill", actor)
         audit.append(c, self.clock.now(), ws, actor, "budget.limit", bid, {"limit_micro": limit, "unfrozen": unfreeze})
         events.emit(c, self.clock.now(), ws, "money", bid, {})
 
@@ -39,6 +45,11 @@ class Budget:
         return {"id": bid, "name": b["name"], "currency": b["currency"], "limit": b["limit_micro"], "reserved": r["reserved"], "spent": r["spent"],
                 "available": b["limit_micro"] - r["reserved"] - r["spent"], "held_count": r["held"], "frozen_reason": b["frozen_reason"],
                 "starts_at": b["starts_at"], "ends_at": b["ends_at"], "version": b["version"]}
+
+    def free(self, c, ws: str) -> bool:
+        """Whether the owner has set the app to Free. This is asked here, below everything that might ever want to spend."""
+        r = c.execute("SELECT v FROM setting WHERE workspace_id=? AND k='costs'", (ws,)).fetchone()
+        return r is not None and json.loads(r["v"]).get("mode") == "free"
 
     def reserve(self, c, bid: str, key: str, purpose: str, max_micro: int | None) -> dict:
         """Reserve the most this can cost, retries included. The same key never reserves twice."""
@@ -55,6 +66,8 @@ class Budget:
             why = "No maximum cost is known."
         elif not isinstance(max_micro, int) or max_micro < 0:
             raise Invalid("A cost must be zero or more.")
+        elif max_micro > 0 and self.free(c, c.execute("SELECT workspace_id FROM budget WHERE id=?", (bid,)).fetchone()[0]):
+            why = "The app is set to Free, so nothing may cost money."
         elif s["frozen_reason"] and max_micro > 0:
             why = f"The budget is frozen: {s['frozen_reason']}"
         elif not s["starts_at"] <= now < s["ends_at"] and max_micro > 0:

@@ -1,6 +1,14 @@
 <!-- class: REFERENCE · what is new in each version, in plain words. The app shows it before an update. -->
 # What is new
 
+## 1.0.12
+
+* **Free, paid, or both:** the new page **Costs** shows what each way of working costs with your own networks, and one press changes how the app works. In Free nothing can cost money. Paid and Both ask for a limit for each month, and the app never passes it.
+* **X, your Facebook page, LinkedIn and Threads without a last press:** connect Buffer once. Its free plan carries three of them.
+* **X through its own door**, if you want to pay for it: $0.20 for each post, by X's price list of 29 December 2026.
+* The **Share** button stands on the first screen of every common computer, on the first day too, and on a laptop so do the four answers and the line about the app.
+* Once you have set the limit again after an unexpected bill, the notice in the inbox is gone as well.
+
 ## 1.0.11
 
 * Networks the app serves by itself: connect Telegram, Discord, Bluesky or Mastodon once, and the same press on **Share** goes there without opening a page. A Facebook page, LinkedIn and X work through a service such as Zapier or Make.

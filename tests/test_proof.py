@@ -231,11 +231,11 @@ class Whole(CoreCase):
         self.assertRegex(proof.program(), r"^[0-9a-f]{64}$")
         with tempfile.TemporaryDirectory() as t:
             a = Path(t)
-            for p in ("attn/x.py", "checks/scope.json", "checks/evidence.json", "VERSION", "attn/__pycache__/x.pyc"):
+            for p in ("attn/x.py", "checks/scope.json", "checks/evidence.json", "docs/PLAN.md", "VERSION", "attn/__pycache__/x.pyc"):
                 (a / p).parent.mkdir(parents=True, exist_ok=True)
                 (a / p).write_text("1")
             one = proof.measure(a)
-            for p in ("checks/evidence.json", "VERSION", "attn/__pycache__/x.pyc"):
+            for p in ("checks/evidence.json", "docs/PLAN.md", "VERSION", "attn/__pycache__/x.pyc"):  # the plan holds the checkpoint, which is written from the proof
                 (a / p).write_text("2")
             self.assertEqual(proof.measure(a), one)
             (a / "attn/x.py").write_text("2")

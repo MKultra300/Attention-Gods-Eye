@@ -1,22 +1,25 @@
-"""The networks that take a post from an app: Telegram, Discord, Bluesky, Mastodon, and services such as Zapier, Make or IFTTT that pass it on to others.
+"""The networks that take a post from an app: Telegram, Discord, Bluesky, Mastodon, X, and services such as Buffer, Zapier, Make or IFTTT that pass it on to others.
 
-Each one answers two questions. `look`: is this key good, and which place does it open? Nothing is posted for that. `post`: put this there. The answer is the
+Each one answers two questions. `look`: is this key good, and which places does it open? Nothing is posted for that. `post`: put this there. The answer is the
 address of the post, or one of three ways not to have one: refused (nothing is there), later (nothing is there yet, or asking again is harmless), unclear (it may be
 there, so nobody tries again by himself). A key never stands in anything that is said."""
 from __future__ import annotations
 
+import base64
 import hashlib
+import hmac
 import math
 import re
+import secrets
 import time
 from datetime import datetime, timezone
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from ..kernel.errors import Invalid
 from ..kernel.words import cut
 from .net import Http, NoAnswer, NotSent, Reply
 
-AT = {"telegram": "https://api.telegram.org", "discord": "https://discord.com", "bluesky": "https://bsky.social", "mastodon": "https://{server}"}
+AT = {"telegram": "https://api.telegram.org", "discord": "https://discord.com", "bluesky": "https://bsky.social", "mastodon": "https://{server}", "x": "https://api.x.com", "buffer": "https://api.buffer.com"}
 NAME = r"(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]"
 LINK = re.compile(r"https?://\S+")
 CODE = re.compile(r"[a-z]{2}")
@@ -50,7 +53,7 @@ def _after(r: Reply) -> float:
             return float(v)
         except (TypeError, ValueError):
             pass
-    until = r.headers.get("ratelimit-reset") or r.headers.get("X-RateLimit-Reset") or ""
+    until = r.headers.get("ratelimit-reset") or r.headers.get("X-RateLimit-Reset") or r.headers.get("x-rate-limit-reset") or ""
     try:
         return (float(until) if until.isdigit() else datetime.fromisoformat(until).timestamp()) - time.time()
     except (TypeError, ValueError):
@@ -61,6 +64,7 @@ class Network:
     name = what = ""
     steps: tuple = ()  # what a person does there before the key exists
     asks: tuple = ()  # (name, label, type, hint)
+    price: tuple = ()  # what it costs, when only the person knows: (name, label, usual amount, hint)
     head: dict = {}
 
     def call(self, h: Http, way: str, at: str, body=None, head=None, again: bool = False) -> Reply:
@@ -224,8 +228,121 @@ class Mastodon(Network):
         return u if urlsplit(u).scheme == "https" else ""
 
 
+def signature(way: str, at: str, k: dict, more: dict, nonce: str, second: int) -> str:
+    """The head of a request as X wants it signed (OAuth 1.0a with HMAC-SHA1). `more` is what stands in the address. A body in JSON is not part of it."""
+    q = lambda t: quote(str(t), safe="~")
+    o = {"oauth_consumer_key": k["app"], "oauth_nonce": nonce, "oauth_signature_method": "HMAC-SHA1", "oauth_timestamp": second, "oauth_token": k["me"], "oauth_version": "1.0"}
+    every = "&".join(f"{a}={b}" for a, b in sorted((q(a), q(b)) for a, b in {**more, **o}.items()))
+    o["oauth_signature"] = base64.b64encode(hmac.digest(f"{q(k['app2'])}&{q(k['me2'])}".encode(), f"{way}&{q(at)}&{q(every)}".encode(), "sha1")).decode()
+    return "OAuth " + ", ".join(f'{q(a)}="{q(b)}"' for a, b in sorted(o.items()))
+
+
+class Paid(Network):
+    name, what = "X", "Your account, through X’s own door for apps. X takes money for each post."
+    steps = ("Sign in to console.x.com with the account that is to post there, and buy credits. There you can also set the most that you want to spend.", "Make an app there and give it “Read and write” under User authentication settings.", "Under Keys and tokens copy the API key and its secret. Then make the access token and its secret and copy both.")
+    asks = (("app", "API key", "secret", ""), ("app2", "API key secret", "secret", ""), ("me", "Access token", "secret", "It begins with a number and a dash."), ("me2", "Access token secret", "secret", ""))
+    price = ("price", "What X charges for a post with a link, in dollars", "0.20", "X’s price list of 29 December 2026 says $0.20. Looking at your account now costs you a cent.")
+
+    def _ask(self, k: dict, way: str, at: str, body=None) -> Reply:
+        h = Http(AT["x"], 30)
+        return self.call(h, way, at, body, {"Authorization": signature(way, h.base + at, k, {}, secrets.token_hex(16), int(time.time()))}, again=way == "GET")
+
+    def look(self, f: dict) -> dict:
+        if bad := next((n for n, *_ in self.asks if not re.fullmatch(r"[\w-]{10,200}", f[n])), ""):
+            raise Invalid("This is not what X shows there. Copy it again from Keys and tokens.", field=bad)
+        r = self._ask(f, "GET", "/2/users/me")
+        b = r.json().get("data") or {}
+        if r.status == 402:
+            raise Invalid("X has no credits for you yet. Buy some at console.x.com first.", field="me")
+        if r.status != 200 or not b.get("username"):
+            raise Invalid("X does not know these four values together. Copy them again from Keys and tokens. The access token has to belong to the same app.", field="me")
+        return {"external": str(b["id"]), "label": f"X @{b['username']}", "secret": {**f, "name": b["username"]}}
+
+    def post(self, k: dict, p: dict) -> str:
+        r = self._ask(k, "POST", "/2/tweets", {"text": p["short"]})
+        b = r.json()
+        if r.status in (200, 201) and (b.get("data") or {}).get("id"):
+            return f"https://x.com/{k['name']}/status/{b['data']['id']}"
+        why = str(b.get("detail") or b.get("title") or f"answer {r.status}").rstrip(".")[:200]
+        if r.status == 402:
+            raise Refused("Your credits at X are used up. Buy more at console.x.com.")
+        if r.status == 403 and re.search(r"oauth1 app permissions|read.only|not configured", why, re.I):
+            raise Refused("This access token may only read. Give your app “Read and write” at console.x.com, then make a new access token.", True)
+        raise Refused(f"X says: {why}.", r.status == 401)
+
+
+class Buffer(Network):
+    name, what = "X, Facebook page, LinkedIn, Threads", "All of them with one key, through Buffer. Its free plan takes three channels."
+    steps = ("Make an account at buffer.com. The free plan is enough for three channels.", "Connect your channels there: X, your Facebook page, LinkedIn, Threads.", "Open publish.buffer.com/settings/api, make a key and copy it.")
+    asks = (("key", "Your key from Buffer", "secret", "One key serves every channel that you have connected there."),)
+    TAKES = {"twitter": ("x", "X", 280), "facebook": ("facebook", "Facebook", 5000), "linkedin": ("linkedin", "LinkedIn", 2900), "threads": ("threads", "Threads", 500), "bluesky": ("bluesky", "Bluesky", 300), "mastodon": ("mastodon", "Mastodon", 500)}
+
+    def _ask(self, key: str, q: str, v: dict | None = None) -> dict:
+        """One question to Buffer. Whatever is asked, asking again is harmless: before a post is sent a second time, somebody looks whether it is there."""
+        r = self.call(Http(AT["buffer"], 30), "POST", "/", {"query": q, "variables": v or {}}, {"Authorization": f"Bearer {key}"}, again=True)
+        b = r.json()
+        e = (b.get("errors") or [{}])[0]
+        code = str((e.get("extensions") or {}).get("code") or "")
+        if r.status in (401, 403) or code in ("UNAUTHORIZED", "UNAUTHENTICATED", "FORBIDDEN"):
+            raise Refused("Buffer does not take this key any more.", True)
+        if "RATE_LIMIT" in code:
+            raise Later("Buffer takes no more posts for the moment.", 900)
+        if r.status != 200 or not b.get("data"):
+            raise Refused(f"Buffer says: {str(e.get('message') or f'answer {r.status}').rstrip('.')[:200]}.")
+        return b["data"]
+
+    def look(self, f: dict) -> list[dict]:
+        if not re.fullmatch(r"[\x21-\x7e]{12,400}", f["key"]):
+            raise Invalid("This is not a key from Buffer. Copy it from publish.buffer.com/settings/api.", field="key")
+        out = []
+        try:
+            for o in self._ask(f["key"], "query { account { id organizations { id name limits { channels scheduledPosts } } } }")["account"]["organizations"]:
+                free = (o.get("limits") or {}).get("channels", 3) <= 3 and ((o.get("limits") or {}).get("scheduledPosts") or 0) <= 100
+                for x in self._ask(f["key"], "query($input: ChannelsInput!) { channels(input: $input) { id service type name displayName isDisconnected isLocked } }", {"input": {"organizationId": o["id"]}})["channels"]:
+                    if x["service"] in self.TAKES and x.get("type") != "group" and not x.get("isDisconnected") and not x.get("isLocked"):
+                        at, net, _ = self.TAKES[x["service"]]
+                        who = x.get("displayName") or x["name"] if at in ("facebook", "linkedin") else "@" + x["name"].lstrip("@")
+                        out.append({"external": x["id"], "label": f"{net} {who}", "platform": at, "paid": not free, "secret": {"key": f["key"], "org": o["id"], "channel": x["id"], "service": x["service"]}})
+        except Refused as e:
+            raise Invalid("Buffer does not know this key. Copy it again from publish.buffer.com/settings/api." if e.broken else str(e), field="key") from None
+        if not out:
+            raise Invalid("Buffer has no channel yet that takes a link. Connect X, a Facebook page, LinkedIn or Threads there first.", field="key")
+        return out
+
+    def _found(self, k: dict, p: dict, text: str) -> dict | None:
+        """The post of an earlier try. Buffer may have shortened the link in it, so the words count as well."""
+        bare = lambda t: "".join(LINK.sub("", t or "").split())[:80]
+        since = datetime.fromtimestamp(p["since"] / 1000 - 600, timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        d = self._ask(k["key"], "query($input: PostsInput!) { posts(first: 40, input: $input) { edges { node { id text status externalLink error { message } } } } }", {"input": {"organizationId": k["org"], "filter": {"channelIds": [k["channel"]], "createdAt": {"start": since}}}})
+        return next((x["node"] for x in d["posts"]["edges"] if p["url"] in (x["node"].get("text") or "") or bare(x["node"].get("text")) == bare(text)), None)
+
+    def post(self, k: dict, p: dict) -> str:
+        at, _, most = self.TAKES[k["service"]]
+        text = p["short"] if at == "x" else p["words"](True, most)
+        x = self._found(k, p, text) if p["again"] else None
+        if x is None:
+            card = {"url": p["url"], "title": cut(p["title"], 200) or p["url"], "description": " on ".join(q for q in (p["creator"], p["platform_name"]) if q)}
+            more = {"linkAttachment": card, **({"type": "post"} if at == "facebook" else {})}
+            i = {"channelId": k["channel"], "text": text, "mode": "shareNow", "schedulingType": "automatic", **({"metadata": {at: more}} if at in ("facebook", "linkedin", "threads", "bluesky") else {})}
+            b = self._ask(k["key"], "mutation($input: CreatePostInput!) { createPost(input: $input) { __typename ... on PostActionSuccess { post { id status externalLink error { message } } } " + " ".join(f"... on {e} {{ message }}" for e in ("NotFoundError", "UnauthorizedError", "UnexpectedError", "RestProxyError", "LimitReachedError", "InvalidInputError")) + " } }", {"input": i})["createPost"]
+            if b.get("__typename") in ("UnexpectedError", "RestProxyError") and not p["again"]:
+                raise Later("Buffer had a fault of its own.", 60, maybe=True)  # next time somebody looks first
+            if not b.get("post"):
+                raise Refused(f"Buffer says: {str(b.get('message') or 'it did not take the post').rstrip('.')[:200]}.", b.get("__typename") in ("UnauthorizedError", "NotFoundError"))
+            x = b["post"]
+        if x["status"] == "sent":
+            u = str(x.get("externalLink") or "")
+            return u if urlsplit(u).scheme == "https" else ""
+        if x["status"] == "error":
+            raise Refused(f"Buffer could not post it: {str((x.get('error') or {}).get('message') or 'no reason given').rstrip('.')[:200]}.")
+        if x["status"] in ("draft", "needs_approval"):
+            raise Unclear("Buffer keeps it until somebody approves it there.")
+        raise Later("Buffer has it and is sending it.", 15 if p["age"] < 120_000 else 120, maybe=True)
+
+
 class Service(Network):
-    name, what = "Facebook page, LinkedIn, X and others", "Through Zapier, Make, IFTTT or n8n: a service that passes your posts on."
+    name, what = "Other networks", "Through Zapier, Make, IFTTT or n8n: a service that passes your posts on."
+    price = ("month", "What this service costs you a month, in dollars", "0", "0 on a free plan.")
     steps = ("In Zapier, Make, IFTTT or n8n make a new flow that starts with a webhook, and copy its address.", "As the second step choose the network, for example a page on Facebook, LinkedIn or X, and put the field “text” into the post. For X take the field “short”: it fits into 280 letters.", "The service passes the post on. Whether it arrived, only the service can say.")
     asks = (("address", "The address of the webhook", "secret", "Whoever knows it can post. It stays locked on this computer."), ("name", "What is behind it?", "text", "For example: My page on Facebook"))
 
@@ -244,12 +361,12 @@ class Service(Network):
         return ""
 
 
-KINDS: dict[str, Network] = {"telegram": Telegram(), "discord": Discord(), "bluesky": Bluesky(), "mastodon": Mastodon(), "service": Service()}
+KINDS: dict[str, Network] = {"buffer": Buffer(), "telegram": Telegram(), "discord": Discord(), "bluesky": Bluesky(), "mastodon": Mastodon(), "x": Paid(), "service": Service()}
 SAFE = ("bluesky", "mastodon")  # they know our mark and take the same post only once
 
 
-def look(kind: str, form: dict) -> dict:
-    """The place behind a key: its lasting name, what to call it, and what to lock away. Nothing is posted."""
+def look(kind: str, form: dict) -> list[dict]:
+    """The places behind a key: which network, its lasting name, what to call it, and what to lock away. Mostly it is one. Nothing is posted."""
     n = KINDS[kind]
     f = {k: str(form.get(k) or "").strip() for k, *_ in n.asks}
     for k, label, *_ in n.asks:
@@ -259,12 +376,13 @@ def look(kind: str, form: dict) -> dict:
         r = n.look(f)
     except (Later, Unclear):
         raise Invalid(f"{n.name} does not answer at the moment. Try again in a few minutes.", "no_answer") from None
-    return {**r, "label": cut(" ".join(str(r["label"]).split()), 60)}
+    return [{"platform": kind, "paid": False, **x, "label": cut(" ".join(str(x["label"]).split()), 60)} for x in (r if isinstance(r, list) else [r])]
 
 
 def post(kind: str, secret: dict, p: dict) -> str:
-    """One post. `p` holds url, title, creator, platform_name, lang, me, when the share was born, its key, words(link, most, size) for the text, and `short`, which fits everywhere."""
+    """One post. `p` holds url, title, creator, platform_name, lang, me, when the share was born, its key, words(link, most, size) for the text, and `short`, which fits everywhere.
+    `again` says that an earlier try, `since` then and `age` long ago, may have arrived."""
     return KINDS[kind].post(secret, p)
 
 
-__all__ = ["AT", "KINDS", "SAFE", "Later", "Refused", "Unclear", "look", "post"]
+__all__ = ["AT", "KINDS", "SAFE", "Later", "Refused", "Unclear", "look", "post", "signature"]

@@ -23,7 +23,7 @@ from attn.change.newer import Newer
 from attn.change.updates import Updates
 from attn.data import assets, records, rights
 from attn.discover import hourly, rank
-from attn.viral import board, lines, share
+from attn.viral import board, costs, lines, share
 from attn.kernel.clock import DAY, HOUR
 from attn.deliver import accounts, dispatch, hand, recall
 from attn.produce import studio
@@ -34,7 +34,7 @@ from gateway.releases import Releases, load, save
 from tests import receiver, test_delivery as delivery
 from tests.clip_support import Cutter, heard
 from tests.feature_kit import bundle, second
-from tests.open_support import BOT, networks
+from tests.open_support import BOT, PRICED, networks
 from tests.support import HERE, PASS
 from tests.test_proof import SMALL as SMALL_SCOPE
 from tests.test_change_server import ASK, ChangeServed
@@ -447,22 +447,22 @@ class Films(Seen):
 class Menu(Films):
     """Four things to press. Everything else stands behind one word, and comes out by itself where it is needed."""
 
-    def test_four_things_and_one_word_for_the_rest(self):
+    def test_five_things_and_one_word_for_the_rest(self):
         self.recording()
         with self.core.store.tx() as c:
             self.core.incidents.report(c, self.ws, "provider:gdelt", "The source did not answer three times in a row.")
         out = self.see("menu_five")
-        four = ["Home", "Viral", "Post", "Help"]
-        self.assertEqual(out["first"], four)
+        five = ["Home", "Viral", "Post", "Costs", "Help"]
+        self.assertEqual(out["first"], five)
         self.assertEqual((out["post"], out["more"]), ("2 waiting", "1 waiting"), "what waits behind the word is counted on it")
         self.assertEqual(out["heads"], ["Stories and posts", "Set up", "Look after"])
-        self.assertEqual((out["all"][:4], len(out["all"]), len(set(out["all"]))), (four, out["pages"], out["pages"]), "every page is there once")
+        self.assertEqual((out["all"][:5], len(out["all"]), len(set(out["all"]))), (five, out["pages"], out["pages"]), "every page is there once")
         self.assertEqual(out["kept"], out["all"], "opened by hand it stays open, after a reload too")
-        self.assertEqual(out["shut"], four)
-        self.assertEqual((out["inside"], out["at"]), (out["all"], "Money"), "a page that stands behind the word opens it")
-        self.assertEqual(out["closed"], four, "closed by hand it stays closed on this page")
+        self.assertEqual(out["shut"], five)
+        self.assertEqual((out["inside"], out["at"]), (out["all"], "Sources"), "a page that stands behind the word opens it")
+        self.assertEqual(out["closed"], five, "closed by hand it stays closed on this page")
         self.assertEqual((out["other"], out["at2"]), (out["all"], "Rights"))
-        self.assertEqual(out["home"], four)
+        self.assertEqual(out["home"], five)
         self.assertEqual(out["noise"], [])
 
     def test_the_menu_works_on_a_phone(self):
@@ -475,9 +475,9 @@ class Menu(Films):
         self.assertEqual(out["tabs"], ["Home", "Viral", "Post2 waiting", "More1 waiting"])
         self.assertEqual(out["top"], ["Pause", "Stop all"], "both controls stand in the top bar with their words")
         self.assertEqual(out["wrong"], [])
-        self.assertEqual(out["inside"][:2], ["Find a page or an action", "Help"])
+        self.assertEqual(out["inside"][:3], ["Find a page or an action", "CostsFree", "Help"])
         self.assertEqual((len(out["inside"]), out["twice"]), (out["pages"] - 3 + 1, 0), "what stands in the bar is not said twice")
-        self.assertEqual((out["free"], out["money"], out["shut"], out["now"]), (True, "Money", 0, "true"))
+        self.assertEqual((out["free"], out["page"], out["shut"], out["now"]), (True, "Sources", 0, "true"))
         self.assertEqual((out["escaped"], out["back"]), (0, "More"))
         self.assertIn("is stopped", out["stopped"], "after Stop the answer is seen, not the menu")
         self.assertEqual(out["tag"], "Practice")
@@ -805,6 +805,13 @@ class Share(Lists):
         self.assertEqual(out["kept"], [["X", "Threads", "YouTube", "Telegram"], "Week"])
         self.assertEqual((self.net.saved, self.core.store.val("SELECT count(*) FROM film"), out["noise"]), ([], 0, []), "nothing was fetched or cut")
 
+    def test_the_one_button_stands_on_the_first_screen_of_every_common_computer(self):
+        out = self.see("home_fold")
+        self.assertEqual(({k: v[0] for k, v in out["first"].items() if v[0]}, {k: v[0] for k, v in out["then"].items() if v[0]}), ({}, {}), "pixels below the edge, on the first day with the field for the channel and after it")
+        seen = {k: v[1:] for k, v in out["then"].items() if k not in ("1024x700", "1280x600", "390x760") and any(v[1:])}
+        self.assertEqual((seen, out["wide"]), ({}, []), "on a laptop and on anything larger the four answers and the line about the app are in sight as well")
+        self.assertEqual(out["noise"], [])
+
     def test_a_browser_that_opens_one_page_for_each_press(self):
         out = self.see("share_blocked")
         self.assertEqual(out["steps"], ["Share", "Next: Facebook", "Next: Threads", "Next: YouTube"])
@@ -838,7 +845,7 @@ class Share(Lists):
         self.addCleanup(end.set)
         with mock.patch.object(lines, "HOLD", 3000):
             out = self.see("share_lines", key=BOT, phrase=PASS)
-        self.assertEqual(out["kinds"], ["Telegram", "Discord", "Bluesky", "Mastodon", "Facebook page, LinkedIn, X and others"])
+        self.assertEqual(out["kinds"], ["X, Facebook page, LinkedIn, Threads", "Telegram", "Discord", "Bluesky", "Mastodon", "Other networks"])
         self.assertIn("@BotFather", out["steps"])
         self.assertIn("World Clips gets it at once.", out["how"])
         self.assertEqual((out["title"], out["taken"], out["tabs"]), (a["title"], 0, 0), "Undo in the first seconds: nothing had left yet, and no page opened for a network that needs none")
@@ -891,6 +898,44 @@ class Share(Lists):
         self.assertIn("You are through", out["through"])
         self.assertIn("Everything is stopped. Start again first.", out["stopped"])
         self.assertEqual(out["noise"], [])
+
+
+class Costs(Lists):
+    """Free, paid, or both: what each position costs, and one press that changes how the app works."""
+
+    def test_the_switch_changes_what_a_press_on_share_does(self):
+        networks(self)
+        keys = {k: v for k, v in PRICED["x"].items() if k != "kind"}
+        out = self.see("costs_switch", phrase=PASS, keys=keys)
+        self.assertEqual((out["names"], out["start"], out["sight"]), (["Free", "Paid", "Both"], "Free", True), "three choices, all in sight on a common laptop")
+        self.assertEqual(out["menu"], ["Costs Free", "Costs Both"], "the menu shows the position")
+        self.assertLess(out["lag"], 2000, "within two seconds after the page")
+        self.assertEqual(out["first"], ["$0.00 a month", "$18.00 a month", "$0.00 a month"])
+        self.assertIn("X, Facebook and Threads", out["free"])
+        self.assertIn("once you have connected Buffer", out["free"], "it does not say that something goes by itself before it can")
+        self.assertIn("Left out", out["paid"])
+        self.assertIn("paying saves you nothing", out["tip"])
+        self.assertEqual(out["fourth"], ["$0.00 a month", "$24.00 a month", "$18.00 a month"])
+        self.assertEqual((out["fewer"][2], out["kept"]), ("$12.00 a month", "2"), "fewer clips cost less, and the number survives a reload")
+        self.assertIn("2 presses a day", out["advice"])
+        self.assertIn("the app is set to Free", out["shut"])
+        self.assertNotIn("X", out["press"], "nothing is offered that the server would refuse")
+        self.assertIn("in a month", out["asks"])
+        self.assertEqual(out["then"], "Both")
+        self.assertIn("$5.00", out["month"])
+        self.assertIn("$0.20", out["form"])
+        self.assertIn("$0.20 a post", out["row"])
+        self.assertEqual(out["spent"], "$0.01 spent and $0.00 put aside of $5.00", "looking at the account cost a cent")
+        self.assertIn("Rests while the app is set to Free", out["rests"])
+        self.assertEqual(out["nets"], [0, True], "the line rests, and the page of X opens again")
+        self.assertEqual((out["found"], out["noise"]), ([], []))
+        self.assertEqual(costs.how(self.core, self.ws), "free")
+
+    def test_paid_with_nothing_connected_says_what_to_do(self):
+        costs.choose(self.core, self.sess["token"], PASS, self.ws, "paid", 1_000_000)
+        out = self.see("costs_paid")
+        self.assertIn("Connect a network first", out["text"])
+        self.assertEqual((out["go"], out["at"], out["found"], out["noise"]), (0, "Paid", [], []))
 
 
 class ShareEarly(Lists):

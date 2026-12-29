@@ -117,7 +117,7 @@ class Table(CoreCase):
         app = App(self.core, 0, 8728)
         self.addCleanup(app.server_close)
         without = {r.name for r in app.door.rows if r.method == "POST" and r.perm in STEP_UP and not r.step_up}
-        signed = {"update.trust", "update.distrust", "update.standing", "update.approve", "update.back", "update.renew", "line.connect", "line.change"}  # the passphrase in their own form makes the signature: see test_updates.OnThePage and test_lines.Connect
+        signed = {"update.trust", "update.distrust", "update.standing", "update.approve", "update.back", "update.renew", "line.connect", "line.change", "costs.choose"}  # the passphrase in their own form makes the signature: see test_updates.OnThePage, test_lines.Connect and test_costs.Switch
         self.assertEqual(without, signed | {"source.toggle", "recovery.look", "change.hidden", "change.reject", "change.trial", "line.end"})  # reversible, reading a channel, stricter, a permission that ends, and the owner's private look at a copy
         opened = {r.path for r in app.door.rows if r.perm == OPEN}
         self.assertEqual(opened, {"/api/session", "/connect/youtube/callback", "/api/login", "/api/setup"})
@@ -711,8 +711,8 @@ class Buttons(Served):
     def test_the_spending_limit_needs_the_newest_page(self):
         self.again()
         b = self.web.get(f"{self.W}/state")[1]["money"]["budgets"][0]
-        self.assertEqual(self.do("budget.limit", {"id": b["id"], "version": b["version"], "amount": "25"})[0], 200)
-        s, x, _ = self.do("budget.limit", {"id": b["id"], "version": b["version"], "amount": "99"})
+        self.assertEqual(self.do("costs.choose", {"to": "both", "version": b["version"], "limit": "25", "phrase": PASS})[0], 200)
+        s, x, _ = self.do("costs.choose", {"to": "both", "version": b["version"], "limit": "99", "phrase": PASS})
         self.assertEqual(s, 409, x)
         self.assertEqual(self.web.get(f"{self.W}/state")[1]["money"]["budgets"][0]["limit"], 25_000_000)
 

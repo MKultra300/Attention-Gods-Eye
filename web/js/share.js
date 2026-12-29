@@ -58,8 +58,10 @@ function chips(x, d, ctx) {
 
 /** A network that takes the link from the app itself: first which one, then a form that says what to do there. */
 export function connect(kinds) {
+  const says = (k) => [h("strong", k.name), h("span.sub", `${k.what} `, h("b", `${k.price}.`))], to = { buffer: "through Buffer", service: "through a service" };
   const d = dialog("Connect a network", h("div", h("p", "The app posts there itself, with the link of the clip, its maker’s name and the way to your channel. You press nothing there."),
-    h("ul.list.picks", kinds.map((k) => h("li", h("button", { type: "button", onclick: () => { d.close(); act("line.connect", { kind: k.key }, { title: `Connect ${k.key === "service" ? "through a service" : k.name}` }); } }, h("strong", k.name), h("span.sub", k.what)))))));
+    h("ul.list.picks", kinds.map((k) => h("li", { key: k.key }, k.why ? h("div.shut", says(k), h("p.sub", icon("lock", 16), ` ${k.why} `, h("a", { href: "#/money", onclick: () => d.close() }, "Change it under Costs")))
+      : h("button", { type: "button", onclick: () => { d.close(); act("line.connect", { kind: k.key }, { title: `Connect ${to[k.key] || k.name}` }); } }, says(k)))))));
 }
 const at = (ms) => (ms - store.now() > 43_200_000 ? stamp(ms) : time(ms));
 const more = (d, cls) => d.kinds.length > 0 && store.can("account.write") && h("button", { key: "connect", type: "button", class: cls, onclick: () => connect(d.kinds) }, "Connect a network");
@@ -146,21 +148,23 @@ export function panel(d, ctx) {
   last = x;
   if (now !== x.id) { now = x.id; playing = rolling && x.player ? x.id : null; } // whoever has started to watch goes on watching
   const all = nets(x, d), left = all.filter((n) => n.on && !n.done), part = x.begun && left.length > 0, role = barred("edition.approve"), stopped = ["install", `ws:${store.ws}`].some((k) => store.state.stop.scopes[k]?.stopped);
+  const shut = d.costs === "paid" && !all.length; // set to Paid with nothing connected: no page opens, and nothing goes by itself
   const no = role || (stopped ? "Everything is stopped. Start again first." : left.length || x.done.length ? "" : "Choose at least one network."), paste = left.filter((n) => n.paste).map((n) => n.name), next = d.clips.filter((c) => c.id !== x.id && !gone.has(c.id)).slice(0, 8);
   const done = x.done.length > 0 && !left.length, own = left.filter((n) => n.line).map((n) => n.name), pages = left.filter((n) => !n.line).map((n) => n.name);
   return step("share", bar(d, ctx),
     h("div.screen.wide", { key: "screen", class: playing === x.id && TALL.includes(x.platform) ? "tall" : "" }, screen(x, ctx)),
     h("div.todo", { key: "todo" }, h("div", { key: "what" }, h("h2", { lang: x.lang || null }, out(x.url, x.title)), h("p", why(x, d.window)), h("p.sub", [x.creator && `By ${x.creator}`, x.lang && lang(x.lang), x.published_at && `published ${ago(x.published_at, store.now())}`].filter(Boolean).join(", "))),
       x.because && h("p.sub", { key: "because" }, x.because), !d.channel && mine(d, ctx),
-      h("div.actions", { key: "do" }, done ? h("button.primary.huge", { key: "go", type: "button", onclick: () => look(ctx, {}) }, icon("right", 22), "Next clip")
+      shut ? [because("Connect a network first: the app is set to Paid, so no page opens and everything goes out by itself."), h("div.actions", { key: "do" }, more(d, "primary huge"), h("a.btn.huge.quiet", { href: "#/money" }, "Choose Free or Both"))]
+      : h("div.actions", { key: "do" }, done ? h("button.primary.huge", { key: "go", type: "button", onclick: () => look(ctx, {}) }, icon("right", 22), "Next clip")
         : h("button.primary.huge", { key: "go", type: "button", "aria-disabled": no ? "true" : null, onclick: () => (no ? toast(no, { tone: "bad" }) : give(x, d, ctx)) }, icon("send", 22), part ? `Next: ${left[0].name}` : "Share"),
       !done && h("button.huge.quiet", { key: "skip", type: "button", "aria-disabled": barred("story.write") ? "true" : null, onclick: () => (barred("story.write") ? toast(barred("story.write"), { tone: "bad" }) : part ? look(ctx, {}) : skip(x, ctx)) }, part ? "That is enough" : "Skip"),
       navigator.share && !d.practice && h("button.huge.quiet", { key: "apps", type: "button", onclick: () => navigator.share({ text: x.text }).catch(() => {}) }, "Other apps…")),
-      h("p.sub", { key: "how" }, no || (done ? `It is out on ${names(all.filter((n) => n.done).map((n) => n.name))}.` : d.practice ? "This is practice: nothing opens." : [own.length > 0 && `${names(own)} ${own.length === 1 ? "gets" : "get"} it at once. `, pages.length > 0 && `${names(pages)} ${pages.length === 1 ? "opens" : "open"} with the text and the link.`, paste.length > 0 && ` On ${names(paste)} you paste it, it is already copied.`, pages.length > 0 && " You press the last button there."])),
+      !shut && h("p.sub", { key: "how" }, no || (done ? `It is out on ${names(all.filter((n) => n.done).map((n) => n.name))}.` : d.practice ? "This is practice: nothing opens." : [own.length > 0 && `${names(own)} ${own.length === 1 ? "gets" : "get"} it at once. `, pages.length > 0 && `${names(pages)} ${pages.length === 1 ? "opens" : "open"} with the text and the link.`, paste.length > 0 && ` On ${names(paste)} you paste it, it is already copied.`, pages.length > 0 && " You press the last button there."])),
       hint && part && because("Your browser opens one page for each press. To open all at once, allow pop-ups for this page: the sign stands at the end of the address bar."),
       h("details", { key: "words" }, h("summary", "The text"), h("p.pre", { lang: x.lang || null }, x.text), h("p.sub", "TikTok, Instagram and YouTube Shorts take no links from elsewhere. Clips that live on TikTok or Instagram can be reposted there: such a clip shows that button here.")),
       foot(d)),
-    h("div.nethere", { key: "nets" }, chips(x, d, ctx), all.filter((n) => n.why).map((n) => h("p.sub", { key: "w" + n.key }, h("strong", n.name), `: ${n.why}`)), more(d, "link small"), d.channel && mine(d, ctx)),
+    h("div.nethere", { key: "nets" }, !shut && chips(x, d, ctx), all.filter((n) => n.why).map((n) => h("p.sub", { key: "w" + n.key }, h("strong", n.name), `: ${n.why}`)), !shut && more(d, "link small"), d.channel && mine(d, ctx)),
     next.length > 0 && h("div.upnext", { key: "next" }, h("h3", d.more + d.clips.length - 1 > next.length ? `Next, ${d.more + d.clips.length - 1} in line` : "Next"), h("ul.scroll", next.map((c) => h("li", { key: c.id }, h("button.still", { type: "button", onclick: () => show(ctx, c.id) }, thumb(c, 26), h("span.clip", { lang: c.lang || null }, c.title)))))));
 }
 
@@ -187,13 +191,13 @@ export function lines(d) {
   if (!d.lines.length && !d.kinds.length) return null;
   const row = (a) => {
     const end = a.until && a.until - store.now() < 7 * 86_400_000, says = `${a.says}${a.langs.length ? `, in ${names(a.langs.map(lang))}` : ""}.`;
-    return h("li", { key: a.id, "data-role": "line" }, h("div.grow", h("strong", a.label), h("div.sub", a.why ? [icon("hold", 16), ` ${a.why}`] : `${a.kind === "service" ? "Through a service" : a.network}. ${says}${a.next ? ` Next at ${at(a.next)}.` : ""}${a.sent ? ` ${plural(a.sent, "post")} so far.` : ""}`),
+    return h("li", { key: a.id, "data-role": "line" }, h("div.grow", h("strong", a.label), h("div.sub", a.why ? [icon("hold", 16), ` ${a.why}`] : `${{ service: "Through a service", buffer: `${a.network}, through Buffer`, x: "X, through its own door" }[a.kind] || a.network}. ${says}${a.next ? ` Next at ${at(a.next)}.` : ""}${a.sent ? ` ${plural(a.sent, "post")} so far.` : ""}`),
       !a.why && end && h("div.sub", icon("clock", 16), ` You signed for it until ${day(a.until)}.`)),
     h("div.actions", a.status === "blocked" ? button("line.connect", { kind: a.kind }, { label: "Connect it again", of: a.label, cls: "small primary", perm: "account.write" }) : button("line.change", { id: a.id }, { label: end ? "Renew it" : "Change", of: a.label, cls: "small", perm: "account.write" }),
       button("line.end", { id: a.id }, { label: "Disconnect", of: a.label, cls: "small ghost", perm: "account.write" })));
   };
   return h("section", { key: "lines" }, h("h2", "Networks the app serves by itself"),
-    h("p", d.lines.length ? "One press on Share goes there too, and nothing opens. If you like, the best clip goes there without any press, day and night." : "Telegram, Discord, Bluesky and Mastodon take the link from the app at once: no page opens, and you press nothing there. A Facebook page, LinkedIn or X can be reached through a service."),
+    h("p", d.lines.length ? "One press on Share goes there too, and nothing opens. If you like, the best clip goes there without any press, day and night." : "Connect Buffer once, and X, your Facebook page and Threads take the link from the app itself: its free plan carries three networks. Telegram, Discord, Bluesky and Mastodon take it directly, for nothing. No page opens, and you press nothing there."),
     d.lines.length > 0 && h("ul.list", d.lines.map(row)),
     d.lines.some((a) => a.when !== "press") && h("p.sub", "Nobody looks at what goes out by itself. Clips about harm and politics are left out of the lists."),
     h("div.actions", more(d, "")));

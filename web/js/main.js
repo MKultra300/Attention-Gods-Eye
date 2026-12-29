@@ -128,6 +128,7 @@ function draw() {
     const t = $("#main h1")?.textContent || PAGES[ctx.name].label;
     document.title = `${t} | ${NAME}`;
     page?.drawn?.(ctx);
+    for (const x of document.querySelectorAll("#main .scroll")) if (x.scrollWidth > x.clientWidth + 1) x.tabIndex = 0; // what can be scrolled can be scrolled with the keyboard as well
   });
 }
 setTimeout(() => draw(), 0);

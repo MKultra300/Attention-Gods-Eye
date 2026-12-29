@@ -6,13 +6,13 @@ from .data import assets, sources
 from .deliver import accounts, hand
 from .data.rights import policy
 from .kernel.backup import mode, set_meta
-from .kernel.clock import DAY
 from .kernel.files import digest_of
+from .viral import costs
 
 
 def catalogue() -> str:
     """Changes when a version of the app brings other sources, terms or schedules."""
-    return digest_of([[[*k] for k in sources.CATALOG], policy(), "viral.hour"])[:16]
+    return digest_of([[[*k] for k in sources.CATALOG], policy(), "viral.hour", "costs"])[:16]
 
 
 def renew(core) -> int:
@@ -25,6 +25,7 @@ def renew(core) -> int:
             sources.seed(core, c, ws, renew=True)
             hand.seed(c, core.clock.now(), ws)
             work.schedules(core, c, ws)
+            costs.begin(core, c, ws)
             core.jobs.enqueue(c, ws, "viral.hour", f"viral:{ws}:{catalogue()}", {}, priority=4)
         set_meta(c, "catalogue", catalogue())
     return len(every)
@@ -43,7 +44,6 @@ def workspace(core, ws: str) -> dict:
         core.jobs.enqueue(c, ws, "goes.backfill", f"backfill:{ws}", {}, priority=5)
         core.jobs.enqueue(c, ws, "viral.hour", f"viral:{ws}:{catalogue()}", {}, priority=4)  # the first page is not empty
         set_meta(c, "catalogue", catalogue())
-        if c.execute("SELECT 1 FROM budget WHERE workspace_id=?", (ws,)).fetchone() is None:
-            core.budget.create(c, ws, "Monthly budget", "USD", 0, now, now + 31 * DAY)  # spending is off until the owner sets a limit
+        costs.begin(core, c, ws)  # set to Free, with a limit of nothing, until the owner chooses something else
         core.auth.service(ws)
     return {"sources": n}

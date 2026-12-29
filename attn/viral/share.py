@@ -15,7 +15,7 @@ from ..kernel.clock import DAY, new_id
 from ..kernel.db import ins, row
 from ..kernel.errors import Conflict, Invalid
 from ..kernel.words import cut
-from . import board
+from . import board, costs
 
 # The addresses that the networks themselves offer for sharing. {said} is the text without the link, {all} the text with it.
 PLACES = {
@@ -153,10 +153,21 @@ def _mine(core, ws: str) -> list[dict]:
     return accounts.lines(core.store.c, ws)
 
 
+def _awake(core, ws: str) -> list[dict]:
+    """Those of them that may be used now. While the app is set to Free, what costs money rests."""
+    to = costs.how(core, ws)
+    return [a for a in _mine(core, ws) if not costs.asleep(a, to)]
+
+
+def _pages(core, ws: str, served: set) -> list[str]:
+    """The networks whose page opens with the finished text. Where the app has a line of its own, no page opens as well, and set to Paid none opens at all."""
+    return [] if costs.how(core, ws) == "paid" else [k for k in (*PLACES, "repost") if k not in served]
+
+
 def on(core, ws: str) -> list[str]:
-    """What one press serves. Where the app has a line of its own to a network, the page of that network is not opened as well."""
-    v, own = core.store.setting(ws, "share_to", {})[0].get("on"), _mine(core, ws)
-    return [k for k in (*PLACES, "repost") if k in (FIRST if v is None else v) and k not in {a["adapter"] for a in own}] + [a["id"] for a in own if a["id"] in (v or ())]
+    """What one press serves."""
+    v, own = core.store.setting(ws, "share_to", {})[0].get("on"), _awake(core, ws)
+    return [k for k in _pages(core, ws, {a["platform"] for a in own}) if k in (FIRST if v is None else v)] + [a["id"] for a in own if a["id"] in (v or ())]
 
 
 def channel(core, ws: str) -> str:
@@ -186,7 +197,7 @@ def ready(core, ws: str, x: dict | str, own: list[dict] | None = None) -> dict:
     r = row(s.c, "hot", ws, x if isinstance(x, str) else x["id"])
     x = board.show(core, r, None, "day") if isinstance(x, str) else x
     been = {p["place"]: p for p in s.all("SELECT place,state,by FROM share WHERE workspace_id=? AND url=? ORDER BY at,rowid", ws, x["url"])}
-    return {**x, "text": text(x, me), "links": [*own, *(k for k in links(x, me) if k["key"] not in {a["kind"] for a in own})], "player": player({**x, "external_id": r["external_id"]}), "done": [k for k, v in been.items() if v["state"] != "refused"],
+    return {**x, "text": text(x, me), "links": [*own, *(k for k in links(x, me) if k["key"] in _pages(core, ws, {a["platform"] for a in own}))], "player": player({**x, "external_id": r["external_id"]}), "done": [k for k, v in been.items() if v["state"] != "refused"],
             "begun": any(v["by"] != core.auth.service(ws) for v in been.values())}
 
 
@@ -194,7 +205,7 @@ def _lines(core, ws: str) -> list[dict]:
     """The networks that need no page and no last press."""
     from ..deliver.open import KINDS
     from . import lines
-    return [{"key": a["id"], "kind": a["adapter"], "name": a["label"], "line": KINDS[a["adapter"]].name, "auto": lines.when(a) != "press", "address": "", "paste": False, "how": "", "why": lines.why_not(core, core.store.c, ws, a)} for a in _mine(core, ws)]
+    return [{"key": a["id"], "kind": a["adapter"], "platform": a["platform"], "name": a["label"], "line": KINDS[a["adapter"]].name, "auto": lines.when(a) != "press", "address": "", "paste": False, "how": "", "why": lines.why_not(core, core.store.c, ws, a)} for a in _awake(core, ws)]
 
 
 def listing(core, ws: str, window: str = "day", lang: str = "", clip: str = "", most: int = 12) -> dict:
@@ -209,7 +220,7 @@ def listing(core, ws: str, window: str = "day", lang: str = "", clip: str = "", 
     own = _lines(core, ws)
     full = lambda x: {**ready(core, ws, x, own), "because": because(x, lean)}
     today = recent(core, ws, now - DAY, 999)
-    return {"now": now, "window": window, "at": max((p["at"] or 0 for p in b["places"]), default=0) or None, "channel": channel(core, ws), "on": on(core, ws), "clip": full(asked) if asked else None, "clips": [full(x) for x in rows[:most]], "more": max(0, len(rows) - most), "recent": recent(core, ws),
+    return {"now": now, "window": window, "costs": costs.how(core, ws), "at": max((p["at"] or 0 for p in b["places"]), default=0) or None, "channel": channel(core, ws), "on": on(core, ws), "clip": full(asked) if asked else None, "clips": [full(x) for x in rows[:most]], "more": max(0, len(rows) - most), "recent": recent(core, ws),
             "today": {"clips": len(today), "shares": sum(len(x["to"]) for x in today)}, "learned": learned(core, ws), "alone": [{"label": a["label"], "next": a["next"]} for a in lines.view(core, ws) if a["next"]] if any(a["auto"] for a in own) else [], "needs": [p["key"] for p in b["places"] if p["needs"] == "key"], "lang": lang,
             "world": b["world"] if not lang else board.listing(core, ws, window)["world"]}  # the other places on the Earth stay in sight
 
@@ -223,6 +234,8 @@ def out(core, c, ws: str, hid: str, to: list[str], actor: str) -> list[str]:
     r, now = row(c, "hot", ws, hid), core.clock.now()
     x = {**dict(r), "platform_name": board.NAME.get(r["platform"], r["platform"])}
     offered, own = {k["key"] for k in links(x, "")}, {a["id"]: a for a in _mine(core, ws)}
+    if set(to) & offered and costs.how(core, ws) == "paid":
+        raise Invalid("The app is set to Paid, so no page opens. Connect the network, or choose Free or Both on the page Costs.", "costs")
     if not to or not set(to) <= offered | set(own):
         raise Invalid("Choose at least one of the networks on the list.", "place")
     if no := next((f"{own[p]['label']}: {why}" for p in to if p in own and (why := lines.why_not(core, c, ws, own[p]))), ""):
@@ -245,7 +258,11 @@ def out(core, c, ws: str, hid: str, to: list[str], actor: str) -> list[str]:
 def undo(core, c, ws: str, hid: str, to: list[str], actor: str) -> list[str]:
     """What only stands here is taken back. It names the places where the app has posted already: there only the person can delete it."""
     r, now, stays = row(c, "hot", ws, hid), core.clock.now(), []
-    n = sum(c.execute("DELETE FROM share WHERE workspace_id=? AND url=? AND place=? AND state IN('opened','waiting')", (ws, r["url"], p)).rowcount for p in dict.fromkeys(to))
+    gone = [x["id"] for p in dict.fromkeys(to) for x in c.execute("SELECT id FROM share WHERE workspace_id=? AND url=? AND place=? AND state IN('opened','waiting')", (ws, r["url"], p)).fetchall()]
+    for i in gone:
+        costs.release(core, c, i, "Taken back before it left.")
+        c.execute("DELETE FROM share WHERE id=?", (i,))
+    n = len(gone)
     if n and c.execute("SELECT 1 FROM share WHERE workspace_id=? AND url=? AND by<>?", (ws, r["url"], core.auth.service(ws))).fetchone() is None:
         learn(c, now, ws, _clip(r), True, -1)
     if n:
