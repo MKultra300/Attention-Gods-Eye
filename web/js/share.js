@@ -2,27 +2,32 @@
 import { $, h, icon } from "./dom.js";
 import { LANGS, ago, count, lang, plural } from "./fmt.js";
 import { barred, button, run, toast } from "./forms.js";
+import { read } from "./net.js";
 import { because, choose, copy, out, thumb, wait } from "./parts.js";
 import { store } from "./store.js";
 
 export const WINDOWS = { hour: "Hour", day: "Day", week: "Week", month: "Month" };
 const TALL = ["tiktok", "instagram"], chosen = new Map(), gone = new Set(); // chips that were pressed count at once; so do clips that were shared or skipped just now
-let now = null, playing = null, rolling = false, opened = false, busy = false, typed = null, wrong = "", hint = false;
+let now = null, last = null, playing = null, rolling = false, opened = false, busy = false, typed = null, wrong = "", hint = false;
 
 export const names = (l) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l.at(-1)}` : l[0] || "");
 /** What Home asks the server for. The clip on the screen is asked for again, so a new reading of the lists never puts another one under the finger. */
-export const wanted = (ctx) => new URLSearchParams({ window: ctx.query.window || "day", lang: ctx.query.lang || "", clip: ctx.query.clip || now || "" });
-export const rest = () => { playing = now = typed = null; rolling = hint = false; wrong = ""; };
+export async function ask(ctx) {
+  const clip = ctx.query.clip || now || "";
+  return { ...(await read(`share?${new URLSearchParams({ window: ctx.query.window || "day", lang: ctx.query.lang || "", clip })}`)), asked: clip };
+}
+export const rest = () => { playing = now = last = typed = null; rolling = hint = false; wrong = ""; };
 
 /** Another list: it starts with its first clip. */
 const look = (ctx, p) => { now = playing = null; choose(ctx, { clip: "", ...p }); ctx.reload(); };
 const show = (ctx, id) => { if (!rolling) playing = null; choose(ctx, { clip: id }); ctx.reload(); };
 
 const nets = (x, d) => x.links.map((l) => ({ ...l, on: chosen.get(l.key) ?? d.on.includes(l.key), done: x.done.includes(l.key) }));
-/** The clip that was asked for, or the first that waits. One that was skipped, or is out everywhere, makes room by itself. */
+/** The clip that was asked for, or the first that waits. One that was skipped, or is out everywhere, makes room by itself.
+ * An answer may still speak of the clip before: the one that was asked for since then stays on the screen until its own answer is here. */
 export function current(d, ctx) {
-  const x = d.clip, waits = (c) => !gone.has(c.id);
-  return x && (ctx.query.clip || (waits(x) && (!x.done.length || nets(x, d).some((n) => n.on && !n.done)))) ? x : d.clips.find(waits);
+  const id = ctx.query.clip, waits = (c) => !gone.has(c.id), x = (id && d.asked !== id && [...d.clips, last].find((c) => c?.id === id)) || d.clip;
+  return x && (id || (waits(x) && (!x.done.length || nets(x, d).some((n) => n.on && !n.done)))) ? x : d.clips.find(waits);
 }
 
 export const why = (x, w) => (x.state === "added" ? `Added by you ${ago(x.last_seen, store.now())}.`
@@ -123,6 +128,7 @@ export function panel(d, ctx) {
     return step(first ? "looking" : "through", bar(d, ctx), h("div.todo", { key: "none" }, h("h2", first ? "The app is looking at what the world watches" : "You are through"),
       h("p", first ? "The first clips are here in a few seconds." : "Every clip on this list is shared or skipped. The lists are read again every hour."), !first && h("div.actions", d.window !== "week" && h("button.primary.huge", { type: "button", onclick: () => look(ctx, { window: "week" }) }, "Show the week"), h("a.btn.huge.quiet", { href: "#/viral" }, "See all lists")), mine(d, ctx), foot(d)));
   }
+  last = x;
   if (now !== x.id) { now = x.id; playing = rolling && x.player ? x.id : null; } // whoever has started to watch goes on watching
   const all = nets(x, d), left = all.filter((n) => n.on && !n.done), part = x.done.length > 0 && left.length > 0, role = barred("edition.approve"), stopped = ["install", `ws:${store.ws}`].some((k) => store.state.stop.scopes[k]?.stopped);
   const no = role || (stopped ? "Everything is stopped. Start again first." : left.length || x.done.length ? "" : "Choose at least one network."), paste = left.filter((n) => n.paste).map((n) => n.name), more = d.clips.filter((c) => c.id !== x.id && !gone.has(c.id)).slice(0, 8);

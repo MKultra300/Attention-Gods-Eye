@@ -251,6 +251,15 @@ class Remove(Case):
         self.assertEqual(((self.home / "attention.db").read_text(), (self.me / "other").read_text()), ("mine", "not ours"))
         self.assertIn(str(self.home), self.said[-1], "it says where the work still lies")
 
+    def test_where_nothing_is_installed_nothing_stays_behind(self):
+        """The line has just brought a Python to say so. Only a folder that carries the app's own name is cleared, whatever somebody typed."""
+        for name, stays in ((SLUG, False), ("projects", True)):
+            root = self.dir / name
+            (root / "parts/python-3").mkdir(parents=True)
+            with self.assertRaisesRegex(parts.Bad, "is not installed here"):
+                I.remove(I.Place(root, self.home, self.me), self.svc, say=self.said.append)
+            self.assertEqual((root.exists(), self.svc.did, self.said), (stays, [], []), name)
+
     def test_everything_goes_when_the_person_says_so(self):
         self.make().go()
         (self.home / "attention.db").write_text("mine")

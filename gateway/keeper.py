@@ -83,6 +83,7 @@ class Keeper:
         self.guard, self.done, self.thread, self.lock = threading.RLock(), threading.Event(), None, -1
         self.phase, self.text, self.last, self.skew, self._seen, self._written, self._told = "starting", "", None, 0, None, 0.0, set()
         self.off: Callable[[], object] | None = None  # how a person's wish to switch everything off reaches the program around this one
+        self.renew: Callable[[str, str], str] | None = None  # how the newest version is brought from where the app came from; says what is in the way
 
     def now(self) -> int:
         return self.clock() + self.skew
@@ -320,7 +321,7 @@ class Keeper:
         s = self.rel.state()
         info = self.rel.info(s["active"]) if s else {}
         prev = self.rel.info(s["previous"]) if s.get("previous") and (self.rel.dir / s["previous"]).exists() else {}
-        return {"schema": "attn.gateway.v1", "at": self.now(), "pid": os.getpid(), "phase": self.phase, "text": self.text, "last": self.last, "safe": self._safe(),
+        return {"schema": "attn.gateway.v1", "at": self.now(), "pid": os.getpid(), "phase": self.phase, "text": self.text, "last": self.last, "safe": self._safe(), "renews": self.renew is not None,
                 "release": {"version": info.get("version"), "digest": s.get("active"), "previous": prev.get("version"), "previous_digest": s.get("previous")},
                 "parts": {n: {"pid": k.pid, "ok": k.ok, "restarts": k.restarts, "since": k.since_ms, "why": k.why} for n, k in self.kids.items()}}
 
@@ -585,6 +586,10 @@ class Keeper:
             elif do == "restart":
                 self.restart()
                 self.last["id"] = aid
+            elif do == "renew" and self.renew:
+                self.rel.signed(a.get("approval"), "renew", version=str(a.get("version")))
+                why = self.renew(aid, str(a.get("version")))
+                self.last = {"id": aid, "do": do, "ok": not why, "code": "failed" if why else "", "text": why or "The new version is being fetched.", "at": self.now()}
             elif do == "quit" and self.off:
                 self.last = {"id": aid, "do": do, "ok": True, "text": "Switched off by a person.", "at": self.now()}
                 self.off()

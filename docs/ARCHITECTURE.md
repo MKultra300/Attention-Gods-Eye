@@ -132,7 +132,17 @@ One line in the terminal brings everything, on a Mac with an Apple chip and on 6
 | Who starts it | launchd on a Mac, systemd or the desktop on Linux. After a crash it comes back; switched off by a person it stays off |
 | The speech parts | 693 MB that sharing never needs. They stay away until a video asks for them (`attn/parts.py`). A job that needs one waits: no try used, no incident. What got lost or cut short comes again in the same way |
 
-`checks/installed.py` lives through all of it on a real computer: from nothing to a finished clip, a killed supervisor, a newer version, a broken one, off and on, removal. Not signed by Apple, not made for Intel Macs, not made for Windows outside WSL 2.
+**The update button (29 December 2026, as built).** The app runs its own installation line. Once a day `attn/change/newer.py` asks the address the app came from (`source` in `packaging/parts.json`, the same place as in `install.sh`) for its version; the answer is a line in the inbox. One press and the password: the app signs a request for exactly this version, on this computer, for ten minutes, and leaves it beside the supervisor. The supervisor checks the owner's signature and starts `gateway/renew.py` apart from itself, because app and supervisor are both replaced. That program fetches the whole new version, refuses whatever is not this app, not complete or older than what was signed, and lets the new version's own `install.sh` do the rest, with everything of the table above: laid down beside, data copied first, turned back when it gives no answer. What came of it is written into the history and, if it failed, into the inbox with the reason.
+
+| Question | Answer |
+| --- | --- |
+| Whom does the app believe? | The repository it was installed from, over TLS. No more and no less than the installation line. Whoever can write there can change the app of everybody who presses the button |
+| Then why no signature of a publisher? | A key must lie somewhere safe and belong to somebody. The signed way exists beside it (`attn/change/updates.py`, with a rehearsal on a copy of the data) and is stricter; the button is for the one source the owner has trusted already |
+| Can it go in without anybody? | No. Only packages a publisher has signed can do that, and only in the hours the owner allowed |
+| What does the question give away? | The network address of this computer and that something asks for a public file. No name, no version, no number |
+| What if the repository becomes private or moves? | The button and the line find nothing any more and say so. The app goes on working |
+
+`checks/installed.py` lives through all of it on a real computer: from nothing to a finished clip, a killed supervisor, a newer version, a broken one, both once more by the button, off and on, removal. Not signed by Apple, not made for Intel Macs, not made for Windows outside WSL 2.
 
 ## 2. Safety contract
 

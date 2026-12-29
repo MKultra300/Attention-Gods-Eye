@@ -2,9 +2,8 @@
 import { h, icon } from "../dom.js";
 import { LANGS, MARKETS, ago, bytes, count, lang, plural, span, stamp, time } from "../fmt.js";
 import { button } from "../forms.js";
-import { read } from "../net.js";
 import { Holder } from "../scene.js";
-import { current, drawn, panel, rest, wanted } from "../share.js";
+import { ask, current, drawn, panel, rest } from "../share.js";
 import { SMALL } from "../shell.js";
 import { store } from "../store.js";
 
@@ -56,7 +55,7 @@ function eye(ctx) {
 }
 
 export default {
-  read: (ctx) => read(`share?${wanted(ctx)}`),
+  read: ask,
   enter() { flat = localStorage.getItem("attn:flat") === "1"; },
   leave() { rest(); earth.close(); fresh = false; at = ""; },
   view(ctx) {

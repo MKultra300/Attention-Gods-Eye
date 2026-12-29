@@ -1,11 +1,12 @@
 {
  "schema": "attn.scope.v1",
- "revision": 3,
+ "revision": 4,
  "frozen_at": "2026-12-29",
  "changes": [
   {"revision": 1, "at": "2026-12-28", "why": "First list, taken from the owner's brief. No target was lowered."},
   {"revision": 2, "at": "2026-12-29", "why": "One part more: a film from your own words. Nothing was taken away and no target was lowered."},
-  {"revision": 3, "at": "2026-12-29", "why": "The owner decided that the app finds and shares viral clips and does not make films by itself. Two parts more: sharing with one press, and learning from what was shared. The part about a film from your own words is withdrawn, it was never finished. No target was lowered."}
+  {"revision": 3, "at": "2026-12-29", "why": "The owner decided that the app finds and shares viral clips and does not make films by itself. Two parts more: sharing with one press, and learning from what was shared. The part about a film from your own words is withdrawn, it was never finished. No target was lowered."},
+  {"revision": 4, "at": "2026-12-29", "why": "One part more: the newest version by one press. Unlike a publisher's package it is not rehearsed on a copy before it goes in; it goes back by itself, with the data from before. No target was lowered."}
  ],
  "days": {"here": 30, "maker": 90, "people": 180},
  "gates": [
@@ -97,7 +98,8 @@
   {"id": "A07", "group": "Change the software", "title": "Repairs and updates", "ask": "Update inside the app, refuse changed packages, and come back when the app itself is broken.", "parts": [
    {"id": "a", "what": "An update goes in from the page, and one changed letter in the package is refused", "as": "controlled", "need": ["test_updates.Taken", "test_updates.Trust", "test_updates.Asking", "test_updates.OnThePage", "test_package.Good", "test_package.Tampered", "test_package.Trust", "test_package.Fresh", "test_package.Same", "test_releases.First", "test_releases.Switch", "test_releases.Back", "test_releases.Standing", "test_releases.Owner", "test_browser.NewVersion", "test_whole.RenewedFromThePage"]},
    {"id": "b", "what": "A broken app is repaired by a second program at the same address", "as": "controlled", "need": ["test_whole.BreakAndRecover", "test_gateway.Through", "test_gateway.Recovery", "test_gateway.Program", "test_gateway.Quick", "test_keeper.Alive", "test_keeper.Installed", "test_keeper.Update"]},
-   {"id": "c", "what": "Records and waiting work stay, old permissions and posts do not come back", "as": "controlled", "need": ["test_updates.Rehearsing", "test_updates.Complete", "test_handover.Card", "test_handover.Signed", "test_handover.OlderCode", "test_tasks.Upgrade", "test_tasks.SameBytes"]}]},
+   {"id": "c", "what": "Records and waiting work stay, old permissions and posts do not come back", "as": "controlled", "need": ["test_updates.Rehearsing", "test_updates.Complete", "test_handover.Card", "test_handover.Signed", "test_handover.OlderCode", "test_tasks.Upgrade", "test_tasks.SameBytes"]},
+   {"id": "d", "what": "The newest version comes by one press and a password, and the one before comes back with its data when it does not work", "as": "controlled", "need": ["test_renew.Look", "test_renew.Bring", "test_renew.Apart", "test_renew.Supervised", "test_renew.Says", "test_renew.Pressed", "run:installed"]}]},
   {"id": "B07", "group": "Change the software", "title": "Comparing versions", "ask": "Old, strange or worse versions are refused. A rehearsal with a copy of your data comes before every update.", "parts": [
    {"id": "a", "what": "Old, strange and unfitting versions are refused", "as": "controlled", "need": ["test_package.Fresh", "test_package.Trust", "test_updates.Taken"]},
    {"id": "b", "what": "Rehearsed with a copy of your data on 24 matched cases, stopped at any loss, weaker safety or slower work", "as": "controlled", "need": ["test_updates.Rehearsing", "test_updates.Complete", "test_updates.Cases", "test_keeper.Installed", "test_keeper.Update"]},

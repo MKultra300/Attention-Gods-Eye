@@ -1,8 +1,10 @@
 """Buttons for new versions of the app itself: hand in, trust, rehearse, sign, go back, and what may happen without a person."""
 from __future__ import annotations
 
+from ..change.newer import Newer
 from ..change.updates import Updates
 from ..kernel.errors import Conflict, NotFound
+from gateway.renew import LINE
 from .actions import F, O, act
 from .changes import Taken
 from .door import Ask
@@ -10,6 +12,29 @@ from .door import Ask
 DAYS = O([(30, "One month"), (90, "Three months"), (365, "One year")])
 HOURS = O([("1-3", "Between 1:00 and 3:00 at night"), ("3-5", "Between 3:00 and 5:00 at night"), ("12-14", "Between 12:00 and 14:00"), ("0-24", "At any time")])
 PHRASE = lambda say: F("phrase", say, "passphrase")
+
+
+@act("update.look", "Look for a newer version", "change.propose", view="changes", words="update upgrade newest version check", text="The app asks the address it was installed from. It says nothing about you there.")
+def _(q):
+    v = Newer(q.core).look()
+    if not v["can"]:
+        raise Conflict(f"This copy of the app cannot renew itself. {LINE}", "no_supervisor")
+    return {**v, "said": f"Version {v['newer']} is ready." if v["newer"] and not v["why"] else v["why"] or "You have the newest version."}
+
+
+def _renew_fields(q: Ask) -> list[dict]:
+    n = Newer(q.core)
+    v = n.view()["newer"]
+    if not v:
+        raise NotFound("You have the newest version.")
+    lines = [f"Version {v} comes from the address this app was installed from, in place of {n.running()}", "Your work is copied first and stays as it is. Waiting posts and every permission stay as well", f"The app is away for some seconds. If version {v} does not work, {n.running()} comes back by itself"]
+    return [F("sign", "You sign exactly this", "note", value=lines), PHRASE("Your password")]
+
+
+@act("update.renew", "Update the app", "change.approve", _renew_fields, view="changes", words="update upgrade newest version install renew", step_up=False, text="The app fetches the newest version and puts it in place. You can go on working until it is there.")
+def _(q):
+    r = Newer(q.core).ask(q.token, q.want("phrase", most=400), q.ws)
+    return {**r, "said": f"Version {r['version']} is being fetched. This page comes back by itself."}
 
 
 @act("update.take", "Hand in an update", "change.propose", lambda q: [F("upload", "The package of the new version", "file", accept=".attnpkg")], view="changes", words="upgrade patch new version install upload package release",

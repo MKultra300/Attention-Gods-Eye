@@ -84,7 +84,7 @@ def one(core, name: str, kinds: list[str], ws: str | None = None) -> str | None:
 
 def housekeeping(core) -> None:
     from . import alerts, flow
-    from .change import updates
+    from .change import newer, updates
     from .data import copies, sources
     from .deliver import dispatch
     from .kernel.backup import mode
@@ -105,6 +105,7 @@ def housekeeping(core) -> None:
     copies.tend(core)
     flow.tend(core)
     updates.Updates(core).watch()
+    newer.Newer(core).watch()
     alerts.tend(core)
     core.anchor.update(core.store.c)
 

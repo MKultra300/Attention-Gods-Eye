@@ -61,6 +61,7 @@ main() {
       ;;
     *) fail "The app runs on Macs with an Apple chip and on Linux. On Windows, run the same line inside WSL 2." ;;
   esac
+  root="${ATTN_ROOT:-$root}" # when the app renews itself, it says where it is
   command -v curl >/dev/null 2>&1 || fail "This needs the program curl. Install it, then run the same line again."
 
   python="$root/parts/python-$PYTHON-$BUILD"

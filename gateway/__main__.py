@@ -12,7 +12,7 @@ import time
 import webbrowser
 from pathlib import Path
 
-from . import parts, tell
+from . import parts, renew, tell
 from .keeper import Busy, Keeper
 from .web import Gate
 
@@ -61,6 +61,7 @@ def main(argv: list[str] | None = None) -> int:
     parts.trust()
     name, url = brand(), f"http://127.0.0.1:{a.port}"
     k = Keeper(a.home, BASE, app_port=a.app_port, public=a.port, tell=Teller(a.home, name))
+    k.renew = renew.ready(BASE, a.home)
     try:
         k.take()
     except Busy:

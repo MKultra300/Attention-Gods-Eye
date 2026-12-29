@@ -1,6 +1,13 @@
 {
   "schema": "attn.parts.v1",
   "note": "Everything the program uses that is not in its own files. Nothing is taken that differs from this list by one byte. Python packages stand in requirements-core.txt and requirements-media.txt, with their checksums.",
+  "source": {
+    "repo": "MKultra300/attention-gods-eye",
+    "refs": ["claude/nifty-volta-erbb4d", "main"],
+    "version": "https://raw.githubusercontent.com/{repo}/{ref}/VERSION",
+    "news": "https://raw.githubusercontent.com/{repo}/{ref}/docs/NEWS.md",
+    "archive": "https://codeload.github.com/{repo}/tar.gz/refs/heads/{ref}"
+  },
   "programs": {
     "python": {
       "name": "Python",

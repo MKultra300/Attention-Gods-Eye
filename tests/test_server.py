@@ -18,6 +18,7 @@ from attn.data import sources
 from attn.deliver import accounts, hand
 from attn.discover import hourly, rank
 from attn.kernel.authority import ALL_PERMS, ROLES, STEP_UP
+from attn.kernel.backup import set_meta
 from attn.kernel.clock import DAY, MINUTE, new_id
 from attn.kernel.db import ins
 from attn.produce import studio
@@ -116,7 +117,7 @@ class Table(CoreCase):
         app = App(self.core, 0, 8728)
         self.addCleanup(app.server_close)
         without = {r.name for r in app.door.rows if r.method == "POST" and r.perm in STEP_UP and not r.step_up}
-        signed = {"update.trust", "update.distrust", "update.standing", "update.approve", "update.back"}  # the passphrase in their own form makes the signature: see test_updates.OnThePage
+        signed = {"update.trust", "update.distrust", "update.standing", "update.approve", "update.back", "update.renew"}  # the passphrase in their own form makes the signature: see test_updates.OnThePage
         self.assertEqual(without, signed | {"source.toggle", "recovery.look", "change.hidden", "change.reject", "change.trial"})  # reversible, reading a channel, stricter, and the owner's private look at a copy
         opened = {r.path for r in app.door.rows if r.perm == OPEN}
         self.assertEqual(opened, {"/api/session", "/connect/youtube/callback", "/api/login", "/api/setup"})
@@ -652,6 +653,8 @@ class Buttons(Served):
         up = Updates(self.core)
         up.trust(self.sess["token"], PASS, self.ws, "maker", "Maker", PUB.public.hex(), 30)
         pick["update"] = "id=" + up.take(self.ws, self.owner, package(rel, self.clock.now(), self.home / "new.attnpkg"))["change"]
+        with self.core.store.tx() as c:
+            set_meta(c, "newer", '{"version":"9.0.0"}')
         kinds = set(re.findall(r'case "([a-z]+)":', (ROOT / "web/js/forms.js").read_text().split("export function field(")[1].split("export function")[0])) | {"text"}
         self.assertGreater(len(kinds), 12, "the page's own list")
         for n, a in actions.ACTS.items():

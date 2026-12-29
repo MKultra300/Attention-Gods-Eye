@@ -1,5 +1,5 @@
 """The whole life of an installation, on this very computer and through the front door: install, first start, speech parts, a clip from a film with
-speech, a crash, a newer version, a broken one, switching off, the icon, removing. Nothing is replaced by a stand-in and no outside account is touched.
+speech, a crash, a newer version, a broken one, the same by the button in the app, switching off, the icon, removing. Nothing is replaced by a stand-in and no outside account is touched.
 
     python3 checks/installed.py [--out report.json]
 
@@ -7,6 +7,8 @@ It changes the computer like a real installation, so it does nothing where the a
 from __future__ import annotations
 
 import argparse
+import http.server
+import io
 import json
 import os
 import platform
@@ -15,7 +17,9 @@ import shutil
 import signal
 import subprocess
 import sys
+import tarfile
 import tempfile
+import threading
 import time
 import traceback
 import urllib.error
@@ -67,6 +71,16 @@ def run(*a: object, limit: float = 900, **k) -> subprocess.CompletedProcess:
     return subprocess.run([str(x) for x in a], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=limit, **k)
 
 
+def give(q: http.server.BaseHTTPRequestHandler, shelf: dict[str, bytes]) -> None:
+    b = shelf.get(q.path)
+    if b is None:
+        return q.send_error(404)
+    q.send_response(200)
+    q.send_header("Content-Length", str(len(b)))
+    q.end_headers()
+    q.wfile.write(b)
+
+
 def until(f, seconds: float, what: str, every: float = 0.5):
     end = time.monotonic() + seconds
     while True:
@@ -113,6 +127,9 @@ class Life:
     def __init__(self) -> None:
         self.app, self.steps, self.dir, self.v = App(), [], Path(tempfile.mkdtemp(prefix="attn-installed-")), (SOURCE / "VERSION").read_text().strip()
         self.film = self.clip = ""
+        self.shelf: dict[str, bytes] = {}
+        self.place = http.server.ThreadingHTTPServer(("127.0.0.1", 0), type("Shelf", (http.server.BaseHTTPRequestHandler,), {"do_GET": lambda q: give(q, self.shelf), "log_message": lambda *a: None}))
+        threading.Thread(target=self.place.serve_forever, daemon=True).start()
 
     def step(self, f) -> bool:
         t, name = time.monotonic(), f.__doc__.strip()
@@ -140,6 +157,10 @@ class Life:
             shutil.copytree(SOURCE / n, d / n, ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copy(SOURCE / "install.sh", d / "install.sh")
         (d / "VERSION").write_text(version + "\n")
+        at, f = f"http://127.0.0.1:{self.place.server_address[1]}", d / "packaging/parts.json"  # this copy looks for newer ones here, not in the real place
+        p = json.loads(f.read_text("utf-8"))
+        p["source"] |= {"refs": ["work"], "version": at + "/VERSION", "news": at + "/NEWS.md", "archive": at + "/all.tar.gz"}
+        f.write_text(json.dumps(p, ensure_ascii=False, indent=1), "utf-8")
         if broken:
             (d / "attn/__main__.py").write_text("raise SystemExit('broken on purpose')\n")
         return d
@@ -255,6 +276,41 @@ class Life:
         must(any(f["id"] == self.film for f in self.app.state()["films"]), "The film is gone.")
         return r.stdout.strip().split("\n")[-1][:300]
 
+    def offer(self, version: str, broken: bool = False) -> None:
+        """Lay it out where the installed app looks for newer ones."""
+        out = io.BytesIO()
+        with tarfile.open(fileobj=out, mode="w:gz", compresslevel=1) as t:
+            t.add(self.copy(version, broken), "app-work")
+        self.shelf.update({"/VERSION": f"{version}\n".encode(), "/NEWS.md": f"## {version}\n\n* Something **new**.\n".encode(), "/all.tar.gz": out.getvalue()})
+        n = self.app.w("POST", "do/update.look", {})
+        must(n["newer"] == version and n["news"] == ["Something new."], json.dumps(n)[:400])
+
+    def renew(self) -> dict:
+        """Press Update now, as the owner, and wait until the app has written down what came of it."""
+        self.app.w("POST", "do/update.renew", {"phrase": PHRASE})
+
+        def over():
+            try:
+                n = self.app.w("GET", "changes")["updates"]["app"]["newer"]
+            except (OSError, Failed, ValueError):
+                return None  # it is being replaced at this moment
+            return None if n["way"] else n
+        return until(over, 400, "the update has ended", 0.25)
+
+    def button(self) -> str:
+        """Updated by the button in the app"""
+        v, films, pid = self.above(3), lambda: any(f["id"] == self.film for f in self.app.state()["films"]), self.pid()
+        self.offer(v)
+        t = time.monotonic()
+        n = self.renew()
+        took = time.monotonic() - t
+        must(self.app.version() == v and not n["newer"], f"The app says version {self.app.version()!r}. {json.dumps(n)[:600]}")
+        must(self.pid() != pid and films() and self.app.w("GET", f"file/{self.clip}/video.mp4") == (self.dir / "clip.mp4").read_bytes(), "The supervisor is the old one, or the work differs.")
+        self.offer(self.above(4), broken=True)
+        n = self.renew()
+        must(self.app.version() == v and n["failed"] and films(), f"The app says version {self.app.version()!r}. {json.dumps(n)[:600]}")
+        return f"Version {v} was in after {took:.1f} s, supervisor included, still signed in. The next one did not start, and the app said: {n['failed']}"
+
     def off(self) -> str:
         """Switched off from the page, on again through the icon"""
         must(self.app.w("POST", "do/app.quit", {}).get("off"), "The app did not agree.")
@@ -301,7 +357,7 @@ def main() -> int:
         if life.step(life.install) and life.step(life.owner):
             if life.step(life.parts) and life.step(life.make):
                 life.step(life.crash)
-            for f in (life.newer, life.broken, life.off) if life.film else ():
+            for f in (life.newer, life.broken, life.button, life.off) if life.film else ():
                 life.step(f)
         if not a.keep:
             life.step(life.remove)
@@ -313,7 +369,7 @@ def main() -> int:
             a.out.write_text(json.dumps({"schema": "attn.installed-check.v1", "version": life.v, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t)), "computer": c, "steps": life.steps, "ok": all(s["ok"] for s in life.steps)}, ensure_ascii=False, indent=1))
         shutil.rmtree(life.dir, ignore_errors=True)
     good = sum(s["ok"] for s in life.steps)
-    want = 8 + (not a.keep)
+    want = 9 + (not a.keep)
     print(f"{good} of {want} steps passed.")
     return 0 if good == want else 1
 

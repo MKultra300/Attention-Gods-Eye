@@ -135,6 +135,7 @@ module.exports = {
   async update({ d, open, must, shot }) {
     const p = await open({ at: 'changes' }), main = p.locator('#main'), box = p.locator('dialog'), is = (t, ms = 8000) => main.locator('.head .badge', { hasText: t }).waitFor({ timeout: ms });
     await shot(p, 'update-app');
+    await main.locator('details', { hasText: 'Packages from a publisher' }).locator('summary').click();
     await main.locator('button', { hasText: 'Hand in an update' }).click();
     await box.locator('input[type=file]').setInputFiles(d.file);
     await box.locator('button[type=submit]').click();
@@ -166,6 +167,33 @@ module.exports = {
     await box.locator('button[type=submit]').click();
     await is('Undone', 20000);
     return { given, sign, groups };
+  },
+
+  // the newest version of the app: noticed, one press, on its way, and the reason when it did not work
+  async newest({ d, open, shot }) {
+    const p = await open({ at: 'home' }), main = p.locator('#main'), box = p.locator('dialog'), at = main.locator('[data-role=newest]');
+    const home = await main.locator('.answers', { hasText: 'What needs a decision?' }).innerText();
+    await p.goto(p.url().replace(/#.*/, '#/changes'));
+    await at.getByRole('button', { name: 'Look now' }).click();
+    await at.locator('h3', { hasText: 'is ready' }).waitFor();
+    const ready = await at.innerText();
+    await shot(p, 'newest-ready');
+    await p.evaluate(AXE);
+    const found = await judge(p);
+    await at.getByRole('button', { name: 'Update now' }).click();
+    const sign = await box.locator('.signed').textContent();
+    await box.locator('input[name=phrase]').fill(d.phrase);
+    await box.locator('button[type=submit]').click();
+    await at.locator('h3', { hasText: 'is on its way' }).waitFor();
+    const way = await at.innerText();
+    await at.locator('p', { hasText: 'It is being put in place' }).waitFor();
+    await at.locator('.because').waitFor();
+    const failed = await at.innerText();
+    await shot(p, 'newest-failed');
+    await p.goto(p.url().replace(/#.*/, '#/home'));
+    const decide = main.locator('.answers', { hasText: 'did not go in' });
+    await decide.waitFor();
+    return { home, ready, sign, way, failed, found };
   },
 
   // the server comes back as another version while pages are open
@@ -525,6 +553,29 @@ module.exports = {
     await box.getByRole('button', { name: 'Share', exact: true }).click();
     await p.waitForFunction((x) => document.querySelector('#main .sharing h2').innerText !== x, first);
     return { tabs, said: await p.locator('#toasts').innerText() };
+  },
+  /** The answer that was asked for before Undo is on its way for a long time. What stands on the screen is written down. */
+  async share_late({ d, open }) {
+    const p = await open(), a = d.a, box = p.locator('#main [data-role=share]'), title = () => box.locator('h2').innerText();
+    let free, late = 0;
+    const held = new Promise((r) => { free = r; });
+    await box.waitFor();
+    const first = await title();
+    await p.route(/\/share\?/, async (r) => {
+      const other = new URL(r.request().url()).searchParams.get('clip') !== a, got = await r.fetch();
+      if (other) { late += 1; await held; }
+      await r.fulfill({ response: got });
+    });
+    const at = (x) => p.waitForFunction((y) => document.querySelector('#main .sharing h2').innerText === y, x);
+    await box.getByRole('button', { name: 'Skip' }).click();
+    await p.waitForFunction((x) => document.querySelector('#main .sharing h2').innerText !== x, first);
+    while (!late) await p.waitForTimeout(50);
+    await p.evaluate(() => { const t = () => document.querySelector('#main .sharing h2')?.innerText; window.seen = [t()]; new MutationObserver(() => { if (t() !== window.seen.at(-1)) window.seen.push(t()); }).observe(document.querySelector('#main'), { childList: true, subtree: true, characterData: true }); });
+    await p.locator('#toasts').getByRole('button', { name: 'Undo' }).last().click();
+    await at(first);
+    const answered = p.waitForResponse((r) => r.url().includes(`clip=${a}`));
+    free(); await answered; await p.waitForTimeout(300);
+    return { seen: await p.evaluate(() => window.seen) };
   },
   async share_play({ open, shot }) {
     const p = await open({ width: 1440, height: 900 }), box = p.locator('#main [data-role=share]'), asked = [], out = {};

@@ -7,6 +7,7 @@ import shutil
 from datetime import datetime, timezone
 
 from . import alerts, clips
+from .change.newer import Newer
 from .data import records, sources
 from .data.fetch import Fetcher
 from .deliver import dispatch
@@ -108,7 +109,7 @@ def goes_backfill(core, job) -> dict:
 
 
 def data_purge(core, job) -> dict:
-    r = {**records.purge_due(core), "recordings": clips.tend(core)["gone"], "leads": board.tend(core), "names": share.tend(core)}
+    r = {**records.purge_due(core), "recordings": clips.tend(core)["gone"], "leads": board.tend(core), "names": share.tend(core), "newer": Newer(core).tend()}
     slot_done(core, job, "ok", r)
     return r
 

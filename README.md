@@ -26,7 +26,7 @@ State of 29 December 2026. "Tested" means automated tests; it does not mean used
 | Learning from what you share and skip | Works; can be switched off and forgotten |
 | Posting videos of your own | One yes for the film, one press for each network. Tested with stand-ins; not yet with a real account. Posting to YouTube by the app itself is built and has never been live |
 | Stop, budgets, roles, recovery, updates, added features | Built and tested |
-| Installing with one line, an icon, starting by itself, updates that go back when they fail | Works on Linux and on GitHub's Macs with an Apple chip. Not yet tried on a Mac at home |
+| Installing with one line, an icon, starting by itself, updates by one press that go back when they fail | Works on Linux and on GitHub's Macs with an Apple chip. Not yet tried on a Mac at home |
 
 The app never downloads other people's clips from the networks. That is a rule, not a gap: it brings strikes, breaks their terms, and is not needed. A shared link brings the same moment to the same people in seconds.
 
@@ -43,7 +43,7 @@ curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claud
 
 After a few minutes the app opens in your browser. From then on it starts by itself when you sign in to the computer, and it has an icon: on a Mac under **Applications** in your home folder, on Linux in the menu of programs. Only when you bring a video of your own does the app fetch its speech parts (about 700 MB) by itself.
 
-The same line brings the newest version later. If the new version does not start, the old one goes on running. This line takes the program away and keeps your work:
+Later the app says itself when a newer version is there, and one press brings it. If the new version does not work, the old one comes back. The same line repairs the program. This line takes the program away and keeps your work:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claude/nifty-volta-erbb4d/install.sh | bash -s -- --remove

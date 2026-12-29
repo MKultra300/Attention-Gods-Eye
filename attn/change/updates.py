@@ -23,6 +23,7 @@ from ..kernel.incidents import close_item, open_item
 from ..kernel.words import cut
 from .center import Center
 from .features import LOCAL
+from .newer import Newer
 
 ROOT = Path(__file__).resolve().parents[2]
 KINDS = ("patch", "upgrade")
@@ -361,7 +362,7 @@ class Updates(Center):
         rows = self.core.store.all("SELECT * FROM change_ WHERE workspace_id=? AND kind IN('patch','upgrade') ORDER BY created_at DESC LIMIT 50", ws)
         return {"changes": [{"id": r["id"], "kind": r["kind"], "title": r["title"], "state": r["state"], "label": STATES[r["state"]], "version": r["version"], "created_at": r["created_at"], "updated_at": r["updated_at"], "run_at": json.loads(r["plan"]).get("run_at") if r["state"] == "scheduled" else None} for r in rows],
                 "app": {"supervised": bool(s) and now - g.get("at", 0) < 2 * MINUTE, "version": self.rel.info(s["active"])["version"] if s else "", "previous": self.rel.info(s["previous"])["version"] if s and s.get("previous") and (self.rel.dir / s["previous"] / "about.json").exists() else "",
-                        "publishers": self.publishers(), "standing": self.allowed(), "log": [{k: x.get(k) for k in ("at", "what", "version", "why")} for x in (s.get("log") or [])[-12:]]}}
+                        "newer": Newer(self.core).view(), "publishers": self.publishers(), "standing": self.allowed(), "log": [{k: x.get(k) for k in ("at", "what", "version", "why")} for x in (s.get("log") or [])[-12:]]}}
 
     def view(self, ws: str, cid: str) -> dict:
         ch = self._row(ws, cid)

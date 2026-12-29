@@ -17,19 +17,30 @@ const night = ([a, b]) => (a === 0 && b === 24 ? "at any time" : `between ${a}:0
 const ms = (x) => (x < 1 ? "under 1 ms" : `${x.toFixed(0)} ms`);
 const away = (ms) => `${(ms / 1000).toFixed(1)} seconds`;
 
-/** On the list of changes: the version in use, who may renew it, and what waits. */
+/** The newest version: what the app knows about it, and the one thing to press. */
+function newest(a) {
+  const n = a.newer, v = a.version || store.session.version;
+  if (n.way) return [h("h3", { key: "v" }, `Version ${n.way.version} is on its way`), h("p", { key: "say", role: "status" }, n.way.phase === "installing" ? "It is being put in place. The app is away for some seconds, and this page comes back by itself." : "It is being fetched. You can go on working.")];
+  if (n.newer) return [h("h3", { key: "v" }, `Version ${n.newer} is ready`), n.failed && because(`It did not go in. ${n.failed}`), n.news.length > 0 && h("ul", { key: "news" }, n.news.map((x, i) => h("li", { key: i }, x))),
+    h("div.actions", { key: "do" }, button("update.renew", {}, { label: "Update now", ic: "download", perm: "change.approve", cls: "primary" })), h("p.sub", { key: "have" }, `You use version ${v}. If the new one does not work, it comes back by itself.`)];
+  const say = !n.can ? (a.supervised ? "This copy of the app cannot renew itself. Run the installation line again: it brings the newest version, and your work stays." : "") : n.why ? `The app could not look for a newer one. ${n.why}` : n.at ? `The newest one. The app looked ${ago(n.at, store.now())}.` : "Once a day the app looks for a newer one.";
+  return [h("h3", { key: "v" }, `Version ${v}`), say && h("p.sub", { key: "say" }, say), n.can && h("div.actions", { key: "do" }, button("update.look", {}, { label: "Look now", cls: "small", perm: "change.propose" }))];
+}
+
+/** On the list of changes: the version in use and the newest one. What only a publisher or an expert needs stands behind one more press. */
 export function app(d, ctx) {
-  const a = d.app, now = store.now(), take = button("update.take", {}, { label: "Hand in an update", ic: "up", perm: "change.propose", done: (r) => { if (r?.change) ctx.go(`changes/${r.change}`); } });
+  const a = d.app, now = store.now(), take = button("update.take", {}, { label: "Hand in an update", ic: "up", perm: "change.propose", cls: "small", done: (r) => { if (r?.change) ctx.go(`changes/${r.change}`); } });
   const row = (c) => h("li", { key: c.id }, h("div.grow", h("a", { href: `#/changes/${c.id}` }, h("strong", c.title)), h("div.sub", c.run_at ? `It goes in on ${stamp(c.run_at)}.` : `Last change ${ago(c.updated_at, now)}.`)), badge(UPDATE, c.state));
   const open = d.changes.filter((c) => !DONE.includes(c.state)), over = d.changes.filter((c) => DONE.includes(c.state));
-  return h("section", { key: "app" }, h("h2", "This app"), h("div.panel", h("div.row-top", h("h3.grow", `Version ${a.version || store.session.version}`), take),
+  return h("section", { key: "app" }, h("h2", "This app"), h("div.panel", { key: "newest", "data-role": "newest" }, newest(a)),
     !a.supervised && because("The program that starts and watches the app is not running, so an update can be prepared but not installed. Start the app the usual way."),
-    facts(["The version before", a.previous && `${a.previous} is kept on this computer`],
-      ["Publishers you trust", a.publishers.length ? h("ul.plain", a.publishers.map((p) => h("li", { key: p.id }, `${p.name}, key ${p.public.slice(0, 8)}…, until ${stamp(p.until)}`))) : "Nobody yet. The first update asks you."],
-      ["Small patches", a.standing ? `Go in on their own ${night(a.standing.hours)}, from ${a.standing.publishers.join(", ")}, until ${stamp(a.standing.until)}` : "Each one waits for you"]),
-    h("div.actions", button("update.trust", {}, { label: "Trust a publisher", perm: "change.approve", cls: "small" }), a.publishers.length > 0 && button("update.standing", {}, { label: "Small patches on their own", perm: "change.approve", cls: "small" }),
-      a.publishers.length > 0 && button("update.distrust", {}, { label: "Stop trusting a publisher", perm: "change.approve", cls: "small" }))),
-  open.length ? h("ul.list", open.map(row)) : null, over.length ? h("details", { key: "over" }, h("summary", `Earlier updates (${over.length})`), h("ul.list", over.map(row))) : null);
+    open.length ? h("ul.list", open.map(row)) : null, over.length ? h("details", { key: "over" }, h("summary", `Earlier updates (${over.length})`), h("ul.list", over.map(row))) : null,
+    h("details", { key: "packages" }, h("summary", "Packages from a publisher"), h("p.sub", "Another way for an update: a file that somebody you trust has signed. It is rehearsed on a copy of your data before you say yes."),
+      facts(["The version before", a.previous && `${a.previous} is kept on this computer`],
+        ["Publishers you trust", a.publishers.length ? h("ul.plain", a.publishers.map((p) => h("li", { key: p.id }, `${p.name}, key ${p.public.slice(0, 8)}…, until ${stamp(p.until)}`))) : "Nobody yet. The first package asks you."],
+        ["Small patches", a.standing ? `Go in on their own ${night(a.standing.hours)}, from ${a.standing.publishers.join(", ")}, until ${stamp(a.standing.until)}` : "Each one waits for you"]),
+      h("div.actions", take, button("update.trust", {}, { label: "Trust a publisher", perm: "change.approve", cls: "small" }), a.publishers.length > 0 && button("update.standing", {}, { label: "Small patches on their own", perm: "change.approve", cls: "small" }),
+        a.publishers.length > 0 && button("update.distrust", {}, { label: "Stop trusting a publisher", perm: "change.approve", cls: "small" }))));
 }
 
 /** Four steps. Each says what is true now and holds the button that fits. */

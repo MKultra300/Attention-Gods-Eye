@@ -35,7 +35,7 @@ from typing import Any, Callable, Iterator
 from attn.brand import NAME, SLUG
 
 from . import pack, parts
-from .keeper import alive, command
+from .keeper import PASS, alive, command
 from .parts import Bad
 from .releases import PARTS, SKIP, load, save
 
@@ -166,6 +166,12 @@ class Service:
     def stop(self) -> None:
         ask(self.p)
 
+    def apart(self, cmd: list[str], log: Path, env: dict[str, str]) -> bool:
+        """Start a program that goes on when the app and everything it started ends. False when this computer has no way."""
+        with open(log, "ab") as w:
+            subprocess.Popen(cmd, cwd="/", env={**os.environ, **env}, stdin=subprocess.DEVNULL, stdout=w, stderr=w, start_new_session=True)
+        return True
+
     def browse(self, url: str) -> None:
         self.run("xdg-open", url)
 
@@ -246,6 +252,12 @@ class Systemd(Plain):
 
     def stop(self) -> None:
         self.run("systemctl", "--user", "stop", SLUG, limit=90)
+
+    def apart(self, cmd: list[str], log: Path, env: dict[str, str]) -> bool:
+        """Whatever a service started is ended with it, so systemd itself starts this one."""
+        more = {k: v for k, v in os.environ.items() if k in (*PASS, "XDG_DATA_HOME", "XDG_CONFIG_HOME")} | env
+        return not self.run("systemd-run", "--user", "--collect", "--quiet", f"--unit={SLUG}-renew", f"--property=StandardOutput=append:{log}", f"--property=StandardError=append:{log}",
+                            *(f"--setenv={k}={v}" for k, v in more.items()), "--", *cmd)[0]
 
     def remove(self) -> None:
         self.run("systemctl", "--user", "disable", SLUG)
@@ -481,6 +493,8 @@ def reopen(p: Place, svc: Service, wait: float = 90) -> int:
 
 def remove(p: Place, svc: Service, forget: bool = False, say: Callable[[str], Any] = print) -> None:
     if not p.about.exists():
+        if p.root.name == SLUG:
+            shutil.rmtree(p.root, ignore_errors=True)  # the Python that was brought for this answer, or what an interrupted try left
         raise Bad(f"{NAME} is not installed here. Nothing was changed.")
     svc.stop()
     quiet(p)

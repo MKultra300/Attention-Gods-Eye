@@ -200,6 +200,13 @@ class Releases:
             shutil.rmtree(tmp, ignore_errors=True)
         return {**self.info(p.digest), "digest": p.digest}
 
+    def signed(self, approval: Any, action: str, **want: Any) -> dict:
+        """The owner of this installation has said yes to exactly this, and the yes has not ended."""
+        card = owner_card(self.home)
+        if not card:
+            raise Refused("approval", "There is no owner yet.")
+        return pack.approved(approval, card["public"], self.now(), action=action, install=card["install"], **want)
+
     def allow(self, digest: str, approval: Any, action: str = "activate") -> dict:
         """May this version run now? Both signatures, the installation, the version it was approved on, and every byte on disk."""
         card, s = owner_card(self.home), self.state()

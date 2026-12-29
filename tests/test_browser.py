@@ -19,6 +19,7 @@ from attn import alerts, brand, browse, clips, flow, parts, proof, work
 from attn.core import Core
 from attn.server.http import App
 from attn.change import rehearse
+from attn.change.newer import Newer
 from attn.change.updates import Updates
 from attn.data import assets, records, rights
 from attn.discover import hourly, rank
@@ -28,6 +29,7 @@ from attn.deliver import accounts, dispatch, hand, recall
 from attn.produce import studio
 from attn.server import state
 from checks.world import rule
+from gateway import renew
 from gateway.releases import Releases, load, save
 from tests import receiver, test_delivery as delivery
 from tests.clip_support import Cutter, heard
@@ -156,7 +158,12 @@ class NewVersion(Seen):
             while not end.is_set():
                 work.one(self.core, "t", ["update.rehearse"])
                 a = load(self.home / "gateway/ask.json")
-                if a:
+                if a and a["do"] == "renew":
+                    (self.home / "gateway/ask.json").unlink()
+                    self.core.hand_over()  # which the worker does all the time
+                    self.rel.signed(a["approval"], "renew", version=a["version"])
+                    self.way = a["id"]
+                elif a:
                     (self.home / "gateway/ask.json").unlink()
                     back = a["do"] == "back"
                     d = self.rel.state()["previous"] if back else a["package"]
@@ -165,14 +172,28 @@ class NewVersion(Seen):
                     v = self.rel.info(d)["version"]
                     self.answer(id=a["id"], do=a["do"], ok=True, version=v, text=f"Version {v} runs.", down_ms=2100)
                 Updates(self.core).watch()
+                Newer(self.core).watch()
+                self.walk(end)
                 end.wait(0.1)
         t = threading.Thread(target=loop, daemon=True)
         t.start()
         self.addCleanup(t.join, 60)
         self.addCleanup(end.set)
 
-    def answer(self, **last) -> None:
-        save(self.home / "gateway/state.json", {"at": self.clock.now(), "phase": "running", "last": last, "release": {}})
+    way = ""
+
+    def walk(self, end: threading.Event) -> None:
+        """What the program outside the app writes down while it works."""
+        if not self.way:
+            return
+        for phase, text in (("fetching", ""), ("installing", ""), ("failed", "The app needs 1 GB on this disk.")):
+            save(self.home / "gateway/renew.json", {"id": self.way, "version": "9.1.0", "phase": phase, "text": text, "at": self.clock.now()})
+            Newer(self.core).watch()
+            end.wait(1.5)
+        self.way = ""
+
+    def answer(self, renews: bool = False, **last) -> None:
+        save(self.home / "gateway/state.json", {"at": self.clock.now(), "phase": "running", "last": last, "release": {}, "renews": renews})
 
     def test_from_the_file_to_its_use_and_back(self):
         f = package(self.rel, self.clock.now(), Path(tempfile.mkdtemp(prefix="attn-test-")) / "new.attnpkg")
@@ -183,6 +204,23 @@ class NewVersion(Seen):
         self.assertEqual(self.ok(self.web.get(f"{self.W}/changes"))["updates"]["app"]["version"], "1.0.0")
         self.assertEqual(self.core.store.val("SELECT state FROM change_ WHERE kind='patch'"), "undone")
         self.assertEqual(out["noise"], [])
+
+    def test_the_newest_one_by_one_press(self):
+        """It is on its way, and this time something is in the way: the reason stands beside the button that tries again."""
+        found = {"version": "9.1.0", "ref": "work", "news": ["Share with one press.", "It learns."]}
+        p = mock.patch.object(renew, "look", return_value=found)
+        p.start()
+        self.addCleanup(p.stop)
+        self.answer(renews=True)
+        out = self.see("newest")
+        self.assertNotIn("9.1.0", out["home"])
+        self.assertIn("Version 9.1.0 is ready\n", out["ready"])
+        self.assertIn("Share with one press.\nIt learns.", out["ready"])
+        self.assertIn("comes back by itself", out["sign"])
+        self.assertIn("You can go on working", out["way"])
+        self.assertIn("It did not go in. The app needs 1 GB on this disk.", out["failed"])
+        self.assertIn("Update now", out["failed"])
+        self.assertEqual((out["found"], out["noise"]), ([], []))
 
     def test_an_open_page_loads_itself_again_when_the_app_is_new(self):
         """Unless somebody is typing: then it says so and waits."""
@@ -773,6 +811,12 @@ class Share(Lists):
         self.assertEqual(out["kept"], [True, ["X", "Facebook"]], "half way through, a reload loses nothing")
         self.assertEqual((out["next"], out["then"]), (True, "Share"))
         self.assertEqual(out["seen"], ["x.com", "www.facebook.com", "www.threads.com", "www.youtube.com"])
+        self.assertEqual(out["noise"], [])
+
+    def test_a_late_answer_does_not_take_the_clip_off_the_screen_again(self):
+        a, b, *_ = self.queue()
+        out = self.see("share_late", a=a["id"])
+        self.assertEqual(out["seen"], [b["title"], a["title"]], "after Undo the clip comes back once, and it stays")
         self.assertEqual(out["noise"], [])
 
     def test_the_computer_opens_them_all(self):

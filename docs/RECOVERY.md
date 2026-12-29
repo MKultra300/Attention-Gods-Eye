@@ -7,7 +7,8 @@
 2. It says what runs and what does not. Choose **Start again**.
 3. If the trouble began after an update, choose **Go back to the version before**. Your stories, posts and waiting work stay. The password is needed.
 4. If an added feature causes it, choose **Start without added features**.
-5. If nothing answers at all, press the icon of the app. If that does not help, run the line from the installation once more: it repairs the program, and your work stays.
+5. If **Update now** did not work, nothing is lost: the version before is running, and the reason stands on the page **Changes**. The line from the installation brings the newest version as well.
+6. If nothing answers at all, press the icon of the app. If that does not help, run the line from the installation once more: it repairs the program, and your work stays.
 
 ## Stop everything, even when the app is broken
 

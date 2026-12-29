@@ -101,9 +101,9 @@ function list(ctx) {
   const open = d.changes.filter((c) => !OVER.includes(c.state)), over = d.changes.filter((c) => OVER.includes(c.state)), used = d.features.filter((f) => f.state !== "removed"), gone = d.features.filter((f) => f.state === "removed");
   const row = (c) => h("li", { key: c.id }, h("div.grow", h("a", { href: `#/changes/${c.id}` }, h("strong", c.title)), h("div.sub", `${c.result ? `Version ${c.result}. ` : ""}Last change ${ago(c.updated_at, now)}.`)), badge(CHANGE, c.state));
   return [head("Changes", "Ask for something new in your own words. Nothing is installed before you have tried it and signed, and every change can be undone.", ask("Ask for a new feature")),
+    updates.app(d.updates, ctx),
     !d.box.ok && because(`Added features are switched off on this computer, because the closed box around them does not close: ${d.box.why}`),
     h("section", { key: "open" }, h("h2", "Under way"), open.length ? h("ul.list", open.map(row)) : h("div.empty", h("p", "Nothing is under way."), h("p.sub", "An example of a request: “Show me which captions are read faster than 20 characters a second, and let me jump to them.”"))),
-    updates.app(d.updates, ctx),
     h("section", { key: "rules" }, h("h2", "Rules of the workflow"), d.rules.draft && h("p", h("span.badge.t-review", icon("edit", 16), "Draft"), ` ${d.rules.draft.by} is changing the rules. Nothing of it is in force yet. `, h("a", { href: "#/workflows" }, "Look at the draft")),
       h("ul.list", d.rules.versions.map((v) => h("li", { key: v.version }, h("div.grow", h("a", { href: `#/workflows/${v.version}` }, h("strong", `Version ${v.version}`)), v.note && `: ${v.note}`, h("div.sub", `${v.by}, ${stamp(v.at)}.`)), v.state === "active" && h("span.badge.t-out", icon("check", 16), "In force")))), h("p.sub", h("a", { href: "#/workflows" }, "Change, try or undo the rules"))),
     h("section", { key: "used" }, h("h2", "Features added here"), used.length ? h("ul.stack", used.map((f) => feature(f, now))) : h("p.sub", "None yet.")),
