@@ -1,4 +1,4 @@
-"""The whole life of an installation, on this very computer and through the front door: install, first start, speech parts, a clip from a film with
+"""The whole life of an installation, on this very computer and through the front door: install, first start, a clip of today with its picture, speech parts, a clip from a film with
 speech, a crash, a newer version, a broken one, the same by the button in the app, switching off, the icon, removing. Nothing is replaced by a stand-in and no outside account is touched.
 
     python3 checks/installed.py [--out report.json]
@@ -199,6 +199,41 @@ class Life:
         until(lambda: len(self.app.state()["workers"]) == 3 and all(w["ok"] for w in self.app.state()["workers"]), 60, "three workers show a sign of life")
         return f"The workspace is called “{s['workspace']['name']}”."
 
+    def clip_of_today(self) -> str:
+        """A real clip of today with its picture"""
+        t, first = time.monotonic(), ""
+
+        def answers(url: str) -> int:
+            """What this place says to this computer: a number like 200, or 0 when nobody is there. Then nothing about it can be tested here."""
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "media-desk/1.0"}), timeout=20) as r:
+                    return r.status
+            except urllib.error.HTTPError as e:
+                return e.code
+            except OSError:
+                return 0
+
+        def clips(seconds: float, good) -> list:
+            nonlocal first
+            while time.monotonic() - t < seconds:
+                got = self.app.w("GET", "share")["clips"]
+                if got and not first:
+                    first = f"The first clip was there after {time.monotonic() - t:.1f} s."
+                if got and good(got[0]):
+                    return got
+                time.sleep(0.5)
+            return []
+        if not clips(120, lambda x: True):
+            must((n := answers("https://api.dailymotion.com/videos?limit=1")) != 200, "No clip in two minutes, although Dailymotion answers this computer.")
+            return f"Not tested: Dailymotion does not answer this computer ({n or 'no connection'})."
+        if not answers("https://s1.dmcdn.net/"):
+            return f"{first} Its picture was not tested: the place of the pictures cannot be reached from this computer."
+        got = clips(180, lambda x: x["picture"])
+        must(got, f"{first} It has no picture, although the place of the pictures answers this computer.")
+        b, took = self.app.w("GET", f"viral/picture/{got[0]['id']}"), time.monotonic() - t
+        must(isinstance(b, bytes) and b[:3] in (b"\xff\xd8\xff", b"\x89PN", b"RIF"), f"This is no picture: {b[:60]!r}")
+        return f"{first} Its picture after {took:.1f} s, {len(b) / 1000:.0f} KB. {sum(x['picture'] for x in got)} of {len(got)} clips have one."
+
     def parts(self) -> str:
         """Nothing large comes before a video needs it"""
         a = ROOT / "app"
@@ -355,6 +390,7 @@ def main() -> int:
         print(f"::notice title=Computer::{json.dumps(c)}", flush=True)
     try:
         if life.step(life.install) and life.step(life.owner):
+            life.step(life.clip_of_today)
             if life.step(life.parts) and life.step(life.make):
                 life.step(life.crash)
             for f in (life.newer, life.broken, life.button, life.off) if life.film else ():
@@ -369,7 +405,7 @@ def main() -> int:
             a.out.write_text(json.dumps({"schema": "attn.installed-check.v1", "version": life.v, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t)), "computer": c, "steps": life.steps, "ok": all(s["ok"] for s in life.steps)}, ensure_ascii=False, indent=1))
         shutil.rmtree(life.dir, ignore_errors=True)
     good = sum(s["ok"] for s in life.steps)
-    want = 9 + (not a.keep)
+    want = 10 + (not a.keep)
     print(f"{good} of {want} steps passed.")
     return 0 if good == want else 1
 
