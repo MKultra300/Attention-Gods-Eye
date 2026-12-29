@@ -46,5 +46,39 @@
 Updated by `python3 -m checks checkpoint`; hand edits are overwritten.
 
 <!-- checkpoint:start -->
-Revision: none yet. Working path: not built. Next: T1.
+Written on 2026-12-29 12:19 UTC. Revision e8bf02b or the one after it, version 1.0.15, program 7ea0e10bdc53.
+
+5 of 27 checks passed, 0 failed, 4 blocked, 18 not tested, judged from checks/evidence.json alone.
+
+| Check | Result | Parts proven | What is open |
+|---|---|---|---|
+| A02 Finding what rises | blocked | 5 of 7 | d: Nothing has been read yet.; e: YouTube gives its list only with a key of your own. TikTok, Instagram, Facebook and podcasts give no outside app such a list; they are named as gaps. |
+| B13 Data and what may be done with it | blocked | 4 of 5 | e: 6 of 24 are read. 18 rest on a summary or are due for another look. |
+| B01 Results and learning | not tested | 2 of 5 | b: Being built.; c: Being built.; d: There are no audience numbers yet. The comparison needs posts of the same age made by people, after 7 and 28 days. |
+| A04 True and allowed | not tested | 4 of 5 | e: Being built. |
+| A03 Making videos | not tested | 4 of 5 | d: This longer run has not been done with this version. |
+| B14 Quality in each language | not tested | 2 of 3 | c: This is a practice workspace. Scores given here prove nothing about real films. |
+| A05 Posting safely | not tested | 4 of 5 | e: Being built. |
+| B11 Stop | passed | 5 of 5 |  |
+| A09 Proof of a post | blocked | 2 of 3 | c: No channel is connected with your permission to post. |
+| B15 Calling back | passed | 2 of 2 |  |
+| B16 Money | not tested | 3 of 4 | c: Not written down for the last 30 days: costs, overhead, income. |
+| A06 One app, two views | not tested | 4 of 6 | e: It was not measured yet. It takes one minute.; f: 0 of 5 people have tried it so far. |
+| B04 What the globe is good for | not tested | 2 of 3 | c: 0 of 5 people have tried it so far. |
+| B05 Without help | not tested | 1 of 4 | b: 0 of 1 person has tried it so far.; c: 0 of 5 people have tried it so far.; d: 0 of 5 people have tried it so far. |
+| B17 Your rules | passed | 3 of 3 |  |
+| A07 Repairs and updates | passed | 4 of 4 |  |
+| B07 Comparing versions | not tested | 2 of 3 | c: This longer run has not been done with this version. |
+| A08 New features in your own words | not tested | 2 of 4 | c: This longer run has not been done with this version.; d: This longer run has not been done with this version. |
+| B08 Keeping added features healthy | not tested | 1 of 2 | b: This longer run has not been done with this version. |
+| A01 It keeps going | not tested | 2 of 4 | c: 1 of 2 proofs are missing. No backup is set up yet.; d: 0 of 24 hours in a row so far. The computer has to stay switched on. |
+| B03 Under load | not tested | 0 of 4 | a: 0 of 168 hours in a row so far. The computer has to stay switched on.; b: 0 films were made in the last seven days; twenty are needed for a fair number.; c: This longer run has not been done with this version.; d: Being built. |
+| B06 Noticing and repairing | not tested | 3 of 4 | d: Nobody has pressed “It arrived” yet. |
+| B12 A lost computer | blocked | 2 of 4 | c: No backup is set up yet.; d: 0 of 1 person has tried it so far. |
+| B18 How much work it is | not tested | 1 of 2 | b: This is a practice workspace. It says nothing about your real work. |
+| B02 Working together | passed | 3 of 3 |  |
+| B10 Who may do what | not tested | 3 of 4 | d: Being written. |
+| B09 Checked by somebody else | not tested | 2 of 3 | c: This longer run has not been done with this version. |
+
+Next: build B01.b, B01.c, A04.e, A05.e, B03.d, B10.d.
 <!-- checkpoint:end -->
