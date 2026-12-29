@@ -1,49 +1,15 @@
-// Home: the Earth as the iris of an eye, one film with one button, four answers, and one line about the app itself.
+// Home: the Earth as the iris of an eye, the most viral clip with one button, four answers, and one line about the app itself.
 import { h, icon } from "../dom.js";
-import { ACCEPT, take } from "../film.js";
 import { LANGS, MARKETS, ago, bytes, count, lang, plural, span, stamp, time } from "../fmt.js";
 import { button } from "../forms.js";
 import { read } from "../net.js";
-import { thumb, wait } from "../parts.js";
-import { drawn, panel, rest } from "../post.js";
 import { Holder } from "../scene.js";
+import { current, drawn, panel, rest, wanted } from "../share.js";
 import { SMALL } from "../shell.js";
 import { store } from "../store.js";
 
-const earth = new Holder();
-let nth = 0, flat = false, fresh = true; // which free film is shown, the flat map instead of the globe, the eye has not opened yet
-
-// the one next step -----------------------------------------------------------------------------------------------------
-const own = () => [h("input#own.sr", { type: "file", accept: ACCEPT, multiple: true, onchange: (e) => { take(e.target.files); e.target.value = ""; } }), h("label.btn.huge.quiet", { for: "own" }, "Use my own video")];
-const step = (role, picture, ...kids) => h("section.posting", { key: "posting", "data-role": role, "aria-label": "What to do next" }, picture && h("div.shown", { key: "shown" }, picture), h("div.todo", { key: "todo" }, kids));
-
-function next(d, ctx) {
-  const st = store.state, v = st.viral || {}, busy = st.films.filter((f) => f.state === "fetching" || f.state === "listening" || f.making), free = (v.free || []).filter((x) => x.reuse === "free");
-  if (store.history) return null; // what was waiting then cannot be posted now
-  if (!d) return h("section.posting", { key: "posting" }, wait());
-  if (d.clips.length) return panel(d, ctx);
-  if (busy.length) return making(busy);
-  if (free.length) return first(free, st.films, ctx);
-  if (!v.at || st.queue?.["viral.hour"]) return step("looking", null, h("h2", "The app is looking at what the world watches"), h("p", "The first films are here in a few seconds. You can also begin with a video of your own."), h("div.actions", own()));
-  return step("idle", null, h("h2", "Nothing waits for you"), h("p", "The lists are read again every hour, and the next clips appear here by themselves."), h("div.actions", h("a.btn.primary.huge", { href: "#/viral" }, icon("viral", 22), "See what is viral"), own()));
-}
-
-/** The film that is furthest on. Three steps, and the bar shows all of them. */
-function making(busy) {
-  const f = busy.at(-1), n = f.state === "fetching" ? 0 : f.state === "listening" ? 1 : 2, done = n < 2 ? f.done || 0 : 0;
-  const what = n === 0 ? "Fetching the film" : n === 1 ? f.step || "Looking for the best moments" : `Finishing the first of ${plural(f.clips, "clip")}`, way = n === 1 && f.step?.startsWith("Waiting for the part") ? store.state.parts?.done : done;
-  const say = `Step ${n + 1} of 3: ${what}${way ? `, ${Math.round(way * 100)} %` : ""}`;
-  return step("making", f.hot && thumb({ id: f.hot, picture: true, seconds: f.seconds }, 30), h("h2", "Your clips are being made"), h("p", { "data-role": "film" }, h("strong", { lang: f.lang || null }, f.title)),
-    h("div.hearing", h("progress", { max: 3, value: n + done, "aria-label": say }), h("p", say)), h("p.sub", `The first one appears here by itself.${busy.length > 1 ? ` ${plural(busy.length - 1, "more film")} ${busy.length === 2 ? "waits" : "wait"} behind it.` : ""} You can close this window, the work goes on.`));
-}
-
-function first(free, films, ctx) {
-  const x = free[nth % free.length], bad = films[0]?.state === "failed" ? films[0] : null;
-  return step("first", thumb(x, 30), h("div", { key: "what" }, h("h2", films.length ? "Make the next clips" : "Make your first clips"), h("p", { "data-role": "film" }, h("strong", x.title)), h("p.sub", x.why && `${x.why}. `, `Free to use, from ${x.platform_name}.`)),
-    h("p", { key: "how" }, "One press: the app fetches this film, cuts its best moments and names the maker for you."),
-    h("div.actions", { key: "do" }, button("viral.clip", { id: x.id }, { label: "Re-clip this film", ic: "clips", cls: "primary huge", perm: "story.write" }), free.length > 1 && h("button.huge.quiet", { type: "button", onclick: () => { nth++; ctx.redraw(); } }, "Another film"), own()),
-    bad && h("p.sub", { key: "bad" }, `“${bad.title}” did not work: ${bad.why} `, h("a", { href: "#/clips" }, "Look")));
-}
+const earth = new Holder(), OF = { hour: "this hour", day: "today", week: "this week", month: "this month" };
+let flat = false, fresh = true, at = "", win = "day"; // the flat map instead of the globe, the eye has not opened yet, the place it looks at, how far back
 
 // four answers and one line -------------------------------------------------------------------------------------------------
 function answers() {
@@ -72,35 +38,37 @@ function health() {
 }
 
 // the eye --------------------------------------------------------------------------------------------------------------------
-/** What people watch most today, for each language at the place where most of its speakers live. */
-function picture() {
-  const now = store.now(), markets = (store.state.viral?.world || []).map((x) => ({ id: x.for, ...MARKETS[LANGS[x.for][1]], hot: x, eds: [], on: false }));
+/** What people watch most, for each language at the place where most of its speakers live. The place of the clip on the screen is marked. */
+function picture(d, x) {
+  const now = store.now(), markets = (d?.world || []).map((w) => ({ id: w.for, ...MARKETS[LANGS[w.for][1]], hot: w, eds: [], on: w.for === x?.lang }));
   return { now, markets, sources: [], links: [], label: `The Earth as the Sun lights it now${markets.length ? `, with the most watched clip in ${markets.map((m) => lang(m.id)).join(", ")}` : ""}. Turn it with the arrow keys. Every place is also a link.` };
 }
-const pin = (m, more) => h("a.pin.hot", { key: m.id, href: `#/viral?lang=${m.id}`, ...more }, m.hot.picture && h("img", { src: `/api/w/${store.ws}/viral/picture/${m.hot.id}`, alt: "", width: 320, height: 180 }),
+const pin = (m, more) => h("a.pin.hot", { key: m.id, class: m.on ? "yes" : "", "aria-current": m.on ? "true" : null, href: `#/home?${new URLSearchParams({ ...(win !== "day" && { window: win }), lang: m.id, clip: m.hot.id })}`, ...more }, m.hot.picture && h("img", { src: `/api/w/${store.ws}/viral/picture/${m.hot.id}`, alt: "", width: 320, height: 180 }),
   h("span.city", `${m.city}, `, h("span.num", time(store.now(), m.tz))), h("strong", { lang: m.hot.lang || null }, m.hot.title), h("span.sub", `No. ${m.hot.n} in ${lang(m.id)} on ${m.hot.platform_name}`));
 
 function eye(ctx) {
-  const at = store.state.viral?.at, turn = (l, i, x) => h("button.ghost", { type: "button", key: l, "aria-label": l, title: l, onclick: () => earth.stage?.turn(x, 0) }, icon(i, 20));
+  const d = ctx.data, turn = (l, i, x) => h("button.ghost", { type: "button", key: l, "aria-label": l, title: l, onclick: () => earth.stage?.turn(x, 0) }, icon(i, 20));
   const view = (label, yes) => h("button", { type: "button", key: label, "aria-pressed": String(flat === yes), onclick: () => { flat = yes; localStorage.setItem("attn:flat", yes ? "1" : "0"); ctx.redraw(); } }, label);
   return h("section.eye", { key: "eye", "aria-labelledby": "watched", class: fresh ? "opening" : "" },
-    h("div.eyebar", { key: "bar" }, h("div", h("h2#watched", "Most watched today"), h("p.sub", store.history ? "Numbers of other people’s pages are not kept." : at ? `Read ${ago(at, store.now())}` : "The lists are being read")),
+    h("div.eyebar", { key: "bar" }, h("div", h("h2#watched", `Most watched ${OF[d?.window || "day"]}`), h("p.sub", store.history ? "Numbers of other people’s pages are not kept." : d?.at ? `Read ${ago(d.at, store.now())}` : "The lists are being read")),
       h("div.zoom", { role: "group", "aria-label": "The Earth" }, turn("Turn left", "left", -25), turn("Turn right", "right", 25), !earth.plain && h("div.tabs", view("Globe", false), view("Map", true)))),
     h("div.stage", { key: "stage", id: "stage", keep: "stage" }));
 }
 
 export default {
-  read: () => read("post"),
+  read: (ctx) => read(`share?${wanted(ctx)}`),
   enter() { flat = localStorage.getItem("attn:flat") === "1"; },
-  leave() { rest(); earth.close(); fresh = false; nth = 0; },
+  leave() { rest(); earth.close(); fresh = false; at = ""; },
   view(ctx) {
-    const parts = [next(ctx.data, ctx), h("div.glance", { key: "glance" }, answers(), health())], world = eye(ctx); // the order for the eye is the order for the keyboard
+    const parts = [!store.history && panel(ctx.data, ctx), h("div.glance", { key: "glance" }, answers(), health())], world = eye(ctx); // the order for the eye is the order for the keyboard
     return [h("h1.sr", { key: "h" }, "Home"), h("div.homegrid", { key: "grid" }, SMALL.matches ? [...parts, world] : [world, ...parts])];
   },
   drawn(ctx) {
     drawn();
-    const root = document.getElementById("stage");
+    const root = document.getElementById("stage"), d = store.history ? null : ctx.data, x = d && current(d, ctx), to = x && LANGS[x.lang] ? MARKETS[LANGS[x.lang][1]] : null;
+    win = d?.window || "day";
     earth.at(root, { pin, pick: () => {}, top: () => (earth.plain || root.classList.contains("list") ? 0 : 52), lost: () => ctx.redraw() }, flat).then((made) => made && ctx.redraw());
-    earth.stage?.update(picture());
+    earth.stage?.update(picture(d, x));
+    if (!flat && !earth.plain && earth.stage && to && at !== to.city) { at = to.city; earth.stage.show([to]); } // the Earth turns to where the clip on the screen comes from
   },
 };

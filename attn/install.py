@@ -37,7 +37,7 @@ def workspace(core, ws: str) -> dict:
         accounts.seed_export(c, now, ws, ["en"])  # further languages are switched on one by one
         hand.seed(c, now, ws)
         if c.execute("SELECT 1 FROM setting WHERE workspace_id=? AND k='flow'", (ws,)).fetchone() is None:
-            core.store.put_setting(c, ws, "flow", flow.settings(c, ws), 0, "system")
+            core.store.put_setting(c, ws, "flow", {**flow.settings(c, ws), "stories_per_day": 0}, 0, "system")  # the app finds and shares; films of its own are made when somebody switches that on
         flow.begin(c, now, ws)
         work.schedules(core, c, ws)
         core.jobs.enqueue(c, ws, "goes.backfill", f"backfill:{ws}", {}, priority=5)

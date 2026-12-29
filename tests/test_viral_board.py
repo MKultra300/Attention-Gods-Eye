@@ -672,7 +672,7 @@ class ByItself(ViralCase):
 
     def test_it_can_be_switched_off(self):
         with self.core.store.tx() as c:
-            self.core.store.put_setting(c, self.ws, "viral", {"per_day": 0}, 0, self.owner)
+            self.core.store.put_setting(c, self.ws, "viral", {"per_day": 0}, self.core.store.setting(self.ws, "viral", {})[1], self.owner)
         self.read()
         self.assertEqual(self.core.store.val("SELECT count(*) FROM film"), 0)
 

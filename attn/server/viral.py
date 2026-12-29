@@ -29,7 +29,8 @@ def _(q):
     try:
         if lists.address(t):
             r = board.add(q.core, tasks.NET, q.ws, t, q.actor)
-            return {"added": r["id"], "reuse": r["reuse"], "said": "This film is free. Press Re-clip." if r["reuse"] in ("free", "check") else "Added at the top of the list."}
+            free = r["reuse"] in ("free", "check")  # such a film can also become a video on the person's own channel
+            return {"added": r["id"], "reuse": r["reuse"], "go": "#/viral" if free else f"#/home?clip={r['id']}", "said": "This film is free: its video may stand on your own channel." if free else "Ready to share."}
         r = board.find(q.core, tasks.NET, q.ws, t, q.actor)
     except Invalid as e:
         raise Invalid(e.message, e.code, field="text") from None
@@ -44,7 +45,7 @@ def _clip_fields(q: Ask) -> list[dict]:
     return [F("why", "Why look first?", "note", value=[r["note"]]), F("page", "Its page", "link", value=r["url"]), F("sure", "I opened the page and nothing there speaks against using it", "bool")]
 
 
-@act("viral.clip", "Re-clip", "story.write", _clip_fields, view="viral", ref=True, words="cut remake reuse download highlight", text="The app fetches the film, finds the best moments and finishes them for the phone. The maker is named in the description.")
+@act("viral.clip", "Post the video itself", "story.write", _clip_fields, view="viral", ref=True, words="re-clip cut remake reuse download highlight", text="The app fetches the film, finds the best moments and finishes them for the phone. The maker is named in the description.")
 def _(q):
     r = board.reclip(q.core, q.ws, q.actor, q.want("id"), sure=q.want("sure", bool, default=False))
     return {**r, "see": {"href": f"#/clips/{r['film']}", "label": "Open it"}, "said": "The film is already here." if r["known"] else "The app fetches the film and cuts it. The best moment is finished first."}
@@ -73,7 +74,7 @@ def _(q):
     return tx(q, go)
 
 
-@act("viral.auto", "Films the app takes by itself", "workflow.write", lambda q: [F("per_day", "How many?", "choice", options=A_DAY, value=str(q.core.store.setting(q.ws, "viral", {})[0].get("per_day", 1)))], view="viral",
+@act("viral.auto", "Films the app takes by itself", "workflow.write", lambda q: [F("per_day", "How many?", "choice", options=A_DAY, value=str(q.core.store.setting(q.ws, "viral", {})[0].get("per_day", 0)))], view="viral",
      words="automatic daily autopilot free", text="The app takes only films that are free without conditions, and only subjects it knows. The clips wait for your look. Nothing is posted by itself.")
 def _(q):
     n = q.want("per_day")

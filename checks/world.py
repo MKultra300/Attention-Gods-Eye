@@ -108,12 +108,19 @@ def rule(core, ws: str, by: str, langs=None, voices: dict | None = None, **kw) -
         flow.record(c, now, ws, by, "Set by a script")
 
 
+def films(core, ws: str) -> None:
+    """A new workspace finds and shares, and makes no films by itself. Whoever checks the film maker switches it on first, before the workspace is set up."""
+    with core.store.tx() as c:
+        core.store.put_setting(c, ws, "flow", flow.settings(c, ws), 0, "system")
+
+
 class World:
     def __init__(self, home: Path, *, at: int | None = AFTERNOON, clock=None, langs: tuple = ("en",), kdf_n: int = 2 ** 10) -> None:
         self.home = Path(home)
         self.clock = clock or Shifted(at)
         self.core = Core(self.home, self.clock, kdf_n=kdf_n)
         self.ws, self.owner = self.core.auth.setup_owner("Practice desk", "America/New_York", "Practice owner (script)", "owner", PHRASE, practice=True)
+        films(self.core, self.ws)
         install.workspace(self.core, self.ws)
         self.token = self.core.auth.login("owner", PHRASE, "check")["token"]
         with self.core.store.tx() as c:

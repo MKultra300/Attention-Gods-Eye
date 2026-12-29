@@ -62,7 +62,7 @@ export function span(ms) {
   const s = Math.round(Math.abs(ms) / 1000);
   if (s < 60) return `${s} s`;
   if (s < 5400) return `${Math.round(s / 60)} min`;
-  if (s < 129600) { const x = Math.round(s / 360) / 10; return `${x} hour${x === 1 ? "" : "s"}`; }
+  if (s < 129600) { const n = s / 3600, x = n < 10 ? Math.round(n * 10) / 10 : Math.round(n); return `${x} hour${x === 1 ? "" : "s"}`; }
   const d = Math.round(s / 8640) / 10;
   return `${d >= 10 ? Math.round(d) : d} day${d === 1 ? "" : "s"}`;
 }

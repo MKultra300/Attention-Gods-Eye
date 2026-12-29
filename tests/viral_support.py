@@ -87,8 +87,8 @@ def recorded(case, alone: bool = False) -> Places:
     from unittest import mock
     case.clock.set(NOW)
     with case.core.store.tx() as c:
-        if not alone:
-            case.core.store.put_setting(c, case.ws, "viral", {"per_day": 0}, 0, case.owner)
+        if alone:  # a new app takes no film by itself; here somebody has switched it on
+            case.core.store.put_setting(c, case.ws, "viral", {"per_day": 1}, 0, case.owner)
         c.execute("UPDATE right_ SET checked_at=?,recheck_at=?", (NOW, NOW + 30 * 86_400_000))  # the terms were read on another day than the one of these tests
     net = Places()
     net.on(r"commons.wikimedia.org/w/api.php", commons())

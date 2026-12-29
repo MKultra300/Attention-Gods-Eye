@@ -5,8 +5,10 @@ import json
 from urllib.parse import urlsplit
 
 from .. import clips
+from ..viral import share
 from ..deliver import accounts, hand, ops
 from ..kernel import audit, events
+from ..kernel.clock import DAY
 from ..kernel.db import J, row
 from ..kernel.errors import Conflict, Invalid
 from .actions import F, act, tx
@@ -93,7 +95,7 @@ def _(q):
 
 
 def page(q: Ask) -> dict:
-    return hand.listing(q.core, q.core.store.c, q.ws, q.actor)
+    return {**hand.listing(q.core, q.core.store.c, q.ws, q.actor), "shared": share.recent(q.core, q.ws, q.core.clock.now() - 30 * DAY), "learned": share.learned(q.core, q.ws), "channel": share.channel(q.core, q.ws)}
 
 
 def video(q: Ask) -> File:

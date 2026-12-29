@@ -1,10 +1,11 @@
 {
  "schema": "attn.scope.v1",
- "revision": 2,
+ "revision": 3,
  "frozen_at": "2026-12-29",
  "changes": [
   {"revision": 1, "at": "2026-12-28", "why": "First list, taken from the owner's brief. No target was lowered."},
-  {"revision": 2, "at": "2026-12-29", "why": "One part more: a film from your own words. Nothing was taken away and no target was lowered."}
+  {"revision": 2, "at": "2026-12-29", "why": "One part more: a film from your own words. Nothing was taken away and no target was lowered."},
+  {"revision": 3, "at": "2026-12-29", "why": "The owner decided that the app finds and shares viral clips and does not make films by itself. Two parts more: sharing with one press, and learning from what was shared. The part about a film from your own words is withdrawn, it was never finished. No target was lowered."}
  ],
  "days": {"here": 30, "maker": 90, "people": 180},
  "gates": [
@@ -20,7 +21,8 @@
    {"id": "b", "what": "Repeated, late and missing data are replayed and named", "as": "simulated", "need": ["test_data.Discovery", "test_viral_board.Gathering"]},
    {"id": "c", "what": "Hour, day, week, month and year, each with its source, its age and its gaps", "as": "controlled", "need": ["test_viral_board.Showing", "test_viral.Lists", "test_browser.Viral", "test_viral_board.Finding", "test_viral_board.YouTube"]},
    {"id": "d", "what": "The lists on this computer are fresh", "as": "live", "need": ["read:lists"]},
-   {"id": "e", "what": "Every network that lets an app read its list is read, and the others are named as gaps", "as": "live", "need": ["read:networks"]}]},
+   {"id": "e", "what": "Every network that lets an app read its list is read, and the others are named as gaps", "as": "live", "need": ["read:networks"]},
+   {"id": "f", "what": "One press takes the most viral clip to every network, with its maker's name and the way back to your channel", "as": "controlled", "need": ["test_share.Words", "test_share.Loop", "test_share.Fresh", "test_share_server.Sharing", "test_share_server.Pages", "test_browser.Share", "test_browser.ShareEarly"]}]},
   {"id": "B13", "group": "Run the factory", "title": "Data and what may be done with it", "ask": "Reading, keeping, analysing, cutting, planning, posting and measuring are allowed or refused one by one. What is taken back disappears everywhere.", "parts": [
    {"id": "a", "what": "Each use of a source is allowed or refused by itself, and what is unknown is refused", "as": "controlled", "need": ["test_data.Records", "test_viral_board.Assets", "test_viral_board.TakingBack", "test_delivery.Gate"]},
    {"id": "b", "what": "Late, repeated and corrected records across time zones", "as": "simulated", "need": ["test_data.Records", "test_data.Parsers"]},
@@ -31,7 +33,8 @@
    {"id": "a", "what": "Every opportunity says why it rises, what speaks against it, which angle is new and when it ends", "as": "controlled", "need": ["test_data.Discovery", "test_data.Scores", "test_server.Screens"]},
    {"id": "b", "what": "Forecasts are frozen before the outcome and compared with popularity alone", "as": "live", "need": [], "open": "Being built."},
    {"id": "c", "what": "One change at a time with your yes and an undo, and weak evidence is called inconclusive", "as": "controlled", "need": [], "open": "Being built."},
-   {"id": "d", "what": "Better than the same work done by people, after 7 and 28 days", "as": "live", "need": ["read:advantage"]}]},
+   {"id": "d", "what": "Better than the same work done by people, after 7 and 28 days", "as": "live", "need": ["read:advantage"]},
+   {"id": "e", "what": "What you share and skip decides which clips come first, by a few places at most, and it can be switched off and forgotten", "as": "controlled", "need": ["test_share.Loop", "test_browser.Share"]}]},
   {"id": "A04", "group": "Run the factory", "title": "True and allowed", "ask": "Other people's clips are leads only. Claims are checked against independent sources, and nothing without a right goes out.", "parts": [
    {"id": "a", "what": "Nobody else's clip is copied: it gives a lead, a link and at most a remix in its own app", "as": "controlled", "need": ["test_viral_board.Clipping", "test_viral.Licences", "test_viral_server.Board", "test_viral_board.Asking", "test_viral_board.Pasting"]},
    {"id": "b", "what": "A claim needs independent evidence, and a contradiction holds the story until it is corrected", "as": "controlled", "need": ["test_story.Gathering", "test_story.Hold", "test_data.Parsers", "test_delivery.Recall"]},
@@ -43,8 +46,7 @@
    {"id": "b", "what": "Sound and picture stay together, the volume is right and every text fits", "as": "controlled", "need": ["test_media.Listening", "test_media.Planted", "test_clip_media.ClipMedia"]},
    {"id": "c", "what": "A long recording becomes finished clips that a person can change", "as": "controlled", "need": ["test_clips.Taking", "test_clips.Listening", "test_clips.Finding", "test_clips.Changing", "test_clips.Words", "test_clips.Wordless", "test_clips.Together", "test_clips.Listing", "test_clip_server.Films", "test_clip_media.ClipMedia", "test_browser.Clips", "test_viral_board.ByItself"]},
    {"id": "d", "what": "Twenty or more films on a named computer: time to the preview, wait, delay and cost", "as": "controlled", "need": ["run:benchmark"]},
-   {"id": "e", "what": "Another language is added by itself, without touching the others", "as": "controlled", "need": ["test_workflow.InForce", "test_post.Readers"]},
-   {"id": "f", "what": "Your own words become a narrated film: read, spoken and checked in each language", "as": "controlled", "need": ["test_own.Aloud", "test_own.Reading"], "open": "Being built."}]},
+   {"id": "e", "what": "Another language is added by itself, without touching the others", "as": "controlled", "need": ["test_workflow.InForce", "test_post.Readers"]}]},
   {"id": "B14", "group": "Run the factory", "title": "Quality in each language", "ask": "People who know the language score what they see. A language that nobody has checked stays in Review.", "parts": [
    {"id": "a", "what": "Planted defects in numbers, meaning, covers, sound and repetition are blocked", "as": "controlled", "need": ["test_media.Planted", "test_story.Seeds"]},
    {"id": "b", "what": "A language nobody has checked stays in Review", "as": "controlled", "need": ["test_delivery.Gate", "test_delivery.Autopilot", "test_post.Readers"]},
@@ -84,7 +86,7 @@
    {"id": "b", "what": "The same actions and permissions as the pages, readable on small screens, large ones and in the dark", "as": "controlled", "need": ["test_browser.Tour", "test_browser.TourDark", "test_browser.TourPhone"]},
    {"id": "c", "what": "Four of five newcomers find the affected films and the cause within a minute, on the globe and on the pages", "as": "people", "need": ["people:incidents"], "of": [5, 4]}]},
   {"id": "B05", "group": "Operate from one app", "title": "Without help", "ask": "Somebody without technical knowledge finds their way alone, with a keyboard, a screen reader or enlarged text too.", "parts": [
-   {"id": "a", "what": "Keyboard, focus, names, contrast, enlargement and less motion on every page", "as": "controlled", "need": ["test_browser.Tour", "test_browser.TourDark", "test_browser.TourPhone", "test_browser.Home", "test_browser.HomeAlone", "test_browser.Post", "test_browser.Menu", "test_browser.Begin", "test_browser.Rules", "test_browser.Redraw", "test_browser.Remedies", "test_browser.Guides", "test_browser.ViralEarly", "test_browser.Off"]},
+   {"id": "a", "what": "Keyboard, focus, names, contrast, enlargement and less motion on every page", "as": "controlled", "need": ["test_browser.Tour", "test_browser.TourDark", "test_browser.TourPhone", "test_browser.Home", "test_browser.Share", "test_browser.Post", "test_browser.Menu", "test_browser.Begin", "test_browser.Rules", "test_browser.Redraw", "test_browser.Remedies", "test_browser.Guides", "test_browser.ViralEarly", "test_browser.Off"]},
    {"id": "b", "what": "A person has used it with a screen reader", "as": "people", "need": ["people:reader"], "of": [1, 1]},
    {"id": "c", "what": "Four of five answer the four questions of Home in ten seconds and have a preview within ten minutes", "as": "people", "need": ["people:home"], "of": [5, 4]},
    {"id": "d", "what": "Four of five update, compare, try and undo by themselves", "as": "people", "need": ["people:changes"], "of": [5, 4]}]},

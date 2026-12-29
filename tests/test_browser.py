@@ -15,14 +15,14 @@ from pathlib import Path
 from unittest import mock
 from urllib.parse import unquote_plus
 
-from attn import alerts, brand, clips, flow, parts, proof, work
+from attn import alerts, brand, browse, clips, flow, parts, proof, work
 from attn.core import Core
 from attn.server.http import App
 from attn.change import rehearse
 from attn.change.updates import Updates
 from attn.data import assets, records, rights
 from attn.discover import hourly, rank
-from attn.viral import board
+from attn.viral import board, share
 from attn.kernel.clock import DAY, HOUR
 from attn.deliver import accounts, dispatch, hand, recall
 from attn.produce import studio
@@ -102,6 +102,12 @@ class Ear:
 
 @unittest.skipIf(NONE, NONE)
 class Seen(ChangeServed):
+    def setUp(self) -> None:
+        super().setUp()
+        p = mock.patch.object(browse, "way", lambda: [])  # on a computer with a screen a test must not open real pages
+        p.start()
+        self.addCleanup(p.stop)
+
     def see(self, scene: str, login: str = "owner", **data) -> dict:
         r = subprocess.run(["node", str(SCENES), scene, json.dumps({"port": self.port, "phrase": PASS, "ws": self.ws, **data})], capture_output=True, text=True, timeout=150)
         out = json.loads(r.stdout.strip().splitlines()[-1]) if r.stdout.strip() else {"ok": False, "why": r.stderr[-1500:]}
@@ -400,24 +406,24 @@ class Films(Seen):
 
 
 class Menu(Films):
-    """Five things to press. Everything else stands behind one word, and comes out by itself where it is needed."""
+    """Four things to press. Everything else stands behind one word, and comes out by itself where it is needed."""
 
-    def test_five_things_and_one_word_for_the_rest(self):
+    def test_four_things_and_one_word_for_the_rest(self):
         self.recording()
         with self.core.store.tx() as c:
             self.core.incidents.report(c, self.ws, "provider:gdelt", "The source did not answer three times in a row.")
         out = self.see("menu_five")
-        five = ["Home", "Viral", "Clips", "Post", "Help"]
-        self.assertEqual(out["first"], five)
+        four = ["Home", "Viral", "Post", "Help"]
+        self.assertEqual(out["first"], four)
         self.assertEqual((out["post"], out["more"]), ("2 waiting", "1 waiting"), "what waits behind the word is counted on it")
         self.assertEqual(out["heads"], ["Stories and posts", "Set up", "Look after"])
-        self.assertEqual((out["all"][:5], len(out["all"]), len(set(out["all"]))), (five, out["pages"], out["pages"]), "every page is there once")
+        self.assertEqual((out["all"][:4], len(out["all"]), len(set(out["all"]))), (four, out["pages"], out["pages"]), "every page is there once")
         self.assertEqual(out["kept"], out["all"], "opened by hand it stays open, after a reload too")
-        self.assertEqual(out["shut"], five)
+        self.assertEqual(out["shut"], four)
         self.assertEqual((out["inside"], out["at"]), (out["all"], "Money"), "a page that stands behind the word opens it")
-        self.assertEqual(out["closed"], five, "closed by hand it stays closed on this page")
+        self.assertEqual(out["closed"], four, "closed by hand it stays closed on this page")
         self.assertEqual((out["other"], out["at2"]), (out["all"], "Rights"))
-        self.assertEqual(out["home"], five)
+        self.assertEqual(out["home"], four)
         self.assertEqual(out["noise"], [])
 
     def test_the_menu_works_on_a_phone(self):
@@ -427,11 +433,11 @@ class Menu(Films):
         self.step_up()
         self.core.auth.add_workspace(self.sess["token"], self.ws, PASS, "Try it", "UTC", practice=True)
         out = self.see("menu_phone")
-        self.assertEqual(out["tabs"], ["Home", "Viral", "Clips", "Post2 waiting", "More1 waiting"])
+        self.assertEqual(out["tabs"], ["Home", "Viral", "Post2 waiting", "More1 waiting"])
         self.assertEqual(out["top"], ["Pause", "Stop all"], "both controls stand in the top bar with their words")
         self.assertEqual(out["wrong"], [])
         self.assertEqual(out["inside"][:2], ["Find a page or an action", "Help"])
-        self.assertEqual((len(out["inside"]), out["twice"]), (out["pages"] - 4 + 1, 0), "what stands in the bar is not said twice")
+        self.assertEqual((len(out["inside"]), out["twice"]), (out["pages"] - 3 + 1, 0), "what stands in the bar is not said twice")
         self.assertEqual((out["free"], out["money"], out["shut"], out["now"]), (True, "Money", 0, "true"))
         self.assertEqual((out["escaped"], out["back"]), (0, "More"))
         self.assertIn("is stopped", out["stopped"], "after Stop the answer is seen, not the menu")
@@ -595,6 +601,7 @@ class Viral(Lists):
     def test_a_clip_of_somebody_else(self):
         out = self.see("viral_use")
         self.assertEqual(out["ways"], ["Ask the maker", "Share it in Dailymotion itself", "I have the file"])
+        self.assertEqual((out["share"], out["there"]), ("UFO", True), "Share leads to the one place where sharing happens, with this clip")
         self.assertIn("YTN news", out["lead"])
         url = self.core.store.val("SELECT url FROM hot WHERE title LIKE '%UFO%'")
         self.assertIn(url, out["text"])
@@ -607,10 +614,9 @@ class Viral(Lists):
         out = self.see("viral_box")
         self.assertIn("find=Northern lights", unquote_plus(out["found"]["at"]))
         self.assertGreater(out["found"]["n"], 3)
-        self.assertIn("Added by you", out["link"]["top"])
-        self.assertEqual(out["link"]["left"], "", "the box is free for the next link")
+        self.assertEqual(out["link"], {"go": ["Share"], "nets": "Repost on TikTok"}, "a link is ready to share at once")
         self.assertIn("Type what the film should show", out["no"])
-        self.assertIn("@another.one", out["pasted"])
+        self.assertIn("another.one", out["pasted"])
         self.assertEqual(out["over"], 0)
         self.assertEqual(out["noise"], [m for m in out["noise"] if "422" in m])
 
@@ -618,7 +624,7 @@ class Viral(Lists):
         key = "AIza-a-key-of-the-owner-0123456789"
         out = self.see("viral_key", key=key)
         self.assertIn("https://www.youtube.com/t/terms", out["links"])
-        self.assertIn("No. 1 on YouTube’s list", out["top"])
+        self.assertIn("No. 1 on YouTube’s own list of the day", out["top"])
         self.assertIn("Remove the key", out["place"])
         self.assertFalse(out["html"], "the key is not shown again")
         self.assertEqual(out["noise"], [])
@@ -643,21 +649,11 @@ LOOKS = [{"name": "light", "width": 1440, "height": 900}, {"name": "dark", "widt
 
 
 class Home(Films):
-    """The first page of every day: one film and one button, four answers, and the Earth."""
+    """The first page of every day, beside the clip that waits: four answers, and one line about the app itself."""
 
     def alive(self) -> None:
         for n in ("data", "media", "delivery"):
             work.heartbeat(self.core, f"worker-{n}", "worker", {})
-
-    def test_one_film_and_one_button(self):
-        self.recording()
-        out = self.see("home_stack")
-        self.assertEqual(out["title"], "Why does nobody talk about this?")
-        self.assertEqual(out["primary"], ["Post on TikTok"], "one thing to press, and only one")
-        self.assertEqual(out["below"], [], "it is in sight without scrolling")
-        self.assertEqual(out["asked"], ["Is it up on TikTok?", ["Yes, next: Instagram"]])
-        self.assertEqual(out["next"], "I never trade before ten in the morning.")
-        self.assertEqual(out["noise"], [])
 
     def test_home_answers_its_four_questions(self):
         self.recording()
@@ -700,18 +696,10 @@ class Home(Films):
             with mock.patch.object(studio, "worker", deaf):
                 self.recording()
             out = self.see("home_waits")
-            self.assertEqual((out["say"], out["health"]), ("Step 2 of 3: Waiting for the part that listens, 43 %", "43 % of 693 MB have arrived"))
+            self.assertEqual((out["say"].split(".")[0], out["health"]), ("Waiting for the part that listens", "43 % of 693 MB have arrived"))
             way.update(why="github.com cannot be reached. Is this computer connected to the internet?")
             out = self.see("home_health")
             self.assertEqual((out["line"], out["to"]), (f"The speech parts cannot be fetched at the moment. {way['why']} The app goes on trying by itself.", "#/health"))
-
-    def test_it_reads_well_in_every_look(self):
-        self.recording()
-        for k in LOOKS:
-            with self.subTest(look=k["name"]):
-                out = self.see("home_seen", look=k, of="posting")
-                self.assertEqual((out["found"], out["noise"]), ([], []))
-
 
 class HomeWorld(Lists):
     FETCH = 1.0
@@ -726,15 +714,6 @@ class HomeWorld(Lists):
         self.assertNotIn("0", out["quick"][1], "less motion means none")
         self.assertEqual(out["plain"], ["flat", 0, 1], "without 3D the switch is not offered")
 
-    def test_the_first_clips_by_one_press(self):
-        out = self.see("home_first")
-        self.assertEqual((out["head"], out["primary"]), ("Make your first clips", ["Re-clip this film"]))
-        self.assertRegex(out["says"], r"(NASA|Wikimedia Commons|Blender)")
-        self.assertNotEqual(out["one"], out["two"], "another film is one press away")
-        self.assertEqual(out["bar"], 1, "while it works it says what it does")
-        self.assertEqual(out["then"], ["Post on TikTok"], "the finished clip comes by itself")
-        self.assertEqual((self.core.store.val("SELECT count(*) FROM film"), out["noise"]), (1, []))
-
     def test_the_eye_sees_the_world(self):
         out = self.see("home_world")
         want = [[x["for"], x["title"]] for x in board.in_short(self.core, self.ws)["world"]]
@@ -742,8 +721,10 @@ class HomeWorld(Lists):
         for k, v in out["seen"].items():
             self.assertCountEqual(v, want, k)
         self.assertEqual(out["wrong"], [], "no label lies on another one, on a button, or outside the picture")
-        self.assertEqual((out["at"], out["langs"]), ("#/viral?lang=ko", ["ko"]))
-        self.assertIn("No. 1 in Korean", out["says"])
+        for x, la, name in zip(out["places"], ("ko", "en"), ("Korean", "English"), strict=True):
+            self.assertIn(f"No. 1 in {name}", x["says"])
+            self.assertEqual((x["lang"], x["pick"], x["marked"], x["front"], x["others"]), (la, la, 1, 1, len(want)), "the clip of this place is up for sharing, and the Earth has turned to it")
+        self.assertEqual(out["at"], "#/home?lang=en")
         self.assertEqual(out["still"], 0, "nothing moves by itself")
         self.assertEqual(out["noise"], [])
 
@@ -756,21 +737,94 @@ class HomeWorld(Lists):
     def test_it_reads_well_in_every_look(self):
         for k in LOOKS:
             with self.subTest(look=k["name"]):
-                out = self.see("home_seen", look=k, of="first")
+                out = self.see("home_seen", look=k, of="share")
                 self.assertEqual((out["found"], out["noise"]), ([], []))
 
 
-class HomeAlone(Lists):
-    """Nobody presses anything: the app reads the lists, takes the best free film and shows the finished clip."""
-    READ, ALONE, FETCH = False, True, 1.0
+class Share(Lists):
+    """The loop of the app: the most viral clip, one press, every network, the next clip."""
+    ADDRESS = ("https://x.com/intent/tweet?", "https://www.facebook.com/sharer/sharer.php?", "https://www.threads.com/intent/post?", "https://www.youtube.com/@my-channel/posts")
+
+    def queue(self) -> list:
+        return share.listing(self.core, self.ws)["clips"]
+
+    def test_one_press_to_every_network_and_the_next_clip(self):
+        a, b, c, *_ = self.queue()
+        out = self.see("share_loop")
+        self.assertEqual((out["first"], out["primary"]), (a["title"], ["Share"]), "the most viral clip, and one thing to press")
+        self.assertIn("address of a page", out["wrong"])
+        self.assertEqual(out["below"], [], "the button is in sight without scrolling")
+        self.assertEqual([x.startswith(y) for x, y in zip(out["tabs"], self.ADDRESS, strict=True)], [True] * 4, out["tabs"])
+        self.assertEqual((set(out["openers"]), out["copied"]), ({"null"}, out["text"]), "no page can reach back into the app, and the text is ready to paste")
+        self.assertIn(a["url"], out["text"])
+        self.assertTrue(out["text"].endswith("https://youtube.com/@my-channel"))
+        self.assertIn("X, Facebook, Threads and YouTube", out["said"])
+        self.assertIn(a["title"], out["last"])
+        self.assertEqual((out["second"], out["back"]), (b["title"], a["title"]), "the next one is there at once, and Undo brings the first one back")
+        self.assertEqual((out["skipped"], out["again"]), (b["title"], a["title"]))
+        self.assertEqual(out["picked"], [out["picked"][0]] * 2, "what was picked survives a reload")
+        self.assertEqual(out["kept"], [["X", "Threads", "YouTube", "Telegram"], "Week"])
+        self.assertEqual((self.net.saved, self.core.store.val("SELECT count(*) FROM film"), out["noise"]), ([], 0, []), "nothing was fetched or cut")
+
+    def test_a_browser_that_opens_one_page_for_each_press(self):
+        out = self.see("share_blocked")
+        self.assertEqual(out["steps"], ["Share", "Next: Facebook", "Next: Threads", "Next: YouTube"])
+        self.assertIn("allow pop-ups", out["hint"])
+        self.assertEqual(out["kept"], [True, ["X", "Facebook"]], "half way through, a reload loses nothing")
+        self.assertEqual((out["next"], out["then"]), (True, "Share"))
+        self.assertEqual(out["seen"], ["x.com", "www.facebook.com", "www.threads.com", "www.youtube.com"])
+        self.assertEqual(out["noise"], [])
+
+    def test_the_computer_opens_them_all(self):
+        with mock.patch.object(browse, "way", lambda: ["open"]), mock.patch.object(browse, "pages") as go:
+            out = self.see("share_computer")
+        self.assertEqual([x.split("?")[0] for x in go.call_args.args[0]], ["https://x.com/intent/tweet", "https://www.facebook.com/sharer/sharer.php", "https://www.threads.com/intent/post", "https://www.youtube.com/"])
+        self.assertEqual((go.call_count, out["tabs"], out["noise"]), (1, [], []), "one press, and no window of the browser for a pop-up blocker")
+        self.assertIn("Open now: X, Facebook, Threads and YouTube.", out["said"])
+
+    def test_watching_happens_in_the_player_of_the_network(self):
+        a, b, *_ = self.queue()
+        out = self.see("share_play")
+        self.assertEqual(out["before"], 0, "no network hears of you before you press")
+        self.assertEqual(out["frame"], [True, True, True])
+        self.assertEqual(out["once"], 1, "a redraw does not start the film again")
+        self.assertEqual(out["on"], [1, 2], "whoever watches goes on watching")
+        self.assertEqual([x[0] for x in out["asked"]], [a["player"], b["player"]])
+        self.assertTrue(all(x[1] == f"http://127.0.0.1:{self.port}/" for x in out["asked"]), "YouTube plays only for a page that says who it is")
+        self.assertEqual(out["noise"], [])
+
+    def test_the_book_of_what_went_out(self):
+        a, b, *_ = self.queue()
+        with self.core.store.tx() as c:
+            share.out(self.core, c, self.ws, a["id"], ["x"], self.owner)
+            for i in range(5):
+                share.learn(c, self.clock.now(), self.ws, {"lang": "ko", "category": "news", "seconds": 40, "platform": "dailymotion", "creator": f"m{i}"}, i % 5 > 0)
+        out = self.see("share_book")
+        self.assertIn(a["title"], out["line"])
+        self.assertIn("X, just now", out["line"])
+        self.assertEqual((out["title"], out["done"], out["go"]), (a["title"], ["X"], "Next: Facebook"), "the same clip goes to more networks")
+        self.assertIn("From 6 choices", out["learned"])
+        self.assertIn("switched off", out["off"])
+        self.assertEqual((out["gone"], out["first"], out["noise"]), (0, a["title"], []), "what did not go out waits again")
+
+    def test_the_end_of_the_list_and_a_stop(self):
+        with self.core.store.tx() as c:
+            for x in share.listing(self.core, self.ws, most=99)["clips"][1:]:
+                board.hide(self.core, c, self.ws, x["id"], self.owner)
+        out = self.see("share_ends")
+        self.assertIn("You are through", out["through"])
+        self.assertIn("Everything is stopped. Start again first.", out["stopped"])
+        self.assertEqual(out["noise"], [])
+
+
+class ShareEarly(Lists):
+    """Nobody presses anything: the app reads the lists, and the most viral clip stands there."""
+    READ = False
 
     def test_the_first_clip_comes_by_itself(self):
-        out = self.see("home_alone")
+        out = self.see("share_early")
         self.assertIn("a few seconds", out["early"])
-        self.assertIn("own video", out["early"])
-        self.assertTrue(out["film"], "it says which film it works on")
-        self.assertEqual(out["then"], ["Post on TikTok"])
-        self.assertEqual(out["noise"], [])
+        self.assertEqual((out["then"], out["noise"]), (["Share"], []))
 
 
 class Meanwhile(Seen):

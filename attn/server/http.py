@@ -17,12 +17,13 @@ from urllib.parse import parse_qsl, quote, unquote, urlsplit
 
 from ..kernel import events
 from ..kernel.errors import AttnError, Denied, Invalid
+from ..viral.share import FRAMES
 from .door import Ask, Door
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "web"
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; "
-       "frame-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+       f"frame-src 'self' {' '.join(FRAMES)}; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")  # besides added features: the networks' own players
 FRAME_CSP = ("default-src 'none'; script-src 'sha256-{}'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'; sandbox allow-scripts; "
              "frame-ancestors 'self'")  # the page of an added feature: only the one piece of code from the signed package, and nothing that leads anywhere
 MOST, MOST_FILE, MOST_FILM = 2 << 20, 256 << 20, 24 << 30
@@ -285,11 +286,12 @@ class App(ThreadingHTTPServer):
         super().__init__((host, port), Handler)
         port = self.server_address[1]
         self.door = Door(core, {f"{n}:{p}" for n in ("127.0.0.1", "localhost") for p in {port, public}})
-        from . import actions, changes, clips, post, proof, updates, views, viral, workflow  # noqa: F401  updates only adds buttons
+        from . import actions, changes, clips, post, proof, share, updates, views, viral, workflow  # noqa: F401  updates only adds buttons
         views.register(self.door)
         clips.register(self.door)
         post.register(self.door)
         viral.register(self.door)
+        share.register(self.door)
         proof.register(self.door)
         changes.register(self.door)
         workflow.register(self.door)

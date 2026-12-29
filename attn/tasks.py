@@ -16,7 +16,7 @@ from .kernel.clock import DAY, HOUR, MINUTE
 from .kernel.errors import Permanent, Transient
 from .produce import studio
 from .story import stories
-from .viral import board
+from .viral import board, share
 
 NET = Fetcher()
 
@@ -108,7 +108,7 @@ def goes_backfill(core, job) -> dict:
 
 
 def data_purge(core, job) -> dict:
-    r = {**records.purge_due(core), "recordings": clips.tend(core)["gone"], "leads": board.tend(core)}
+    r = {**records.purge_due(core), "recordings": clips.tend(core)["gone"], "leads": board.tend(core), "names": share.tend(core)}
     slot_done(core, job, "ok", r)
     return r
 

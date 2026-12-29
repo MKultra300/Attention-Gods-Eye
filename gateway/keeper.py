@@ -26,7 +26,7 @@ from typing import Any, Callable
 from .pack import Refused, version
 from .releases import Releases, load, owner_card, save
 
-PASS = ("PATH", "HOME", "LANG", "LC_ALL", "TZ", "TMPDIR", "USER", "LOGNAME", "SSL_CERT_FILE", "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy", "LD_LIBRARY_PATH", "DBUS_SESSION_BUS_ADDRESS", "DISPLAY",
+PASS = ("PATH", "HOME", "LANG", "LC_ALL", "TZ", "TMPDIR", "USER", "LOGNAME", "SSL_CERT_FILE", "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy", "LD_LIBRARY_PATH", "DBUS_SESSION_BUS_ADDRESS", "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR",
         "ATTN_MODELS", "ATTN_MEDIA_PYTHON", "ATTN_MEDIA_CACHE", "ATTN_RENDER_WORKERS")
 PROC = Path("/proc")
 LANES = ("data", "media", "delivery")  # delivery is always last to start and first to stop

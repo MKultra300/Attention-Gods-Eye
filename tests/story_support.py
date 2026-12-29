@@ -12,7 +12,7 @@ from attn.discover.hourly import event_time
 from attn.kernel.clock import HOUR
 from attn.produce import studio
 from attn.story import stories
-from checks.world import rule
+from checks.world import films, rule
 from tests.media_stub import Stub
 from tests.support import CoreCase
 
@@ -32,6 +32,7 @@ class StoryCase(CoreCase):
     def setUp(self) -> None:
         super().setUp()
         self.clock.set(NOW)
+        films(self.core, self.ws)
         install.workspace(self.core, self.ws)
         self.sess = self.core.auth.login("owner", "correct horse battery staple", "desk")
         self.stub = Stub()

@@ -86,8 +86,7 @@ export function pasting() {
     if (files.length) { e.preventDefault(); take(files); return; }
     if (!/https?:\/\/\S+\.\S+/i.test(text) || !store.can("story.write")) return;
     e.preventDefault();
-    go("viral");
-    try { await run("viral.look", { text }); } catch (x) { toast(x.message, { tone: "bad" }); }
+    try { const r = await run("viral.look", { text }); if (r?.go) go(r.go.slice(2)); } catch (x) { toast(x.message, { tone: "bad" }); }
   });
 }
 

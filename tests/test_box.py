@@ -109,7 +109,8 @@ class Outside(BoxCase):
         secret.write_text("secret")
         for p in ("/etc/passwd", "/etc/hostname", "/proc/self/environ", "/proc/1/environ", "/proc/self/maps", "/proc/self/mem", str(secret), str(Path(__file__)), str(Path(box.__file__))):
             self.attempt(f"open({p!r}, 'rb').read()")
-        for p in ("/", "/etc", "/proc", "/home", str(self.dir)):
+        # Python on a Mac ends at once when it may not see the names in /, which are the same on every Mac. What lies below them stays closed.
+        for p in ("/etc", "/proc", "/home", str(self.dir), *(("/Users", "/private/etc", "/Applications", "/Library", "/Volumes", os.path.expanduser("~")) if box.WATCH else ("/",))):
             self.attempt(f"import os\nos.listdir({p!r})")
         self.attempt(f"import os\nos.symlink({str(secret)!r}, 'link')\nopen('link').read()")
         self.attempt(f"import os\nos.link({str(secret)!r}, 'hard')\nopen('hard').read()")
@@ -129,9 +130,34 @@ class Outside(BoxCase):
 
     def test_added_code_starts_no_other_program(self):
         for code in ("import os\nos.fork()", "import os\nos.execv('/bin/sh', ['sh', '-c', 'true'])", "import subprocess\nsubprocess.run(['/bin/sh', '-c', 'true'])", "import os\nos.posix_spawn('/bin/sh', ['sh', '-c', 'true'], {})",
-                     f"import os\nos.posix_spawn({os.path.realpath(sys.executable)!r}, ['python', '-c', 'pass'], {{}})", "import threading\nthreading.Thread(target=print).start()",
+                     f"import os\nos.posix_spawn({os.path.realpath(sys.executable)!r}, ['python', '-c', 'pass'], {{}})",
                      "import multiprocessing\nmultiprocessing.Process(target=print).start()"):
             self.attempt(code)
+
+    def test_a_thread_of_added_code_stays_in_the_box_and_ends_with_it(self):
+        """Linux refuses even a thread. A Mac has no rule for it: there the thread is as closed in as the code that started it."""
+        r = self.body("""import threading
+out = []
+def go(door):
+    try:
+        door()
+        out.append('IT WORKED')
+    except OSError as e:
+        out.append(type(e).__name__)
+import os, socket
+for door in (lambda: open('/etc/passwd').read(), lambda: socket.socket().connect(('127.0.0.1', 9)), lambda: os.fork(), lambda: open('/tmp/attn-from-a-thread', 'w')):
+    try:
+        t = threading.Thread(target=go, args=(door,), daemon=True)
+        t.start()
+        t.join(5)
+    except RuntimeError:
+        out.append('no thread')
+return out""")
+        self.assertEqual(r.value, ["PermissionError" if box.WATCH else "no thread"] * 4, r)
+        t = time.monotonic()
+        r = self.body("import threading, time\ntry:\n    threading.Thread(target=time.sleep, args=(60,)).start()\nexcept RuntimeError:\n    pass\nreturn 'done'")
+        self.assertEqual(r.value, "done", r)
+        self.assertLess(time.monotonic() - t, 5, "a thread that goes on does not keep the box open")
 
     def test_no_signals_to_others(self):
         for code in ("import os\nos.kill(os.getppid(), 0)", f"import os\nos.kill({os.getpid()}, 0)", "import os\nos.setpriority(os.PRIO_PROCESS, 0, -5)"):

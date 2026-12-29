@@ -420,30 +420,6 @@ module.exports = {
 
   // the last step of the loop: watch, say yes once, and one press for each network. The pages of the networks are stand-ins.
   // Home: one film and one button, and it is in sight on every screen
-  async home_stack({ open, shot }) {
-    const p = await open({ width: 1440, height: 900 }), main = p.locator('#main'), box = main.locator('[data-role=posting]'), primary = () => main.locator('.primary:visible').allInnerTexts();
-    await p.context().route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: '<h1>Upload</h1>' }));
-    await box.waitFor();
-    const out = { title: await box.locator('h2').innerText(), primary: await primary(), below: [] };
-    for (const [width, height] of [[1440, 900], [1440, 780], [1280, 720], [1024, 768], [390, 844], [360, 640]]) {
-      await p.setViewportSize({ width, height }); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(150);
-      const b = await main.locator('.primary').first().boundingBox(), low = await p.evaluate(() => { const d = document.querySelector('.dock').getBoundingClientRect(); return d.height ? d.top : innerHeight; });
-      if (!b || b.y + b.height > low) out.below.push(`${width} x ${height}: ${b && Math.round(b.y + b.height)} of ${Math.round(low)}`);
-      if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/home-${width}-${height}.png` });
-    }
-    await p.setViewportSize({ width: 1440, height: 900 });
-    const popup = p.waitForEvent('popup');
-    await box.getByRole('link', { name: 'Post on TikTok' }).click();
-    await (await popup).close(); await p.bringToFront();
-    await box.locator('h3', { hasText: 'Is it up on' }).waitFor();
-    out.asked = [await box.locator('h3').first().innerText(), await primary()];
-    await shot(p, 'home-asks');
-    await box.getByRole('button', { name: 'Leave out TikTok' }).click();
-    await box.getByRole('button', { name: 'Skip' }).click();
-    await p.waitForFunction((x) => { const t = document.querySelector('[data-role=posting] h2'); return t && t.textContent !== x; }, out.title);
-    out.next = await box.locator('h2').innerText();
-    return out;
-  },
   async home_answers({ open }) {
     const p = await open();
     await p.locator('#main .answers a').first().waitFor();
@@ -456,7 +432,7 @@ module.exports = {
     return { line: (await line.locator('p').innerText()).trim(), press: n ? await x.innerText() : null, to: n ? await x.getAttribute('href') : null };
   },
   async home_waits({ open, go }) {
-    const p = await open(), say = p.locator('#main [data-role=making] .hearing p');
+    const p = await open({ at: 'clips' }), say = p.locator('#main .recording .hearing p');
     await say.waitFor();
     const out = { say: await say.innerText() };
     await go(p, 'health');
@@ -475,30 +451,136 @@ module.exports = {
     await shot(p, `home-${d.of}-${d.look.name}`);
     return { found };
   },
-  async home_first({ open, shot }) {
-    const p = await open({ width: 1440, height: 900 }), main = p.locator('#main'), first = main.locator('[data-role=first]'), title = first.locator('[data-role=film]'), making = main.locator('[data-role=making]'), primary = () => main.locator('.primary:visible').allInnerTexts();
-    await first.waitFor();
-    const out = { head: await first.locator('h2').innerText(), primary: await primary(), one: await title.innerText(), says: await first.innerText() };
-    await first.getByRole('button', { name: 'Another film' }).click();
-    await p.waitForFunction((x) => document.querySelector('[data-role=film]').textContent !== x, out.one);
-    out.two = await title.innerText();
-    await first.getByRole('button', { name: /^Re-clip/ }).click();
-    await making.waitFor();
-    out.bar = await making.locator('progress').count();
-    await shot(p, 'home-making');
-    await main.locator('[data-role=posting]').waitFor({ timeout: 15000 });
-    out.then = await primary();
+  // the loop: see it, press Share, the next one is there
+  async share_loop({ open, shot, noise }) {
+    const p = await open({ width: 1440, height: 900, permissions: ['clipboard-read', 'clipboard-write'] }), c = p.context(), main = p.locator('#main'), box = main.locator('[data-role=share]'), title = () => box.locator('h2').innerText(), tabs = [];
+    const other = (x) => p.waitForFunction((y) => { const t = document.querySelector('#main .sharing h2'); return t && t.innerText !== y; }, x), press = (name) => box.getByRole('button', { name, exact: true }).click();
+    await c.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: '<h1>there</h1>' }));
+    c.on('page', (q) => tabs.push(q));
+    await box.waitFor();
+    const out = { first: await title(), primary: await main.locator('.primary:visible').allInnerTexts(), below: [] };
+    await box.getByLabel(/^Your channel/).fill('nonsense'); await press('Save');
+    out.wrong = await box.locator('[role=alert]', { hasText: /./ }).innerText(); noise.splice(0, noise.length, ...noise.filter((x) => !/422.*share\.channel/.test(x))); // the browser writes down that this was refused
+    await box.getByLabel(/^Your channel/).fill('youtube.com/@my-channel'); await press('Save');
+    await box.locator('strong', { hasText: 'youtube.com/@my-channel' }).waitFor();
+    for (const [width, height] of [[1440, 900], [1440, 780], [1280, 720], [1024, 768], [390, 844], [360, 640]]) {
+      await p.setViewportSize({ width, height }); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(150);
+      const b = await box.locator('.primary').boundingBox(), low = await p.evaluate(() => { const d = document.querySelector('.dock').getBoundingClientRect(); return d.height ? d.top : innerHeight; });
+      if (!b || b.y + b.height > low) out.below.push(`${width} x ${height}: ${b && Math.round(b.y + b.height)} of ${Math.round(low)}`);
+      if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/share-${width}-${height}.png` });
+    }
+    await p.setViewportSize({ width: 1440, height: 900 });
+    out.text = await box.locator('details .pre').textContent();
+    await press('Share');
+    await other(out.first);
+    out.second = await title(); out.said = await p.locator('#toasts').innerText();
+    await Promise.all(tabs.map((t) => t.waitForURL(/^https:/)));
+    out.tabs = tabs.map((t) => t.url()); out.openers = await Promise.all(tabs.map((t) => t.evaluate(() => String(window.opener))));
+    await p.bringToFront();
+    out.copied = await p.evaluate(() => navigator.clipboard.readText());
+    out.last = await box.locator('.todo > p', { hasText: 'Last shared' }).innerText();
+    await shot(p, 'share-next');
+    await p.locator('#toasts').getByRole('button', { name: 'Undo' }).last().click();
+    await other(out.second); out.back = await title();
+    await press('Skip'); await other(out.first); out.skipped = await title();
+    await p.locator('#toasts').getByRole('button', { name: 'Undo' }).last().click();
+    await other(out.skipped); out.again = await title();
+    // one from the strip, and it stays through a reload
+    const pick = box.locator('.upnext button').nth(2), third = await pick.locator('.clip').innerText();
+    await pick.click(); await other(out.again); await p.reload(); await box.waitFor();
+    out.picked = [third, await title()];
+    // another network, and a longer time
+    await box.getByLabel('Telegram').check(); await box.getByLabel('Facebook').uncheck();
+    await press('Week'); await p.waitForFunction(() => location.hash.includes('window=week')); await p.reload(); await box.waitFor();
+    out.kept = [await box.locator('.nets input:checked').evaluateAll((l) => l.map((x) => x.parentElement.textContent)), await box.locator('.tabs [aria-pressed=true]').innerText()];
     return out;
   },
-  async home_alone({ open, shot }) {
-    const p = await open({ width: 1440, height: 900 }), main = p.locator('#main'), stack = main.locator('[data-role=looking]');
-    await stack.waitFor();
-    const out = { early: await stack.innerText() };
+  // a browser that lets one page through for each press, as browsers do until somebody allows more
+  async share_blocked({ open, shot, noise }) {
+    const { chromium } = require('playwright'), strict = await chromium.launch({ channel: 'chromium', ignoreDefaultArgs: ['--disable-popup-blocking'] });
+    try {
+      const p = await open({ on: strict, width: 1440, height: 900 }), c = p.context(), box = p.locator('#main [data-role=share]'), go = box.locator('.primary'), out = { steps: [] }, seen = [];
+      await c.route(/^https:/, (r) => { if (r.request().isNavigationRequest()) seen.push(new URL(r.request().url()).hostname); return r.fulfill({ contentType: 'text/html', body: '<h1>there</h1>' }); });
+      await box.waitFor();
+      const first = await box.locator('h2').innerText();
+      for (let i = 0; i < 4; i++) {
+        const says = await go.innerText();
+        out.steps.push(says);
+        await go.click();
+        await p.waitForFunction(([x, y]) => document.querySelector('#main .sharing .primary').innerText !== x || document.querySelector('#main .sharing h2').innerText !== y, [says, first]);
+        await p.bringToFront();
+        if (i === 0) { out.hint = await box.locator('.because').innerText(); await shot(p, 'share-blocked'); }
+        if (i === 1) { await p.reload(); await box.waitFor(); out.kept = [await box.locator('h2').innerText() === first, await box.locator('.net.done').evaluateAll((l) => l.map((x) => x.firstChild.nextSibling.textContent))]; }
+      }
+      out.next = (await box.locator('h2').innerText()) !== first; out.then = await go.innerText(); out.seen = seen;
+      noise.splice(0, noise.length, ...noise.filter((x) => !/blocked/i.test(x))); // the browser writes down that it blocked a window
+      return out;
+    } finally { await strict.close(); }
+  },
+  async share_computer({ open }) {
+    const p = await open(), box = p.locator('#main [data-role=share]'), tabs = [];
+    p.context().on('page', (q) => tabs.push(q.url()));
+    await box.waitFor();
+    const first = await box.locator('h2').innerText();
+    await box.getByRole('button', { name: 'Share', exact: true }).click();
+    await p.waitForFunction((x) => document.querySelector('#main .sharing h2').innerText !== x, first);
+    return { tabs, said: await p.locator('#toasts').innerText() };
+  },
+  async share_play({ open, shot }) {
+    const p = await open({ width: 1440, height: 900 }), box = p.locator('#main [data-role=share]'), asked = [], out = {};
+    await p.context().route(/^https:/, (r) => { asked.push([r.request().url(), r.request().headers().referer || '']); return r.fulfill({ contentType: 'text/html', body: '<h1>player</h1>' }); });
+    await box.waitFor(); await p.waitForTimeout(200);
+    out.before = asked.length;
+    await box.getByRole('button', { name: /^Watch/ }).click();
+    const f = box.locator('iframe');
+    await f.waitFor();
+    out.frame = await f.evaluate((x) => [x.title === document.querySelector('#main .sharing h2').innerText.trim(), x.allow.includes('autoplay'), x === document.activeElement]);
+    await p.evaluate(async () => { (await import('/js/store.js')).store.tell('acted'); }); await p.waitForTimeout(400);
+    out.once = asked.length;
+    const first = await box.locator('h2').innerText();
+    await shot(p, 'share-play');
+    await box.getByRole('button', { name: 'Skip' }).click();
+    await p.waitForFunction((x) => document.querySelector('#main .sharing h2').innerText !== x, first);
+    await p.waitForTimeout(300);
+    out.on = [await f.count(), asked.length]; out.asked = asked;
+    return out;
+  },
+  async share_ends({ open }) {
+    const p = await open(), main = p.locator('#main'), out = {};
+    await main.locator('[data-role=share]').getByRole('button', { name: 'Skip' }).click();
+    await main.locator('[data-role=through]').waitFor();
+    out.through = await main.locator('[data-role=through]').innerText();
+    await main.getByRole('button', { name: 'Show the week' }).click();
+    await main.locator('[data-role=share]').waitFor();
+    await p.getByRole('button', { name: 'Stop all publishing' }).click();
+    await main.locator('.sharing .primary[aria-disabled=true]').waitFor();
+    out.stopped = await main.locator('[data-role=share]').innerText();
+    return out;
+  },
+  async share_book({ open, go, shot }) {
+    const p = await open({ at: 'post' }), main = p.locator('#main'), row = main.locator('[data-role=shared]'), box = main.locator('[data-role=share]'), learned = main.locator('[data-role=learned]'), out = {};
+    await row.first().waitFor();
+    out.line = await row.first().innerText(); out.learned = await learned.innerText();
+    await shot(p, 'post-shared');
+    await row.first().getByRole('link', { name: /^More networks/ }).click();
+    await box.locator('.net.done').first().waitFor();
+    out.title = await box.locator('h2').innerText(); out.done = await box.locator('.net.done').evaluateAll((l) => l.map((x) => x.firstChild.nextSibling.textContent)); out.go = await box.locator('.primary').innerText();
+    await go(p, 'post');
+    await learned.getByRole('button', { name: 'Switch it off' }).click();
+    await learned.getByText('switched off').waitFor(); out.off = await learned.innerText();
+    await row.first().getByRole('button', { name: /^It did not go out/ }).click();
+    await row.first().waitFor({ state: 'detached' });
+    out.gone = await row.count();
+    await go(p, 'home'); await box.waitFor(); out.first = await box.locator('h2').innerText();
+    return out;
+  },
+  async share_early({ open, shot }) {
+    const p = await open({ width: 1440, height: 900 }), main = p.locator('#main');
+    await main.locator('[data-role=looking] h2').waitFor();
+    const out = { early: await main.locator('[data-role=looking]').innerText() };
     await shot(p, 'home-early');
     await p.evaluate(async () => { const n = await import('/js/net.js'); await n.call('POST', n.ws('do/viral.now'), {}); });
-    await main.locator('[data-role=making]').waitFor({ timeout: 20000 });
-    out.film = await main.locator('[data-role=film]').innerText();
-    await main.locator('[data-role=posting]').waitFor({ timeout: 20000 });
+    await main.locator('[data-role=share]').waitFor({ timeout: 20000 });
     out.then = await main.locator('.primary:visible').allInnerTexts();
     return out;
   },
@@ -526,12 +608,15 @@ module.exports = {
       seen[name] = await p.locator('#stage .pins a').evaluateAll((q) => q.map((a) => [new URLSearchParams(a.getAttribute('href').split('?')[1]).get('lang'), a.querySelector('strong').textContent]));
       if (name === 'globe 1440') {
         out.still = await p.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
-        const ko = p.locator('#stage .pins a[href$="lang=ko"]');
-        out.says = await ko.innerText();
-        await ko.click();
-        await p.locator('#main [data-role=viral]').first().waitFor();
-        await p.waitForFunction(() => { const l = [...document.querySelectorAll('[data-role=viral] h3 a')]; return l.length > 0 && l.every((a) => a.closest('h3').lang === 'ko'); });
-        out.at = await p.evaluate(() => location.hash); out.langs = [...new Set(await p.locator('[data-role=viral] h3').evaluateAll((q) => q.map((x) => x.lang)))];
+        for (const la of ['ko', 'en']) { // the place that is in front, and the one on the far side
+          const l = p.locator(`#stage .pins a[href*="lang=${la}"]`), says = await l.innerText(), film = await l.locator('strong').innerText();
+          await l.click();
+          await p.waitForFunction((x) => document.querySelector('#main .sharing h2')?.textContent === x, film);
+          await p.waitForFunction((x) => document.querySelector('#stage .pins a.yes')?.href.includes(`lang=${x}`), la);
+          await p.waitForTimeout(150);
+          (out.places ||= []).push({ says, lang: await p.locator('#main .sharing h2').getAttribute('lang'), pick: await p.locator('#main select[name=lang]').inputValue(), marked: await p.locator('#stage .pins a[aria-current=true]').count(), front: await p.locator('#stage .pins a.yes:not(.far)').count(), others: await p.locator('#stage .pins a').count() });
+        }
+        out.at = await p.evaluate(() => location.hash.split('&')[0]);
       }
       await p.close();
     }
@@ -552,7 +637,7 @@ module.exports = {
     const at = await dots(p), order = Object.entries(PLACE).sort((a, b) => a[1][1] - b[1][1]);
     out.kept = await p.evaluate(() => [document.querySelector('#stage canvas').dataset.mark, document.querySelector('#stage').dataset.kind, document.querySelector('.eyebar button[aria-pressed=true]').textContent]);
     // every place stands where a flat map puts it: one number of pixels for one degree, to the side and upwards
-    const [t, s, w] = await p.evaluate(() => { const ls = [...document.querySelectorAll('.pin.hot')].map((x) => x.href.slice(-2)); return ['ja', 'ko', 'en'].map((l) => ls.indexOf(l)); }), side = at[t][0] > at[w][0] ? 216.73 : -143.27, k = (at[t][0] - at[w][0]) / side;
+    const [t, s, w] = await p.evaluate(() => { const ls = [...document.querySelectorAll('.pin.hot')].map((x) => x.href.match(/lang=(..)/)[1]); return ['ja', 'ko', 'en'].map((l) => ls.indexOf(l)); }), side = at[t][0] > at[w][0] ? 216.73 : -143.27, k = (at[t][0] - at[w][0]) / side;
     out.k = k; out.off = [at[s][0] - (at[t][0] - 12.71 * k), at[s][1] - (at[t][1] - 1.89 * k), at[w][1] - (at[t][1] - 3.22 * k)].map((x) => Math.round(x * 10) / 10);
     out.still = await still(p); await shot(p, 'unroll-map');
     await p.click('button:text-is("Globe")');
@@ -609,7 +694,7 @@ module.exports = {
     await more.click();
     await p.waitForFunction(() => document.querySelector('nav.side').contains(document.activeElement));
     out.inside = await words(side.locator('a, button'));
-    out.twice = out.inside.filter((x) => ['Home', 'Viral', 'Clips', 'Post'].includes(x)).length;
+    out.twice = out.inside.filter((x) => ['Home', 'Viral', 'Post'].includes(x)).length;
     out.pages = await p.evaluate(async () => Object.values((await import('/js/shell.js')).PAGES).filter((x) => x.group).length);
     out.free = await p.evaluate(() => { const b = document.querySelector('.halt .stop').getBoundingClientRect(); return !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest('.halt .stop'); });
     await shot(p, 'phone-more');
@@ -769,7 +854,7 @@ module.exports = {
     await shot(p, 'viral');
     const first = { free: await free.count(), lead: await lead.count(), tab: await on.innerText(), top: await lead.first().innerText(), card: await free.filter({ hasText: 'Colpidium' }).innerText() };
     const c = free.filter({ hasText: 'Colpidium' });
-    await c.getByRole('button', { name: /^Re-clip/ }).click();
+    await c.getByRole('button', { name: /^Post the video itself/ }).click();
     await c.getByRole('link', { name: /^See the 2 clips/ }).waitFor({ timeout: 15000 });
     must((await p.evaluate(() => location.hash)) === '#/viral', 'one press led away from the list');
     await shot(p, 'viral-clipped');
@@ -819,7 +904,7 @@ module.exports = {
     await p.evaluate(AXE);
     const found = await judge(p);
     await shot(p, `viral-${d.look.name}`);
-    await p.locator('#main [data-role=viral]').first().getByRole('button', { name: /^Use it/ }).click();
+    await p.locator('#main [data-role=viral]').first().getByRole('button', { name: /^More/ }).click();
     await p.locator('dialog[open]').waitFor();
     found.push(...await judge(p));
     await shot(p, `viral-use-${d.look.name}`);
@@ -829,7 +914,11 @@ module.exports = {
   // a clip of somebody else: the ways that are fine, a ready message, and the file when there is one
   async viral_use({ d, open, go, must, shot }) {
     const p = await open({ at: 'viral', permissions: ['clipboard-read', 'clipboard-write'] }), main = p.locator('#main'), box = p.locator('dialog[open]'), ufo = main.locator('[data-role=viral]', { hasText: 'UFO' });
-    await ufo.getByRole('button', { name: /^Use it/ }).click();
+    await ufo.getByRole('link', { name: /^Share/ }).click();
+    await main.locator('[data-role=share] h2', { hasText: 'UFO' }).waitFor();
+    const share = 'UFO', there = await p.evaluate(() => location.hash.startsWith('#/home?clip='));
+    await go(p, 'viral');
+    await ufo.getByRole('button', { name: /^More/ }).click();
     const ways = await box.locator('h3').allInnerTexts(), lead = await box.innerText();
     await box.getByRole('button', { name: 'See the message' }).click();
     await box.locator('textarea').waitFor();
@@ -846,7 +935,7 @@ module.exports = {
     await p.waitForFunction(() => location.hash.startsWith('#/clips'));
     await go(p, 'viral');
     await ufo.getByRole('link', { name: /^See the/ }).waitFor({ timeout: 15000 });
-    return { ways, lead, text, copied, page, clip, credit, after: await ufo.innerText() };
+    return { share, there, ways, lead, text, copied, page, clip, credit, after: await ufo.innerText() };
   },
 
   // one box for a link and for a subject, and a link pasted anywhere in the app
@@ -864,8 +953,10 @@ module.exports = {
     await p.waitForFunction((n) => document.querySelectorAll('[data-role=free]').length === n, before);
     await field.fill('https://www.tiktok.com/@scout2015/video/6718335390845095173');
     await field.press('Enter');
-    await lead.first().filter({ hasText: 'TikTok' }).waitFor({ timeout: 15000 });
-    const link = { top: await lead.first().innerText(), left: await field.inputValue() };
+    const ready = main.locator('[data-role=share]');
+    await ready.locator('.net', { hasText: 'Repost' }).waitFor({ timeout: 15000 });
+    const link = { go: await main.locator('.primary:visible').allInnerTexts(), nets: await ready.locator('.net').first().innerText() };
+    await go(p, 'viral');
     await field.fill('-- ??');
     await field.press('Enter');
     await main.locator('.look [role=alert]', { hasText: /\S/ }).waitFor();
@@ -875,9 +966,9 @@ module.exports = {
     await go(p, 'home');
     await p.evaluate(() => navigator.clipboard.writeText('Look at this https://www.tiktok.com/@another.one/video/7000000000000000001 #fyp'));
     await p.keyboard.press('Control+V');
-    await p.waitForFunction(() => location.hash.startsWith('#/viral'));
-    await lead.first().filter({ hasText: '@another.one' }).waitFor({ timeout: 15000 });
-    return { found, link, no, pasted: await lead.first().innerText(), over: await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) };
+    await p.waitForFunction(() => location.hash.startsWith('#/home?clip='));
+    await ready.filter({ hasText: 'another.one' }).waitFor({ timeout: 15000 });
+    return { found, link, no, pasted: await ready.innerText(), over: await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) };
   },
 
   // YouTube's own list needs the owner's free key
@@ -906,7 +997,7 @@ module.exports = {
   async viral_reader({ d, open }) {
     const p = await open({ at: 'viral', login: 'readonly' }), main = p.locator('#main');
     await main.locator('[data-role=free]').first().waitFor();
-    const b = main.locator('[data-role=free]').first().getByRole('button', { name: /^Re-clip/ });
+    const b = main.locator('[data-role=free]').first().getByRole('button', { name: /^Post the video itself/ });
     const off = [await b.getAttribute('aria-disabled'), await b.getAttribute('title')];
     return { box: await main.locator('#look').count(), off };
   },

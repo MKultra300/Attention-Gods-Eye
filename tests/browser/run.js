@@ -6,8 +6,8 @@ const scenes = require('./scenes');
   const [name, raw] = process.argv.slice(2), d = JSON.parse(raw), noise = [];
   if (!scenes[name]) throw new Error(`no scene ${name}`);
   const b = await chromium.launch();
-  const open = async ({ login = 'owner', width = 1280, height = 900, theme = 'light', at = '', ...more } = {}) => {
-    const c = await b.newContext({ viewport: { width, height }, colorScheme: theme, reducedMotion: 'reduce', ...more }), p = await c.newPage();
+  const open = async ({ login = 'owner', width = 1280, height = 900, theme = 'light', at = '', on = b, ...more } = {}) => {
+    const c = await on.newContext({ viewport: { width, height }, colorScheme: theme, reducedMotion: 'reduce', ...more }), p = await c.newPage();
     p.setDefaultTimeout(8000);
     p.on('console', (m) => { if (m.type() === 'error') noise.push(`${m.text().slice(0, 300)} ${m.text().startsWith('Failed to load') ? m.location().url.replace(/^https?:\/\/[^/]+/, '') : ''}`.trim()); });
     p.on('pageerror', (e) => noise.push(`ERROR ${e.message}`));

@@ -8,10 +8,10 @@ import { NAME } from "./brand.js";
 import { enter, go, travel } from "./main.js";
 
 const P = (key, label, ic, group, words = "") => ({ key, label, icon: ic, group, words, load: () => import(`./pages/${key}.js`) });
-/** Five pages are always in sight ("main"). The others stand behind "More", in three groups. */
+/** Four pages are always in sight ("main"). The others stand behind "More", in three groups. */
 export const PAGES = Object.fromEntries([
-  P("home", "Home", "home", "main", "start overview today"), P("viral", "Viral", "viral", "main", "trending top clips hour day week month tiktok instagram facebook youtube free footage reuse"), P("clips", "Clips", "clips", "main", "video recording upload cut highlights reels shorts podcast"), P("post", "Post", "send", "main", "upload publish share tiktok instagram youtube facebook reels shorts"), P("help", "Help", "help", "main", "guide manual how to"),
-  P("inbox", "Inbox", "inbox", "work", "decisions todo waiting"), P("rising", "Rising", "rising", "work", "trends topics discovery ranking"), P("board", "Board", "board", "work", "2d stories languages editions matrix"), P("globe", "Globe", "globe", "work", "3d map world god’s-eye view"), P("deliveries", "Deliveries", "send", "work", "posts published queue receipts proof"), P("money", "Money", "money", "work", "budget cost revenue profit"),
+  P("home", "Home", "home", "main", "start overview today"), P("viral", "Viral", "viral", "main", "trending top clips hour day week month tiktok instagram facebook youtube free footage reuse"), P("post", "Post", "send", "main", "upload publish share tiktok instagram youtube facebook reels shorts"), P("help", "Help", "help", "main", "guide manual how to"),
+  P("clips", "Clips", "clips", "work", "video recording upload cut highlights reels shorts podcast"), P("inbox", "Inbox", "inbox", "work", "decisions todo waiting"), P("rising", "Rising", "rising", "work", "trends topics discovery ranking"), P("board", "Board", "board", "work", "2d stories languages editions matrix"), P("globe", "Globe", "globe", "work", "3d map world god’s-eye view"), P("deliveries", "Deliveries", "send", "work", "posts published queue receipts proof"), P("money", "Money", "money", "work", "budget cost revenue profit"),
   P("destinations", "Destinations", "destination", "set", "channels accounts youtube connect authority grants"), P("workflows", "Workflows", "flow", "set", "rules schedules routing approvals"), P("sources", "Sources", "source", "set", "data feeds noaa news"), P("rights", "Rights", "rights", "set", "terms licences permissions policy"), P("assets", "Assets", "asset", "set", "voices images music consent"), P("people", "People", "people", "set", "roles members sessions devices"), P("settings", "Settings", "settings", "set", "languages theme password"),
   P("health", "Health", "health", "care", "incidents workers schedule jobs alerts"), P("recovery", "Recovery", "recovery", "care", "backup restore"), P("changes", "Changes", "change", "care", "updates upgrades features patches"), P("checks", "Checks", "checks", "care", "tests proof acceptance go hold"), P("history", "History", "history", "care", "audit log who did what"),
   P("story", "Story", "board", ""), P("edition", "Edition", "eye", ""), P("delivery", "Delivery", "send", ""), P("recall", "Recall", "warn", ""), P("feature", "Added feature", "added", ""),
@@ -58,7 +58,7 @@ export function frame(ctx, body) {
     return list.length ? h("div", { key: "added" }, h("h2.sidehead", "Added here"), h("ul", list.map((f) => h("li", { key: f.key }, h("a", { href: `#/feature/${f.key}`, "aria-current": ctx.name === "feature" && ctx.arg[0] === f.key ? "page" : null, onclick: close }, icon("added", 19), h("span", f.trial ? `${f.title} (trial)` : f.title)))))) : null;
   }
 }
-const TABS = ["home", "viral", "clips", "post"]; // on a small screen these four stand in the bar at the bottom
+const TABS = ["home", "viral", "post"]; // on a small screen these three stand in the bar at the bottom
 
 /** One of the two controls that are always in sight. On a small screen it shows the short word and still carries the whole name. */
 const control = (cls, full, brief, press) => h(`button.${cls}`, { key: cls, type: "button", "aria-label": full, "aria-haspopup": cls === "pause" ? "dialog" : null, onclick: press }, icon(cls, 19), h("span.full", full), h("span.brief", brief));

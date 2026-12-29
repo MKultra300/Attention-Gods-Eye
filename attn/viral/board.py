@@ -319,7 +319,7 @@ def listing(core, ws: str, window: str = "day", platform: str = "", lang: str = 
     first = [(la, *w) for la in LANGS if (w := _first(yt, dm, window, la))]
     fresh = {r["id"] for r in s.all("SELECT id FROM film WHERE workspace_id=? AND created_at>?", ws, now - DAY)}
     out = {"window": window, "viral": [show(core, r, rank.get(r["id"]), window) for r in (added + turns(yt, dm))[:60]], "free": [show(core, r) for r in _free([r for r in rows if platform in ("", r["platform"])], last, fresh)[:36]], "places": [], "find": find, "left_out": len(turns(*_leads(every, window, platform, lang, last)[1:])[:60]) - len(turns(yt, dm)[:60]),
-           "auto": s.setting(ws, "viral", {})[0].get("per_day", 1), "now": now, "world": [{**show(core, r, n, window), "for": la, "n": n} for la, n, r in first]}
+           "auto": s.setting(ws, "viral", {})[0].get("per_day", 0), "now": now, "world": [{**show(core, r, n, window), "for": la, "n": n} for la, n, r in first]}
     for r in src:
         h, why = sources.health(r, now)
         if r["adapter"] != "links":
@@ -372,7 +372,7 @@ def reclip(core, ws: str, actor: str, hid: str, sure: bool = False, by: str = ""
 def auto(core, ws: str) -> str | None:
     """Once a day the app takes the best free film by itself. The clips wait in Review, like all others."""
     s, now = core.store, core.clock.now()
-    n = s.setting(ws, "viral", {})[0].get("per_day", 1)
+    n = s.setting(ws, "viral", {})[0].get("per_day", 0)
     if s.val("SELECT count(*) FROM film WHERE workspace_id=? AND json_extract(want,'$.by')='auto' AND created_at>?", ws, now - DAY + HOUR) >= n:
         return None
     if s.val("SELECT count(*) FROM edition e JOIN story t ON t.id=e.story_id WHERE e.workspace_id=? AND t.kind='clip' AND e.state='review'", ws) >= ENOUGH:

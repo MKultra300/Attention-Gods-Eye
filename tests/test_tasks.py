@@ -23,6 +23,7 @@ from attn.kernel.clock import DAY, HOUR, MINUTE
 from attn.kernel.db import MIGRATIONS, Store, split_sql
 from attn.kernel.errors import Conflict, Denied, Invalid
 from attn.produce import studio
+from checks.world import films
 from tests.media_stub import Stub
 from tests.support import PASS, T0, CoreCase
 from tests.test_data import gal, pages
@@ -40,6 +41,7 @@ class Daily(CoreCase):
     def setUp(self) -> None:
         super().setUp()
         self.clock.set(1_798_032_600_000)  # 2026-12-23T13:30Z
+        films(self.core, self.ws)
         install.workspace(self.core, self.ws)
         self.stub = Stub()
         for p in (mock.patch.object(studio, "worker", self.stub),):

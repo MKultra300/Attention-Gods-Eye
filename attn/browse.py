@@ -1,0 +1,45 @@
+"""Opens pages in the person's own browser. A page of the app may open one tab for each press; the computer itself opens them all, and no pop-up blocker stands in between."""
+from __future__ import annotations
+
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+
+SAFE = re.compile(r"https://[a-z0-9.-]+/[!-~]{0,8000}")  # pages of the web, nothing else, and no blank or line end in them
+QUIET = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+
+
+def wsl() -> bool:
+    return "microsoft" in platform.release().lower()
+
+
+def way() -> list[str]:
+    """The command of this computer that opens a page, or nothing: a computer without a screen, or Linux inside Windows, where the browser is outside."""
+    if sys.platform == "darwin":
+        return ["/usr/bin/open"]
+    x = shutil.which("xdg-open") if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY") else None
+    return [x] if x and not wsl() else []
+
+
+def pages(urls: list[str]) -> None:
+    """All of them, in this order. Raises OSError when nothing can be opened."""
+    if bad := [u for u in urls if not SAFE.fullmatch(u)]:
+        raise ValueError(f"This is not a page of the web: {bad[0][:80]!r}")
+    if not (cmd := way()):
+        raise OSError("This computer has no browser of its own here.")
+    if sys.platform == "darwin":
+        try:
+            subprocess.run([*cmd, *urls], check=True, timeout=20, **QUIET)
+        except subprocess.SubprocessError as e:
+            raise OSError(str(e)) from e
+        return
+    for i, u in enumerate(urls):
+        p = subprocess.Popen([*cmd, u], start_new_session=True, **QUIET)
+        try:
+            if p.wait(1.5 if i == 0 else 0.05):  # it answers at once when it finds no browser, and stays when it has to start one
+                raise OSError("No browser could be opened.")
+        except subprocess.TimeoutExpired:
+            pass

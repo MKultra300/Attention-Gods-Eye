@@ -111,8 +111,8 @@ export function panel(d, ctx) {
     n > 0 && h("div.queue", { key: "queue" }, h("h3", `${plural(n, "more film")} ${n === 1 ? "waits" : "wait"}`), h("ul.scroll", more.slice(0, MINI).map((c) => h("li", { key: c.id }, h("button.still", { type: "button", "aria-label": `Show “${c.title}”`, onclick: () => { show(c.id); ctx.redraw(); scrollTo(0, 0); } }, h("img", { src: cover(c), alt: "", width: 1080, height: 1920 })))))));
 }
 
-const nothing = (d) => h("section.nothing", { key: "posting" }, h("h2", "Nothing waits for you"), h("p", d.making ? `${plural(d.making, "clip")} ${d.making === 1 ? "is" : "are"} being made right now and will appear here.` : "Finished clips appear here by themselves."),
-  h("div.actions", h("a.btn.primary", { href: "#/viral" }, icon("viral", 18), "See what is viral"), h("a.btn", { href: "#/clips" }, icon("clips", 18), "Use a video of your own")));
+const nothing = (d) => h("section.nothing", { key: "posting" }, h("h2", "Nothing waits for you"), h("p", d.making ? `${plural(d.making, "clip")} ${d.making === 1 ? "is" : "are"} being made right now and will appear here.` : "What you share on Home is written down here. Videos of your own wait here for your yes."),
+  h("div.actions", h("a.btn.primary", { href: "#/home" }, icon("send", 18), "Share the most viral clip"), h("a.btn", { href: "#/clips" }, icon("clips", 18), "Use a video of your own")));
 
 /** A film was opened by a press: the keyboard goes along. */
 export function drawn() {
