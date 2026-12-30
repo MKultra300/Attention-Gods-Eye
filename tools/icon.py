@@ -21,8 +21,8 @@ KINDS = {"ic11": 32, "ic12": 64, "ic07": 128, "ic13": 256, "ic08": 256, "ic14": 
 DAWN = [("#ffffff", 0), ("#fff1cb", .15), ("#ffce72", .33), ("#ff9c48", .47), ("#e9786a", .57), ("#9a74cf", .67), ("#5283dc", .79), ("#2c62ad", .90), ("#214d8c", 1)]
 AIR = dict(deep="#0a3c8c", sea="#1f8fe0", air="#b4ebff", shore="#c4862f", land="#ffeab8", nsea="#040c20", nland="#142c58", lamp="#ffa526", core="#ffdf96")
 # Measures on a sheet of 1024 whose tile fills 824: half the eye's width, its two arches, the iris, how far it looks up, how much thicker the lids are at the corner, above, below.
-LARGE = dict(hour=14, a=350, up=226, lo=217, r=224, look=-7, lids=(19, 23, 11), star=.25, lamps=1.2, spread=1.5, shade=.75, ground=("#1c4678", "#0b2142", "#040a17"))
-MIDDLE = {**LARGE, "hour": 13.4, "a": 352, "up": 238, "lo": 230, "r": 234, "lids": (24, 32, 20), "star": .32, "lamps": 1.4, "spread": 2.6, "shade": .6, "ground": ("#24599a", "#0f2d58", "#06122a")}
+LARGE = dict(hour=14, a=328, up=212, lo=204, r=210, look=-7, lids=(18, 22, 11), star=.25, lamps=1.2, spread=1.5, shade=.75, ground=("#1c4678", "#0b2142", "#040a17"))
+MIDDLE = {**LARGE, "hour": 13.4, "a": 340, "up": 230, "lo": 222, "r": 226, "lids": (24, 32, 20), "star": .32, "lamps": 1.4, "spread": 2.6, "shade": .6, "ground": ("#24599a", "#0f2d58", "#06122a")}
 SMALL = {**MIDDLE, "hour": 12.6, "a": 346, "up": 252, "lo": 244, "r": 240, "lids": (36, 50, 38), "star": .40, "lamps": 1.5, "spread": 4.5, "shade": .4, "ground": ("#2a67ab", "#123668", "#081a3a")}
 
 
@@ -213,10 +213,10 @@ def picture(px: int, maps: dict[str, np.ndarray], look: dict | None = None, kind
     paint = lambda **k: skia.Paint(AntiAlias=True, **k)
     c.clear(0)
     c.scale(n / 1024, n / 1024)
-    if kind != "mac":
-        c.translate(512, 512)
-        c.scale(1024 / 824, 1024 / 824)
-        c.translate(-512, -512)
+    big = 1024 / 824 if kind != "mac" else 2 * round(412 * px / 1024) / (824 * px / 1024)  # on a Mac the tile begins and ends with a whole point
+    c.translate(512, 512)
+    c.scale(big, big)
+    c.translate(-512, -512)
     t, eye, lids = tile(), almond(look), almond(look, look["lids"])
     if kind == "mac":
         c.drawPath(t, paint(Color=ink("#000000", .42), ImageFilter=soft(11, 11)))

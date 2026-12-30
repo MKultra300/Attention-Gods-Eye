@@ -1,4 +1,4 @@
-# When the icon changes: a real Mac takes it apart, puts the app into its folder of apps and into the Dock, and what its screen shows goes out as notes beside the change.
+# When the icon changes: a real Mac takes it apart, puts the app into its folder of apps and into the Dock, and draws it beside its own apps. The pictures go out as notes beside the change.
 # It reads the repository and nothing else: no secrets, no writing, no outside account.
 name: Icon
 on:
@@ -21,51 +21,14 @@ jobs:
           ls -l "$RUNNER_TEMP/icon.iconset"
           test "$(find "$RUNNER_TEMP/icon.iconset" -name '*.png' | wc -l)" -ge 7
       - name: The app beside the Mac's own
-        timeout-minutes: 6
+        timeout-minutes: 5
         run: .github/icon/look.sh
       - name: What the Mac draws
         if: always()
         run: python3 .github/icon/say.py "$RUNNER_TEMP" drawn 10
       - name: The folder
         if: always()
-        run: python3 .github/icon/say.py "$RUNNER_TEMP" folder 9
-      - name: The Dock before the update
+        run: python3 .github/icon/say.py "$RUNNER_TEMP" folder 10
+      - name: The Dock
         if: always()
-        run: python3 .github/icon/say.py "$RUNNER_TEMP" before 6
-      - name: The Dock after it
-        if: always()
-        run: python3 .github/icon/say.py "$RUNNER_TEMP" after 6
-      - name: The Dock after the next sign-in
-        if: always()
-        run: python3 .github/icon/say.py "$RUNNER_TEMP" again 6
-      - name: The whole screen
-        if: always()
-        run: python3 .github/icon/say.py "$RUNNER_TEMP" screen 9
-  renew:
-    runs-on: macos-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Four ways to renew the drawing
-        timeout-minutes: 5
-        run: .github/icon/renew.sh
-      - name: Before the update
-        if: always()
-        run: python3 .github/icon/say.py "$RUNNER_TEMP" one 8
-      - name: After the update
-        if: always()
-        run: python3 .github/icon/say.py "$RUNNER_TEMP" two 8
-      - name: After a click on each
-        if: always()
-        run: python3 .github/icon/say.py "$RUNNER_TEMP" click 8
-      - name: After the next sign-in
-        if: always()
-        run: python3 .github/icon/say.py "$RUNNER_TEMP" three 8
-      - name: Out of the Dock and in again
-        if: always()
-        run: python3 .github/icon/say.py "$RUNNER_TEMP" four 8
-      - name: Without the Dock's own store
-        if: always()
-        run: python3 .github/icon/say.py "$RUNNER_TEMP" five 8
+        run: python3 .github/icon/say.py "$RUNNER_TEMP" dock 10

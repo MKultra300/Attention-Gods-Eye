@@ -452,6 +452,18 @@ class Icons(unittest.TestCase):
         self.assertEqual({p[y][x][3] for y in (0, 127) for x in (0, 127)}, {0})
         self.assertLess(p[14][14][3], 90, "a corner is round")
 
+
+    def test_its_edge_is_sharp_at_every_size(self):
+        """The tile begins and ends with a whole point. Half a point would be a soft grey line around it, and newer Macs put a drawing that is not solid to its edge on a grey plate."""
+        for kind, b in self.mac().items():
+            p = self.points(b)
+            m = len(p) // 2
+            for line in (p[m], [r[m] for r in p]):
+                solid = [i for i, x in enumerate(line) if x[3] == 255]
+                self.assertEqual(len(solid), solid[-1] - solid[0] + 1, kind)
+                self.assertEqual(solid[0], len(p) - 1 - solid[-1], f"{kind} stands in the middle")
+                self.assertLess(max(line[solid[0] - 1][3], line[solid[-1] + 1][3]), 100, f"{kind}: only its shadow lies outside")
+
     def test_the_eye_can_be_made_out_in_a_list(self):
         """There a Mac shows it with 32 points. The upper lid against the tile above it: 3 to 1 is what a sign needs that must be recognized."""
         def bright(q: bytes) -> float:

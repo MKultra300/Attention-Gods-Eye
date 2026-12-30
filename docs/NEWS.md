@@ -1,10 +1,10 @@
 <!-- class: REFERENCE · what is new in each version, in plain words. The app shows it before an update. -->
 # What is new
 
-## 1.0.18
+## 1.0.19
 
 * **A new icon:** an eye whose iris is the living Earth. Coasts and city lights are the real ones, and so is the light: the longest day of the year, evening in India, Vietnam, Korea and Japan. Small sizes are drawings of their own, so it stays clear in the Dock, in a list and in the tab of your browser, Safari included.
-* On a Mac the update renews the icon. If the Dock goes on showing the old one, take it out of the Dock and put it in again.
+* On a Mac the folder of apps shows the new icon at once. The Dock keeps the old one until you drag the app out of the Dock and put it in again.
 * The guide says what to press when a Mac blocks the pasted line.
 * The page Checks loads half as much: each proof is sent once, also when it serves several checks.
 

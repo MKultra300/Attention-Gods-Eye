@@ -200,7 +200,7 @@ class Mac(Service):
                 c / "MacOS/open": (f"#!/bin/sh\nexec {shlex.quote(str(self.p.open))}\n".encode(), 0o755), **({c / "Resources/icon.icns": (icon.read_bytes(), 0o644)} if icon.exists() else {})}
 
     def put(self) -> None:
-        """A Mac keeps the drawing of an app it knows. A new date and a new entry in its list make it look again."""
+        """A Mac keeps the drawing of an app it knows. A new date and a new entry in its list make it look again; only the Dock waits until the app is put there anew."""
         super().put()
         os.utime(self.bundle)
         self.run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", "-f", str(self.bundle))

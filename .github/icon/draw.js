@@ -1,4 +1,5 @@
 // osascript -l JavaScript draw.js <picture.png> <size> <app> <app> …: what this Mac itself draws for each app, side by side, on light and on dark.
+// It fails when the first of them, ours, stands on a grey plate: near the edge of its tile our drawing is blue.
 ObjC.import("AppKit");
 function run(argv) {
   const out = argv[0], px = parseInt(argv[1], 10), apps = argv.slice(2), gap = Math.round(px / 6), w = apps.length * (px + gap) + gap, row = px + 2 * gap;
@@ -14,5 +15,8 @@ function run(argv) {
     $.NSGraphicsContext.restoreGraphicsState;
     if (round < 2) delay(8);
   }
-  return rep.representationUsingTypeProperties(4, $({})).writeToFileAtomically(out, true) ? "drawn" : "not written";
+  if (!rep.representationUsingTypeProperties(4, $({})).writeToFileAtomically(out, true)) throw new Error("The picture was not written.");
+  const c = rep.colorAtXY(gap + Math.round(px * 0.125), gap + Math.round(px / 2)), [red, blue] = [c.redComponent, c.blueComponent]; // counted from the upper left
+  if (!(blue > red + 0.08)) throw new Error(`Near the edge of the tile stands no blue but red ${red}, blue ${blue}: the Mac has not taken our drawing as it is.`);
+  return `drawn; near the edge red ${red.toFixed(2)}, blue ${blue.toFixed(2)}`;
 }
