@@ -53,16 +53,19 @@ jobs:
         run: .github/icon/renew.sh
       - name: Before the update
         if: always()
-        run: python3 .github/icon/say.py "$RUNNER_TEMP" one 9
+        run: python3 .github/icon/say.py "$RUNNER_TEMP" one 8
       - name: After the update
         if: always()
-        run: python3 .github/icon/say.py "$RUNNER_TEMP" two 9
+        run: python3 .github/icon/say.py "$RUNNER_TEMP" two 8
+      - name: After a click on each
+        if: always()
+        run: python3 .github/icon/say.py "$RUNNER_TEMP" click 8
       - name: After the next sign-in
         if: always()
-        run: python3 .github/icon/say.py "$RUNNER_TEMP" three 9
+        run: python3 .github/icon/say.py "$RUNNER_TEMP" three 8
       - name: Out of the Dock and in again
         if: always()
-        run: python3 .github/icon/say.py "$RUNNER_TEMP" four 9
+        run: python3 .github/icon/say.py "$RUNNER_TEMP" four 8
       - name: Without the Dock's own store
         if: always()
-        run: python3 .github/icon/say.py "$RUNNER_TEMP" five 9
+        run: python3 .github/icon/say.py "$RUNNER_TEMP" five 8
