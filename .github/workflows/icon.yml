@@ -20,10 +20,13 @@ jobs:
           iconutil -c iconset -o "$RUNNER_TEMP/icon.iconset" packaging/icon.icns
           ls -l "$RUNNER_TEMP/icon.iconset"
           test "$(find "$RUNNER_TEMP/icon.iconset" -name '*.png' | wc -l)" -ge 7
-      - name: The app stands in its folder, and the Mac knows it
+      - name: The app with the drawing of the main version, in its folder and in the Dock
+        timeout-minutes: 3
         run: |
-          python3 - <<'X'
-          import os, subprocess, sys
+          there="$RUNNER_TEMP/there"; mkdir -p "$there/app/packaging"; cp VERSION "$there/app/"
+          git fetch -q --depth=1 origin main; git show FETCH_HEAD:packaging/icon.icns > "$there/app/packaging/icon.icns"
+          cat > "$RUNNER_TEMP/put.py" <<'X'
+          import subprocess, sys
           from pathlib import Path
           sys.path.insert(0, ".")
           from gateway import install
@@ -32,30 +35,31 @@ jobs:
               print(a[0].rsplit("/", 1)[-1], "answered", r.returncode, (r.stdout + r.stderr)[:300])
               if r.returncode: raise SystemExit("the Mac refused it")
               return r.returncode, r.stdout
-          there = Path(os.environ["RUNNER_TEMP"]) / "there"
-          there.mkdir()
-          (there / "app").symlink_to(Path.cwd())
-          m = install.Mac(install.Place(there, there / "home", Path.home()), run)
-          m.put()
-          print("::notice title=bundle::" + str(m.bundle))
+          there = Path(sys.argv[1])
+          install.Mac(install.Place(there, there / "home", Path.home()), run).put()
           X
-      - name: The app in the Dock, and its folder open beside it
-        timeout-minutes: 3
-        run: |
+          python3 "$RUNNER_TEMP/put.py" "$there"
           app="$(ls -d "$HOME/Applications/"*.app | head -1)"
           defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>$app</string><key>_CFURLStringType</key><integer>0</integer></dict></dict></dict>"
           defaults write com.apple.dock tilesize -int 96
-          killall Dock; open -R "$app"; sleep 6
-          perl -e 'alarm 25; exec @ARGV' osascript -e 'tell application "Finder"' -e 'activate' -e 'set bounds of front window to {160, 90, 960, 590}' -e 'set current view of front window to icon view' \
-            -e 'set icon size of icon view options of front window to 256' -e 'end tell' || echo "::notice title=folder::The Finder did not let itself be arranged."
-          sleep 3; screencapture -x "$RUNNER_TEMP/screen.png"
+          killall Dock; sleep 8; screencapture -x "$RUNNER_TEMP/screen.png"
           sips -g pixelWidth -g pixelHeight "$RUNNER_TEMP/screen.png" | awk '/pixel/ {print $2}' | tr '\n' ' ' > "$RUNNER_TEMP/size"
           read -r w h < "$RUNNER_TEMP/size"; echo "::notice title=size::$w x $h"
-          screencapture -x -R"0,$((h - 150)),$w,150" "$RUNNER_TEMP/dock.png"
-          screencapture -x -R"160,90,800,500" "$RUNNER_TEMP/folder.png"
+          screencapture -x -R"0,$((h - 150)),$w,150" "$RUNNER_TEMP/before.png"
+      - name: The same after an update to this version
+        timeout-minutes: 3
+        run: |
+          read -r w h < "$RUNNER_TEMP/size"
+          cp packaging/icon.icns "$RUNNER_TEMP/there/app/packaging/icon.icns"; python3 "$RUNNER_TEMP/put.py" "$RUNNER_TEMP/there"
+          sleep 12; screencapture -x -R"0,$((h - 150)),$w,150" "$RUNNER_TEMP/after.png"
+          open -R "$(ls -d "$HOME/Applications/"*.app | head -1)"; sleep 4
+          perl -e 'alarm 25; exec @ARGV' osascript -e 'tell application "Finder"' -e 'activate' -e 'set bounds of front window to {160, 90, 960, 590}' -e 'set current view of front window to icon view' \
+            -e 'set icon size of icon view options of front window to 256' -e 'end tell' || echo "::notice title=arranged::The Finder did not let itself be arranged."
+          sleep 3; screencapture -x -R"160,90,800,500" "$RUNNER_TEMP/folder.png"
+          killall Dock; sleep 8; screencapture -x -R"0,$((h - 150)),$w,150" "$RUNNER_TEMP/again.png"
           cat > "$RUNNER_TEMP/say.py" <<'X'
           import base64, subprocess, sys  # ten notes with 4,096 letters each is all that one step may say
-          png = sys.argv[1]
+          png = f"{sys.argv[1]}/{sys.argv[2]}.png"
           for q in range(88, 10, -6):
               subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", str(q), png, "--out", png + ".jpg"], check=True, capture_output=True)
               t = base64.b64encode(open(png + ".jpg", "rb").read()).decode()
@@ -63,7 +67,11 @@ jobs:
           p = [t[i:i + 4000] for i in range(0, len(t), 4000)]
           for i, x in enumerate(p[:10]): print(f"::notice title={sys.argv[2]} {i + 1} of {len(p)}::{x}")
           X
-      - name: What the Dock shows
-        run: python3 "$RUNNER_TEMP/say.py" "$RUNNER_TEMP/dock.png" dock
-      - name: What the folder shows
-        run: python3 "$RUNNER_TEMP/say.py" "$RUNNER_TEMP/folder.png" folder
+      - name: The Dock before the update
+        run: python3 "$RUNNER_TEMP/say.py" "$RUNNER_TEMP" before
+      - name: The Dock after it
+        run: python3 "$RUNNER_TEMP/say.py" "$RUNNER_TEMP" after
+      - name: The Dock after the next sign-in
+        run: python3 "$RUNNER_TEMP/say.py" "$RUNNER_TEMP" again
+      - name: The folder
+        run: python3 "$RUNNER_TEMP/say.py" "$RUNNER_TEMP" folder
