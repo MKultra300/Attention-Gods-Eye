@@ -1,9 +1,9 @@
-# On GitHub's own computers, whenever this branch changes: a real installation on a Mac and on Linux, then every test with the installed parts.
+# On GitHub's own computers, whenever the main version or one that is being worked on changes: a real installation on a Mac and on Linux, then every test with the installed parts.
 # It reads the repository and nothing else: no secrets, no writing, no outside account.
 name: Check
 on:
   push:
-    branches: [claude/nifty-volta-erbb4d]
+    branches: [main, "claude/**"]
     paths-ignore: ["checks/evidence.json", "docs/PLAN.md", "VERSION", ".github/**"] # what a run has shown, and trying things on a Mac, need no new run
 permissions:
   contents: read

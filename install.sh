@@ -1,7 +1,7 @@
 #!/bin/bash
 # Puts Attention God’s Eye on this Mac or Linux computer, or brings the newest version over the one that is there.
 #
-#   curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claude/nifty-volta-erbb4d/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/main/install.sh | bash
 #
 # From a downloaded copy of the program:   bash install.sh
 # Take the program away, your work stays:  bash install.sh --remove
@@ -11,7 +11,7 @@
 set -eu
 
 REPO=MKultra300/attention-gods-eye
-REF=claude/nifty-volta-erbb4d
+REF=main
 PYTHON=3.13.18
 BUILD=20261215
 

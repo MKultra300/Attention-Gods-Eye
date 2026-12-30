@@ -1,6 +1,10 @@
 <!-- class: REFERENCE · what is new in each version, in plain words. The app shows it before an update. -->
 # What is new
 
+## 1.0.16
+
+* The app now comes from the main version of its repository: the line that installs it, and the update button.
+
 ## 1.0.15
 
 * The test of a new installation looks for a real clip of today and its picture, not only for a program that starts.

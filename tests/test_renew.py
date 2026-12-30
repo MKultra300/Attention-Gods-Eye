@@ -138,6 +138,7 @@ class Look(Shelved):
     def test_the_place_is_the_one_the_installation_line_uses(self):
         d, sh = renew.source(ROOT / "packaging/parts.json"), (ROOT / "install.sh").read_text("utf-8")
         self.assertIn(f"\nREPO={d['repo']}\nREF={d['refs'][0]}\n", sh)
+        self.assertEqual(d["refs"], ["main"], "everybody gets the main version, never one that is still being worked on")
         self.assertEqual(d["archive"], "https://codeload.github.com/{repo}/tar.gz/refs/heads/{ref}")
         self.assertTrue(all(d[k].startswith("https://raw.githubusercontent.com/{repo}/{ref}/") for k in ("version", "news")))
         self.assertTrue((ROOT / d["news"].partition("{ref}/")[2]).exists())

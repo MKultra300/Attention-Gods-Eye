@@ -9,7 +9,7 @@ You need a Mac with an Apple chip (M1 or newer, macOS 12 or newer) or a 64-bit L
 2. Paste this line and press Enter:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claude/nifty-volta-erbb4d/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/main/install.sh | bash
 ```
 
 3. After a few minutes the app opens in your browser. It has an icon from now on, and it starts by itself when you sign in to the computer.

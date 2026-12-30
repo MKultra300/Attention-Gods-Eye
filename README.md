@@ -40,7 +40,7 @@ You need a Mac with an Apple chip (M1 or newer, macOS 12 or newer) or a 64-bit L
 2. Paste this line and press Enter:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claude/nifty-volta-erbb4d/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/main/install.sh | bash
 ```
 
 After a few minutes the app opens in your browser. From then on it starts by itself when you sign in to the computer, and it has an icon: on a Mac under **Applications** in your home folder, on Linux in the menu of programs. Only when you bring a video of your own does the app fetch its speech parts (about 700 MB) by itself.
@@ -48,7 +48,7 @@ After a few minutes the app opens in your browser. From then on it starts by its
 Later the app says itself when a newer version is there, and one press brings it. If the new version does not work, the old one comes back. The same line repairs the program. This line takes the program away and keeps your work:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/claude/nifty-volta-erbb4d/install.sh | bash -s -- --remove
+curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/main/install.sh | bash -s -- --remove
 ```
 
 ## Start it from the source
