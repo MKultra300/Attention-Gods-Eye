@@ -9,12 +9,7 @@ permissions:
   contents: read
 jobs:
   mac:
-    name: ${{ matrix.on }}
-    strategy:
-      fail-fast: false
-      matrix:
-        on: [macos-latest, macos-26-intel] # both draw the same; the second is often free when the first is not
-    runs-on: ${{ matrix.on }}
+    runs-on: macos-latest # GitHub's Intel Macs draw no icons at all: even Apple's own stay empty boxes there
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,3 +41,28 @@ jobs:
       - name: The whole screen
         if: always()
         run: python3 .github/icon/say.py "$RUNNER_TEMP" screen 9
+  renew:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Four ways to renew the drawing
+        timeout-minutes: 5
+        run: .github/icon/renew.sh
+      - name: Before the update
+        if: always()
+        run: python3 .github/icon/say.py "$RUNNER_TEMP" one 9
+      - name: After the update
+        if: always()
+        run: python3 .github/icon/say.py "$RUNNER_TEMP" two 9
+      - name: After the next sign-in
+        if: always()
+        run: python3 .github/icon/say.py "$RUNNER_TEMP" three 9
+      - name: Out of the Dock and in again
+        if: always()
+        run: python3 .github/icon/say.py "$RUNNER_TEMP" four 9
+      - name: Without the Dock's own store
+        if: always()
+        run: python3 .github/icon/say.py "$RUNNER_TEMP" five 9
