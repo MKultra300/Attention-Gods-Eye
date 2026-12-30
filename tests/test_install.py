@@ -16,8 +16,10 @@ import tempfile
 import threading
 import time
 import unittest
+import zlib
 from pathlib import Path
 from unittest import mock
+from xml.etree import ElementTree
 
 from attn.brand import NAME, SLUG
 from gateway import install as I
@@ -321,12 +323,24 @@ class Ways(Case):
         self.assertTrue(os.access(run, os.X_OK))
         self.assertEqual(shlex.split(run.read_text().splitlines()[-1]), ["exec", str(self.p.open)])
         s.start()
-        self.assertEqual([c[1] for c in self.ran], ["bootout", "bootstrap", "kickstart"])
-        self.assertEqual(self.ran[1][2:], [f"gui/{os.getuid()}", str(self.me / f"Library/LaunchAgents/{SLUG}.plist")])
+        self.assertEqual([c[1] for c in self.ran], ["-f", "bootout", "bootstrap", "kickstart"])
+        self.assertEqual(self.ran[2][2:], [f"gui/{os.getuid()}", str(self.me / f"Library/LaunchAgents/{SLUG}.plist")])
         s.stop()
         self.assertEqual(self.ran[-1][1:], ["bootout", f"gui/{os.getuid()}/{SLUG}"])
         s.remove()
         self.assertFalse(app.parent.exists() or (self.me / f"Library/LaunchAgents/{SLUG}.plist").exists())
+
+    def test_a_mac_is_told_that_the_icon_changed(self):
+        """It goes on showing the old drawing until the app has a new date and stands in its list anew."""
+        s, app = self.svc_(I.Mac), self.me / f"Applications/{NAME}.app"
+        self.assertEqual((Path(self.ran[0][0]).name, self.ran[0][1:]), ("lsregister", ["-f", str(app)]))
+        os.utime(app, (1, 1))
+        os.chmod(self.p.app / "packaging/icon.icns", 0o644)
+        (self.p.app / "packaging/icon.icns").write_text("another drawing")
+        s.put()
+        self.assertEqual((app / "Contents/Resources/icon.icns").read_text(), "another drawing")
+        self.assertGreater(app.stat().st_mtime, 1)
+        self.assertEqual(len(self.ran), 2)
 
     def ini(self, f: Path) -> configparser.ConfigParser:
         c = configparser.ConfigParser(interpolation=None, strict=True, delimiters=("=",))
@@ -394,23 +408,79 @@ class Words(unittest.TestCase):
 
 
 class Icons(unittest.TestCase):
-    """Drawn from web/icon.svg by tools/icons.cjs."""
+    """Drawn by tools/icon.py."""
 
     def png(self, b: bytes) -> tuple[int, int]:
         self.assertEqual((b[:8], b[12:16], b[24:26]), (b"\x89PNG\r\n\x1a\n", b"IHDR", b"\x08\x06"), "eight bits for each colour, and transparency")
         return struct.unpack(">II", b[16:24])
 
-    def test_the_icon_for_a_mac_has_every_size(self):
+    def mac(self) -> dict[str, bytes]:
         b = (ROOT / "packaging/icon.icns").read_bytes()
         self.assertEqual((b[:4], struct.unpack(">I", b[4:8])[0]), (b"icns", len(b)))
         at, seen = 8, {}
         while at < len(b):
             kind, n = b[at:at + 4].decode(), struct.unpack(">I", b[at + 4:at + 8])[0]
-            seen[kind], at = self.png(b[at + 8:at + n])[0], at + n
-        self.assertEqual(seen, {"ic11": 32, "ic12": 64, "ic07": 128, "ic13": 256, "ic08": 256, "ic14": 512, "ic09": 512, "ic10": 1024})
+            seen[kind], at = b[at + 8:at + n], at + n
+        return seen
+
+    def points(self, b: bytes) -> list[list[bytes]]:
+        """The picture itself: rows of points, each red, green, blue and how solid it is."""
+        (w, h), at, data = self.png(b), 8, b""
+        while at < len(b):
+            n = struct.unpack(">I", b[at:at + 4])[0]
+            data, at = data + (b[at + 8:at + 8 + n] if b[at + 4:at + 8] == b"IDAT" else b""), at + 12 + n
+        raw, rows, last = zlib.decompress(data), [], bytearray(w * 4)
+        for y in range(h):
+            how, line = raw[y * (w * 4 + 1)], bytearray(raw[y * (w * 4 + 1) + 1:(y + 1) * (w * 4 + 1)])
+            for i in range(w * 4):
+                a, up, c = line[i - 4] if i > 3 else 0, last[i], last[i - 4] if i > 3 else 0
+                line[i] = (line[i] + (0, a, up, (a + up) // 2, min((abs(up - c), 0, a), (abs(a - c), 1, up), (abs(a + up - 2 * c), 2, c))[2])[how]) % 256
+            rows.append([bytes(line[i:i + 4]) for i in range(0, w * 4, 4)])
+            last = line
+        return rows
+
+    def test_the_icon_for_a_mac_has_every_size(self):
+        self.assertEqual({k: self.png(b)[0] for k, b in self.mac().items()}, {"ic11": 32, "ic12": 64, "ic07": 128, "ic13": 256, "ic08": 256, "ic14": 512, "ic09": 512, "ic10": 1024})
+
+    def test_the_tile_stands_where_a_mac_puts_all_its_tiles(self):
+        """824 of 1024 points, a round corner, and around it nothing but a soft shadow: beside its neighbours it is neither larger nor smaller."""
+        p = self.points(self.mac()["ic07"])
+        row, column = [q[3] for q in p[64]], [r[64][3] for r in p]
+        for line in (row, column):
+            self.assertEqual({line[14], line[64], line[113]}, {255})
+            self.assertLess(max(line[:11] + line[118:]), 110)
+        self.assertEqual({p[y][x][3] for y in (0, 127) for x in (0, 127)}, {0})
+        self.assertLess(p[14][14][3], 90, "a corner is round")
+
+    def test_the_eye_can_be_made_out_in_a_list(self):
+        """There a Mac shows it with 32 points. The upper lid against the tile above it: 3 to 1 is what a sign needs that must be recognized."""
+        def bright(q: bytes) -> float:
+            return sum(k * (v / 255 / 12.92 if v < 11 else ((v / 255 + .055) / 1.055) ** 2.4) for k, v in zip((.2126, .7152, .0722), q))
+        for b, top in ((self.mac()["ic11"], 4), ((ROOT / "web/icon-32.png").read_bytes(), 1)):  # the first row that is tile and nothing else
+            p = self.points(b)
+            for x in (11, 13, 16):
+                lid = max(bright(p[y][x]) for y in range(top + 2, top + 6))
+                self.assertGreaterEqual((lid + .05) / (bright(p[top][x]) + .05), 3)
 
     def test_the_icon_for_linux_has_the_right_size(self):
         self.assertEqual(self.png((ROOT / "packaging/icon.png").read_bytes()), (512, 512))
+
+    def test_every_browser_gets_an_icon_it_can_show(self):
+        """Safari before version 26 shows no drawing (SVG) in a tab, and takes a picture of its own for its start page and for the Dock. It rounds the corners itself: open ones would turn black."""
+        links = {(m["rel"], m.get("sizes", "")): m["href"] for m in (dict(re.findall(r'(\w[\w-]*)="([^"]*)"', t)) for t in re.findall(r"<link [^>]*>", (ROOT / "web/index.html").read_text("utf-8"))) if "icon" in m["rel"]}
+        self.assertEqual(links, {("icon", "32x32"): "/icon-32.png", ("icon", ""): "/icon.svg", ("apple-touch-icon", ""): "/icon-180.png"})
+        self.assertEqual(self.png((ROOT / "web/icon-32.png").read_bytes()), (32, 32))
+        self.assertEqual(self.png((ROOT / "web/icon-180.png").read_bytes()), (180, 180))
+        self.assertEqual({q[3] for r in self.points((ROOT / "web/icon-180.png").read_bytes()) for q in r}, {255})
+
+    def test_the_drawing_for_the_browser_is_small_and_complete(self):
+        b = (ROOT / "web/icon.svg").read_bytes()
+        self.assertLess(len(b), 12_000)
+        names = {e.tag.split("}")[1] for e in ElementTree.fromstring(b).iter()}
+        self.assertLessEqual(names, {"svg", "defs", "linearGradient", "radialGradient", "stop", "clipPath", "path", "circle", "g"}, "nothing that a page's rules would refuse, nothing fetched from elsewhere")
+        ids = re.findall(rb'id="(\w+)"', b)
+        self.assertEqual(set(ids), set(re.findall(rb"url\(#(\w+)\)", b)), "every part is there, and none is left over")
+        self.assertEqual(len(ids), len(set(ids)))
 
 
 class Script(unittest.TestCase):

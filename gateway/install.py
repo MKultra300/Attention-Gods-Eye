@@ -199,6 +199,12 @@ class Mac(Service):
         return {self.agent: (plistlib.dumps(agent), 0o644), c / "Info.plist": (plistlib.dumps(info), 0o644), c / "PkgInfo": (b"APPL????", 0o644),
                 c / "MacOS/open": (f"#!/bin/sh\nexec {shlex.quote(str(self.p.open))}\n".encode(), 0o755), **({c / "Resources/icon.icns": (icon.read_bytes(), 0o644)} if icon.exists() else {})}
 
+    def put(self) -> None:
+        """A Mac keeps the drawing of an app it knows. A new date and a new entry in its list make it look again."""
+        super().put()
+        os.utime(self.bundle)
+        self.run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", "-f", str(self.bundle))
+
     def remove(self) -> None:
         super().remove()
         shutil.rmtree(self.bundle, ignore_errors=True)

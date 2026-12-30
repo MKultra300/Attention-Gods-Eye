@@ -12,6 +12,8 @@ You need a Mac with an Apple chip (M1 or newer, macOS 12 or newer) or a 64-bit L
 curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/main/install.sh | bash
 ```
 
+   A Mac may answer **Possible malware, Paste blocked**. Apple shows this to people who seldom use Terminal, whatever they paste. Press **Paste Anyway**. If it says **Malware Detected** or **Malicious Script Blocked** instead, stop: then something is wrong with the line or with its address.
+
 3. After a few minutes the app opens in your browser. It has an icon from now on, and it starts by itself when you sign in to the computer.
 
 * **Speech parts** (about 700 MB) are fetched only when a video of your own needs them. Sharing never does.

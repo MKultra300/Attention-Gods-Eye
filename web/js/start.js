@@ -6,7 +6,7 @@ import { Holder } from "./scene.js";
 import { store } from "./store.js";
 import { NAME } from "./brand.js";
 
-const brand = () => h("p.brand", h("img", { src: "/icon.svg", width: 34, height: 34, alt: "" }), NAME);
+const brand = () => h("p.brand", h("img", { src: "/icon.svg", width: 48, height: 48, alt: "" }), NAME);
 const eye = new Holder();
 let sending = false, problem = "", seen = null;
 
