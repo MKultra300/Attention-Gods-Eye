@@ -45,6 +45,13 @@ function gate(g, d) {
     g.go ? h("div", "Everything it needs is proven.") : [g.why && h("div", g.why), g.missing.length ? fold(`${g.key}.m`, "lack", `${g.of - g.missing.length} of ${g.of} proven`, () => [h("p.sub", "Still missing:"), h("ul.names", g.missing.map((x) => h("li", { key: x }, h("a", { href: `#/checks/${x}`, onclick: () => show(x) }, name[x]))))]) : null]), badge(GATE, g.go ? "go" : "hold"));
 }
 
+/** Each proof and each computer is sent once. Here every part gets its own back. */
+function whole(d) {
+  const facts = d.facts.map((f) => ({ ...f, where: d.places[f.where] }));
+  for (const p of d.checks.flatMap((c) => c.parts)) p.facts = p.facts.map((i) => facts[i]);
+  return d;
+}
+
 /** Open one check and bring it into view, also when the page stands there already. */
 function show(id) {
   open.add(id);
@@ -58,7 +65,7 @@ function running(r) {
 }
 
 export default {
-  read: () => read("checks"),
+  read: async () => whole(await read("checks")),
   enter: (ctx) => { if (ctx.arg[0]) show(ctx.arg[0]); },
   view(ctx) {
     const d = ctx.data;

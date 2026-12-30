@@ -1,6 +1,8 @@
 """The page Checks: what is proven, running the tests, what people managed, and the proof as a file."""
 from __future__ import annotations
 
+import json
+
 from .. import proof
 from ..kernel.clock import iso
 from ..kernel.errors import NotFound
@@ -10,7 +12,11 @@ from .http import Page
 
 
 def page(q: Ask) -> dict:
-    return proof.judge(q.core, q.ws)
+    """The browser reads this again after every change: each proof and each computer stands in it once, and the parts point to them."""
+    d, facts, places = proof.judge(q.core, q.ws), {}, {}
+    for p in (p for c in d["checks"] for p in c["parts"]):
+        p["facts"] = [facts.setdefault(json.dumps({**f, "where": places.setdefault(f.get("where", ""), len(places))}), len(facts)) for f in p["facts"]]
+    return {**d, "facts": [json.loads(f) for f in facts], "places": list(places)}
 
 
 def output(q: Ask) -> dict:

@@ -18,8 +18,6 @@ W, H = 8192, 4096  # the map of the world the globe is painted with
 VIEW = (84, 17)  # who looks, stands above the south of India
 PEOPLE = {1: 130, 2: 500, 3: 2400, 4: 14000}  # thousands, for the four sizes of city the globe knows
 KINDS = {"ic11": 32, "ic12": 64, "ic07": 128, "ic13": 256, "ic08": 256, "ic14": 512, "ic09": 512, "ic10": 1024}  # what a Mac wants in one file
-CORNER = [(1.52866483, 0), (1.08849296, 0), (.86840694, 0), (.66993427, .06549600), (.63149399, .07491100), (.37282392, .16905899),
-          (.16906013, .37282401), (.07491176, .63149399), (.06549600, .66993427), (0, .86840694), (0, 1.08849296), (0, 1.52866483)]  # the corner of a Mac: it bends before a circle would
 DAWN = [("#ffffff", 0), ("#fff1cb", .15), ("#ffce72", .33), ("#ff9c48", .47), ("#e9786a", .57), ("#9a74cf", .67), ("#5283dc", .79), ("#2c62ad", .90), ("#214d8c", 1)]
 AIR = dict(deep="#0a3c8c", sea="#1f8fe0", air="#b4ebff", shore="#c4862f", land="#ffeab8", nsea="#040c20", nland="#142c58", lamp="#ffa526", core="#ffdf96")
 # Measures on a sheet of 1024 whose tile fills 824: half the eye's width, its two arches, the iris, how far it looks up, how much thicker the lids are at the corner, above, below.
@@ -164,15 +162,20 @@ def sky(d: int, sun, wide: float) -> np.ndarray:
 
 # the drawing ----------------------------------------------------------------------------------------------------------------------------
 def tile(half: float = 412) -> skia.Path:
-    r, p = half * .45, skia.Path()
-    for n, (sx, sy, turned) in enumerate(((1, -1, 0), (1, 1, 1), (-1, 1, 0), (-1, -1, 1))):
-        q = [skia.Point(512 + sx * (half - r * (v if turned else u)), 512 + sy * (half - r * (u if turned else v))) for u, v in CORNER]
+    """A square whose sides bend into the corner long before a circle would, and nowhere with a kink: a short arc of 36 degrees between two curves that begin straight."""
+    r, turn, p = half * .45, math.radians, skia.Path()
+    s, k, c = math.sin(turn(18)) * r * math.sqrt(2), 4 / 3 * math.tan(turn(9)) * r, r * math.tan(turn(13.5)) * math.cos(turn(27))
+    d = c * math.tan(turn(27))
+    b = (1.6 * r - s - c - d) / 3
+    x, y, u, v = 3 * b + c, d, math.cos(turn(27)), math.sin(turn(27))
+    corner = [(0, 0), (2 * b, 0), (3 * b, 0), (x, y), (x + k * u, y + k * v), (x + s - k * v, y + s - k * u), (x + s, y + s), (x + s + d, y + s + c), (x + s + d, y + s + b + c), (x + s + d, y + s + 3 * b + c)]
+    for n, (ex, ey) in enumerate(((1, 0), (0, 1), (-1, 0), (0, -1))):  # along the upper side to the right, then each time a quarter further
+        fx, fy = -ey, ex
+        ox, oy = 512 + ex * (half - 1.6 * r) - fx * half, 512 + ey * (half - 1.6 * r) - fy * half
+        q = [skia.Point(ox + i * ex + j * fx, oy + i * ey + j * fy) for i, j in corner]
         p.moveTo(q[0]) if n == 0 else p.lineTo(q[0])
-        p.cubicTo(q[1], q[2], q[3])
-        p.lineTo(q[4])
-        p.cubicTo(q[5], q[6], q[7])
-        p.lineTo(q[8])
-        p.cubicTo(q[9], q[10], q[11])
+        for i in (1, 4, 7):
+            p.cubicTo(q[i], q[i + 1], q[i + 2])
     p.close()
     return p
 
