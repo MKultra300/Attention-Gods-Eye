@@ -39,21 +39,31 @@ jobs:
           m.put()
           print("::notice title=bundle::" + str(m.bundle))
           X
-      - name: What the screen shows
-        timeout-minutes: 4
+      - name: The app in the Dock, and its folder open beside it
+        timeout-minutes: 3
         run: |
           app="$(ls -d "$HOME/Applications/"*.app | head -1)"
           defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>$app</string><key>_CFURLStringType</key><integer>0</integer></dict></dict></dict>"
           defaults write com.apple.dock tilesize -int 96
-          killall Dock; sleep 6
-          open -R "$app"; sleep 4
-          screencapture -x "$RUNNER_TEMP/screen.png"
-          sips -g pixelWidth -g pixelHeight "$RUNNER_TEMP/screen.png"
-          sips -s format jpeg -s formatOptions 82 "$RUNNER_TEMP/screen.png" --out "$RUNNER_TEMP/screen.jpg" > /dev/null
-          python3 - "$RUNNER_TEMP/screen.jpg" <<'X'
-          import base64, sys
-          t = base64.b64encode(open(sys.argv[1], "rb").read()).decode()
-          p = [t[i:i + 60000] for i in range(0, len(t), 60000)]
-          print(len(t), "letters")
-          for i, x in enumerate(p[:10]): print(f"::notice title=screen {i + 1} of {len(p)}::{x}")
+          killall Dock; open -R "$app"; sleep 6
+          perl -e 'alarm 25; exec @ARGV' osascript -e 'tell application "Finder"' -e 'activate' -e 'set bounds of front window to {160, 90, 960, 590}' -e 'set current view of front window to icon view' \
+            -e 'set icon size of icon view options of front window to 256' -e 'end tell' || echo "::notice title=folder::The Finder did not let itself be arranged."
+          sleep 3; screencapture -x "$RUNNER_TEMP/screen.png"
+          sips -g pixelWidth -g pixelHeight "$RUNNER_TEMP/screen.png" | awk '/pixel/ {print $2}' | tr '\n' ' ' > "$RUNNER_TEMP/size"
+          read -r w h < "$RUNNER_TEMP/size"; echo "::notice title=size::$w x $h"
+          screencapture -x -R"0,$((h - 150)),$w,150" "$RUNNER_TEMP/dock.png"
+          screencapture -x -R"160,90,800,500" "$RUNNER_TEMP/folder.png"
+          cat > "$RUNNER_TEMP/say.py" <<'X'
+          import base64, subprocess, sys  # ten notes with 4,096 letters each is all that one step may say
+          png = sys.argv[1]
+          for q in range(88, 10, -6):
+              subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", str(q), png, "--out", png + ".jpg"], check=True, capture_output=True)
+              t = base64.b64encode(open(png + ".jpg", "rb").read()).decode()
+              if len(t) <= 40000: break
+          p = [t[i:i + 4000] for i in range(0, len(t), 4000)]
+          for i, x in enumerate(p[:10]): print(f"::notice title={sys.argv[2]} {i + 1} of {len(p)}::{x}")
           X
+      - name: What the Dock shows
+        run: python3 "$RUNNER_TEMP/say.py" "$RUNNER_TEMP/dock.png" dock
+      - name: What the folder shows
+        run: python3 "$RUNNER_TEMP/say.py" "$RUNNER_TEMP/folder.png" folder
