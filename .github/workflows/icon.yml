@@ -9,7 +9,12 @@ permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-latest
+    name: ${{ matrix.on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [macos-latest, macos-26-intel] # both draw the same; the second is often free when the first is not
+    runs-on: ${{ matrix.on }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,7 +31,7 @@ jobs:
           there="$RUNNER_TEMP/there"; mkdir -p "$there/app/packaging"; cp VERSION "$there/app/"
           git fetch -q --depth=1 origin main; git show FETCH_HEAD:packaging/icon.icns > "$there/app/packaging/icon.icns"
           cat > "$RUNNER_TEMP/put.py" <<'X'
-          import subprocess, sys
+          import platform, plistlib, subprocess, sys
           from pathlib import Path
           sys.path.insert(0, ".")
           from gateway import install
@@ -36,7 +41,12 @@ jobs:
               if r.returncode: raise SystemExit("the Mac refused it")
               return r.returncode, r.stdout
           there = Path(sys.argv[1])
-          install.Mac(install.Place(there, there / "home", Path.home()), run).put()
+          m = install.Mac(install.Place(there, there / "home", Path.home()), run)
+          if platform.machine() == "x86_64":  # the app itself wants an Apple chip; without these lines an Intel Mac shows its icon as any other
+              files, info = m.files(), m.bundle / "Contents/Info.plist"
+              few = {k: v for k, v in plistlib.loads(files[info][0]).items() if k not in ("LSArchitecturePriority", "LSRequiresNativeExecution")}
+              m.files = lambda: {**files, info: (plistlib.dumps(few), 0o644)}
+          m.put()
           X
           python3 "$RUNNER_TEMP/put.py" "$there"
           app="$(ls -d "$HOME/Applications/"*.app | head -1)"
