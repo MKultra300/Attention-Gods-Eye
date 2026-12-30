@@ -47,7 +47,7 @@
 Updated by `python3 -m checks checkpoint`; hand edits are overwritten.
 
 <!-- checkpoint:start -->
-Written on 2026-12-30 08:10 UTC. Revision ae637e8 or the one after it, version 1.0.16, program 2eba305f06dc.
+Written on 2026-12-30 19:10 UTC. Revision 017fc96 or the one after it, version 1.0.18, program 8979cbd5f366.
 
 5 of 27 checks passed, 0 failed, 4 blocked, 18 not tested, judged from checks/evidence.json alone.
 
