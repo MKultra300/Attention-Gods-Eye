@@ -1,0 +1,59 @@
+# When the icon changes: a real Mac takes it apart, puts the app into its folder of apps and into the Dock, and what its screen shows goes out as notes beside the change.
+# It reads the repository and nothing else: no secrets, no writing, no outside account.
+name: Icon
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["packaging/icon.icns", ".github/workflows/icon.yml"]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Mac finds every size in it
+        run: |
+          iconutil -c iconset -o "$RUNNER_TEMP/icon.iconset" packaging/icon.icns
+          ls -l "$RUNNER_TEMP/icon.iconset"
+          test "$(find "$RUNNER_TEMP/icon.iconset" -name '*.png' | wc -l)" -ge 7
+      - name: The app stands in its folder, and the Mac knows it
+        run: |
+          python3 - <<'X'
+          import os, subprocess, sys
+          from pathlib import Path
+          sys.path.insert(0, ".")
+          from gateway import install
+          def run(*a, **k):
+              r = subprocess.run([str(x) for x in a], capture_output=True, text=True)
+              print(a[0].rsplit("/", 1)[-1], "answered", r.returncode, (r.stdout + r.stderr)[:300])
+              if r.returncode: raise SystemExit("the Mac refused it")
+              return r.returncode, r.stdout
+          there = Path(os.environ["RUNNER_TEMP"]) / "there"
+          there.mkdir()
+          (there / "app").symlink_to(Path.cwd())
+          m = install.Mac(install.Place(there, there / "home", Path.home()), run)
+          m.put()
+          print("::notice title=bundle::" + str(m.bundle))
+          X
+      - name: What the screen shows
+        timeout-minutes: 4
+        run: |
+          app="$(ls -d "$HOME/Applications/"*.app | head -1)"
+          defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>$app</string><key>_CFURLStringType</key><integer>0</integer></dict></dict></dict>"
+          defaults write com.apple.dock tilesize -int 96
+          killall Dock; sleep 6
+          open -R "$app"; sleep 4
+          screencapture -x "$RUNNER_TEMP/screen.png"
+          sips -g pixelWidth -g pixelHeight "$RUNNER_TEMP/screen.png"
+          sips -s format jpeg -s formatOptions 82 "$RUNNER_TEMP/screen.png" --out "$RUNNER_TEMP/screen.jpg" > /dev/null
+          python3 - "$RUNNER_TEMP/screen.jpg" <<'X'
+          import base64, sys
+          t = base64.b64encode(open(sys.argv[1], "rb").read()).decode()
+          p = [t[i:i + 60000] for i in range(0, len(t), 60000)]
+          print(len(t), "letters")
+          for i, x in enumerate(p[:10]): print(f"::notice title=screen {i + 1} of {len(p)}::{x}")
+          X
