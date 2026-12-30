@@ -53,7 +53,7 @@ jobs:
           defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>$app</string><key>_CFURLStringType</key><integer>0</integer></dict></dict></dict>"
           defaults write com.apple.dock tilesize -int 96
           killall Dock; sleep 8; screencapture -x "$RUNNER_TEMP/screen.png"
-          sips -g pixelWidth -g pixelHeight "$RUNNER_TEMP/screen.png" | awk '/pixel/ {print $2}' | tr '\n' ' ' > "$RUNNER_TEMP/size"
+          sips -g pixelWidth -g pixelHeight "$RUNNER_TEMP/screen.png" | awk '/pixel/ {print $2}' | paste -sd ' ' - > "$RUNNER_TEMP/size"
           read -r w h < "$RUNNER_TEMP/size"; echo "::notice title=size::$w x $h"
           screencapture -x -R"0,$((h - 150)),$w,150" "$RUNNER_TEMP/before.png"
       - name: The same after an update to this version
