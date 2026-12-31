@@ -126,17 +126,22 @@ try:
     was = w.js("return document.querySelector('.sharing h2').textContent")
     w.press("Share", ".sharing")
     if sys.platform == "darwin" and sys.argv[4] == "chrome":  # the computer opens them, all with one press
-        time.sleep(12)
+        want, seen, t = {"x.com", "facebook.com", "threads.com", "youtube.com"}, {}, time.monotonic()
+        said = w.until("an answer to Share", "return [...document.querySelectorAll('.toast')].map((t) => t.innerText).find((t) => t.startsWith('Open now'))")
+        say(f"Share says after {time.monotonic() - t:.1f} s:", said.replace("\n", " ")[:200])
+        while want - set(seen) and time.monotonic() - t < 75:  # Chrome writes down where it was only every ten seconds or so
+            time.sleep(1)
+            for x in {u.split("/")[2].removeprefix("www.") for u in w.tabs() if u.startswith("https://")} & want - set(seen):
+                seen[x] = time.monotonic() - t
         subprocess.run(["screencapture", "-x", OUT / "screen.png"], check=False)
-        got = {x.split("/")[2].removeprefix("www.") for x in w.tabs() if x.startswith("https://")}
-        want = {"x.com", "facebook.com", "threads.com", "youtube.com"}
-        say("Share opened in Chrome:", ", ".join(sorted(got)) or "nothing")
-        if want - got:
-            faults.append(f"Share did not open {', '.join(sorted(want - got))}")
+        say("Share opened in Chrome:", ", ".join(f"{k} (written down after {v:.0f} s)" for k, v in seen.items()) or "nothing")
+        if want - set(seen):
+            faults.append(f"Share did not open {', '.join(sorted(want - set(seen)))}")
     if sys.argv[4] == "chrome":
         w.cdp("Page.bringToFront")  # a page behind another one does not draw itself
-    said = w.until("an answer to Share", "return [...document.querySelectorAll('.toast')].map((t) => t.innerText).find((t) => t.startsWith('Open now'))")
-    say("Share says:", said.replace("\n", " ")[:200])
+    if sys.platform != "darwin" or sys.argv[4] != "chrome":
+        said = w.until("an answer to Share", "return [...document.querySelectorAll('.toast')].map((t) => t.innerText).find((t) => t.startsWith('Open now'))")
+        say("Share says:", said.replace("\n", " ")[:200])
     w.until("the next clip", "return document.querySelector('.sharing h2')?.textContent !== arguments[0]", was)
     time.sleep(2)
     w.shot("shared")
