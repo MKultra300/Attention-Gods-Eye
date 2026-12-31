@@ -47,13 +47,13 @@
 Updated by `python3 -m checks checkpoint`; hand edits are overwritten.
 
 <!-- checkpoint:start -->
-Written on 2026-12-30 20:01 UTC. Revision 3ef1b95 or the one after it, version 1.0.19, program 75adf648f905.
+Written on 2026-12-31 07:18 UTC. Revision b0223b0 or the one after it, version 1.0.24, program bdd3164b3c29.
 
 5 of 27 checks passed, 0 failed, 4 blocked, 18 not tested, judged from checks/evidence.json alone.
 
 | Check | Result | Parts proven | What is open |
 |---|---|---|---|
-| A02 Finding what rises | blocked | 5 of 7 | d: Nothing has been read yet.; e: YouTube gives its list only with a key of your own. TikTok, Instagram, Facebook and podcasts give no outside app such a list; they are named as gaps. |
+| A02 Finding what rises | blocked | 6 of 8 | d: Nothing has been read yet.; e: YouTube gives its list only with a key of your own. TikTok, Instagram, Facebook and podcasts give no outside app such a list; they are named as gaps. |
 | B13 Data and what may be done with it | blocked | 4 of 5 | e: 6 of 24 are read. 18 rest on a summary or are due for another look. |
 | B01 Results and learning | not tested | 2 of 5 | b: Being built.; c: Being built.; d: There are no audience numbers yet. The comparison needs posts of the same age made by people, after 7 and 28 days. |
 | A04 True and allowed | not tested | 4 of 5 | e: Being built. |
