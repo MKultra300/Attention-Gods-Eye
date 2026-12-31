@@ -195,7 +195,8 @@ class Life:
         r = self.installer(SOURCE, "--no-browser")
         must(r.returncode == 0, r.stdout[-1500:])
         must(self.app.version() == self.v, f"The app says version {self.app.version()!r}, not {self.v}.")
-        must(not MAC or dock() == 1, f"The icon stands in the Dock {dock()} times.")
+        n = dock() if MAC else 1
+        must(n == 1, f"The icon stands in the Dock {n} times.")
         size = sum(f.stat().st_size for f in ROOT.rglob("*") if f.is_file() and not f.is_symlink())
         return f"Version {self.v} runs. {size / 1e6:.0f} MB on the disk."
 
