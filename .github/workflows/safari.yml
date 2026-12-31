@@ -1,0 +1,41 @@
+# The first minutes of a new owner on a real Mac: the published line, then the app in Safari, from the name and password to the first shared clip and through every page.
+# It reads the repository and nothing else: no secrets, no writing, no outside account. Nobody is signed in anywhere, so nothing is posted.
+name: Safari
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: [".github/safari/**", ".github/workflows/safari.yml"]
+permissions:
+  contents: read
+jobs:
+  walk:
+    runs-on: macos-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The first minutes
+        timeout-minutes: 8
+        run: set -o pipefail; .github/safari/walk.sh
+      - name: What the installer opened
+        if: always()
+        run: python3 .github/icon/say.py "$RUNNER_TEMP/pics" opened 10
+      - name: Welcome
+        if: always()
+        run: python3 .github/icon/say.py "$RUNNER_TEMP/pics" welcome 10
+      - name: Home
+        if: always()
+        run: python3 .github/icon/say.py "$RUNNER_TEMP/pics" home 10
+      - name: After the first share
+        if: always()
+        run: python3 .github/icon/say.py "$RUNNER_TEMP/pics" shared 10
+      - name: The whole screen
+        if: always()
+        run: python3 .github/icon/say.py "$RUNNER_TEMP/pics" screen 10
+      - name: Costs
+        if: always()
+        run: python3 .github/icon/say.py "$RUNNER_TEMP/pics" page-money 10
+      - name: Viral
+        if: always()
+        run: python3 .github/icon/say.py "$RUNNER_TEMP/pics" page-viral 10
