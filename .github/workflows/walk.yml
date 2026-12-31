@@ -1,4 +1,5 @@
 # The first minutes of a new owner on a real Mac with Chrome: the installation, the page that opens by itself, name and password, the first shared clip, every page.
+# And beside it somebody who has the version before: one press on Update now, everything stays, and the icon in the Dock opens the app.
 # It reads the repository and nothing else: no secrets, no writing, no outside account. Nobody is signed in at any network, so nothing is posted.
 name: First minutes
 on:
@@ -17,3 +18,16 @@ jobs:
           persist-credentials: false
       - run: .github/walk/walk.sh
         timeout-minutes: 9
+  renew:
+    if: github.ref == 'refs/heads/main' # the button brings what main gives, so only there it can bring this version
+    runs-on: macos-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: .github/walk/renew.sh
+        env:
+          BEFORE: ${{ github.event.before }}
+        timeout-minutes: 15
