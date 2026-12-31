@@ -114,3 +114,4 @@ Show the running app, playable video, passes, failures and next action. Leave a 
 14. 30 December 2026: "app icon must look world class design". The icon is drawn anew from real coasts, real cities and real light.
 15. 31 December 2026: "use chrome". On a Mac the app and the pages of the networks open in Google Chrome when it is installed.
 16. 31 December 2026: "if we using any AI models, please add all models from GPT and Claude models for optional picks for operational (super easy effective efficient goal)". Every current Claude and GPT model that writes text can be picked in the app for the first line of a post. The app writes it itself, for nothing, until the owner picks one.
+17. 31 December 2026: "I should just click icon app in my Mac to get access and use the system." On a Mac the icon stands in the Dock from the first installation, and one click opens the app.

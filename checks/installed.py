@@ -25,6 +25,7 @@ import traceback
 import urllib.error
 import urllib.request
 from pathlib import Path
+from urllib.parse import quote
 
 SOURCE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SOURCE))
@@ -194,6 +195,7 @@ class Life:
         r = self.installer(SOURCE, "--no-browser")
         must(r.returncode == 0, r.stdout[-1500:])
         must(self.app.version() == self.v, f"The app says version {self.app.version()!r}, not {self.v}.")
+        must(not MAC or dock() == 1, f"The icon stands in the Dock {dock()} times.")
         size = sum(f.stat().st_size for f in ROOT.rglob("*") if f.is_file() and not f.is_symlink())
         return f"Version {self.v} runs. {size / 1e6:.0f} MB on the disk."
 
@@ -371,8 +373,14 @@ class Life:
         must(not self.app.version(), "The address still answers.")
         left = [str(p) for p in LEFT if p.exists()]
         must(not left, f"Left behind: {left}")
+        must(not MAC or not dock(), "The icon is still in the Dock.")
         must((HOME / "attention.db").exists(), "The work is gone.")
         return "Only the folder with the work is left."
+
+
+def dock() -> int:
+    """How often our icon stands in the Dock, by the Dock's own list."""
+    return run("defaults", "export", "com.apple.dock", "-").stdout.count(quote(f"/{NAME}.app/"))
 
 
 def computer() -> dict:

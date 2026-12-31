@@ -182,7 +182,7 @@ One line in the terminal brings everything, on a Mac with an Apple chip and on 6
 | --- | --- |
 | `install.sh` | Only fetches a Python of the app's own and starts `gateway/install.py` with it. The computer's own Python is never used or changed |
 | What is fetched | `packaging/parts.json` names every program and model with address, size and checksum; `requirements-*.txt` do so for the packages. Whatever differs by one byte is not used. The program itself comes from the branch and is **not** covered by a checksum in the script |
-| Where it goes | One folder of the program, one of the work, one entry to start at sign-in, one icon. No administrator, nothing in the system |
+| Where it goes | One folder of the program, one of the work, one entry to start at sign-in, one icon, which on a Mac is also put into the Dock, once. No administrator, nothing in the system |
 | A new version | Lies down beside the old one; one link is turned, and turned back when the new one gives no answer. The data are copied first. An older version is refused |
 | Who starts it | launchd on a Mac, systemd or the desktop on Linux. After a crash it comes back; switched off by a person it stays off |
 | The speech parts | 693 MB that sharing never needs. They stay away until a video asks for them (`attn/parts.py`). A job that needs one waits: no try used, no incident. What got lost or cut short comes again in the same way |

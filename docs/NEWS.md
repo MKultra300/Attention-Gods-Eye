@@ -1,6 +1,10 @@
 <!-- class: REFERENCE · what is new in each version, in plain words. The app shows it before an update. -->
 # What is new
 
+## 1.0.26
+
+* **One click on the icon:** on a Mac the app now stands in the Dock from the first day. It is put there once, so when you take it out, it stays out. You also find it under Applications in your home folder. During this update the Dock is away for a second.
+
 ## 1.0.25
 
 * Nothing changes for you. The app's own checks got two repairs: a report about an older version is refused as proof about a newer one, and one test of a page measures at a single moment now.

@@ -14,7 +14,7 @@ curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/main/
 
    A Mac may answer **Possible malware, Paste blocked**. Apple shows this to people who seldom use Terminal, whatever they paste. Press **Paste Anyway**. If it says **Malware Detected** or **Malicious Script Blocked** instead, stop: then something is wrong with the line or with its address.
 
-3. After a few minutes the app opens by itself: on a Mac in Google Chrome, and without Chrome in your usual browser. It has an icon from now on, and it starts by itself when you sign in to the computer.
+3. After a few minutes the app opens by itself: on a Mac in Google Chrome, and without Chrome in your usual browser. From now on one click on its icon opens it: on a Mac in the Dock, on Linux in the menu of programs. It starts by itself when you sign in to the computer. When you take the icon out of the Dock, it stays out; you still find it under **Applications** in your home folder.
 
 * **Speech parts** (about 700 MB) are fetched only when a video of your own needs them. Sharing never does.
 * **Switch it off:** [Health](#/health), then **Switch the app off**. Its icon starts it again. While it is off, nothing is read or posted.

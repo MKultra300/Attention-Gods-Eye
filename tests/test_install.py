@@ -35,7 +35,7 @@ class Stand(I.Service):
 
     def __init__(self, p: I.Place) -> None:
         super().__init__(p, run=lambda *a, **k: (0, ""))
-        self.did, self.dead, self.back, self.seen = [], set(), set(), []
+        self.did, self.dead, self.back, self.seen, self.pins, self.sight = [], set(), set(), [], 0, True
 
     def files(self) -> dict:
         return {self.p.me / "icon": (b"an icon", 0o644)}
@@ -54,6 +54,10 @@ class Stand(I.Service):
 
     def browse(self, url: str) -> None:
         self.seen.append(url)
+
+    def pin(self) -> bool:
+        self.pins += 1
+        return self.sight
 
 
 class Quick(I.Install):
@@ -226,6 +230,18 @@ class Lay(Case):
         self.make().go()
         self.assertEqual(self.p.port, was)
 
+    def test_the_icon_is_put_in_sight_once(self):
+        """Who takes it away has decided, and no update puts it back. Where it did not work, the next version tries again."""
+        self.svc.sight = False
+        self.make().go()
+        self.assertNotIn("icon", " ".join(self.said))
+        self.svc.sight = True
+        for v in ("1.0.1", "1.0.2", "1.0.3"):
+            self.program(v)
+            self.make().go()
+        self.assertEqual(self.svc.pins, 2)
+        self.assertEqual(sum("icon" in x for x in self.said), 1, "it is said once where the icon is")
+
     def test_two_installations_at_once_do_not_mix(self):
         a = self.make()
         with a.alone(), self.assertRaisesRegex(parts.Bad, "already"):
@@ -357,6 +373,51 @@ class Ways(Case):
         self.assertEqual((app / "Contents/Resources/icon.icns").read_text(), "another drawing")
         self.assertGreater(app.stat().st_mtime, 1)
         self.assertEqual(len(self.ran), 2)
+
+    def dock(self, s, out: str) -> list[dict]:
+        """Stands in for the Dock's own list. Gives back what was brought into it."""
+        new: list[dict] = []
+
+        def run(*a, **k):
+            self.ran.append(list(a))
+            if a[:2] == ("defaults", "export"):
+                return 0, out
+            if a[:2] == ("defaults", "import"):
+                new.append(plistlib.loads(Path(a[3]).read_bytes()))
+            return 0, ""
+        s.run = run
+        self.ran.clear()
+        return new
+
+    def test_on_a_mac_the_icon_stands_in_the_dock(self):
+        """That is where a person looks for an app. Everything else in the Dock stays as it is."""
+        s, app = self.svc_(I.Mac), self.me / f"Applications/{NAME}.app"
+        safari = {"tile-type": "file-tile", "tile-data": {"file-label": "Safari", "book": b"\0\1\2", "file-data": {"_CFURLString": "file:///Applications/Safari.app/", "_CFURLStringType": 15}}}
+        have = {"tilesize": 48.5, "autohide": True, "persistent-apps": [safari, {"tile-type": "spacer-tile", "tile-data": {}}], "persistent-others": []}
+        new = self.dock(s, "2026-12-31 12:00 defaults[7] a word of warning\n" + plistlib.dumps(have).decode())
+        self.assertTrue(s.pin())
+        self.assertEqual({k: v for k, v in new[0].items() if k != "persistent-apps"}, {k: v for k, v in have.items() if k != "persistent-apps"})
+        *before, tile = new[0]["persistent-apps"]
+        self.assertEqual(before, have["persistent-apps"])
+        self.assertEqual((tile["tile-type"], tile["tile-data"]["file-label"], tile["tile-data"]["file-data"]), ("file-tile", NAME, {"_CFURLString": app.as_uri() + "/", "_CFURLStringType": 15}))
+        self.assertEqual([c[:2] for c in self.ran], [["defaults", "export"], ["defaults", "import"], ["killall", "Dock"]], "the Dock reads its list only when it starts")
+        self.assertEqual([p.name for p in self.p.root.glob(".dock*")], [], "nothing is left behind")
+
+    def test_a_dock_that_needs_nothing_is_left_alone(self):
+        s, app = self.svc_(I.Mac), self.me / f"Applications/{NAME}.app"
+        by_hand = {"persistent-apps": [{"tile-type": "file-tile", "tile-data": {"file-data": {"_CFURLString": str(app), "_CFURLStringType": 0}}}]}
+        for out, there in ((plistlib.dumps(by_hand).decode(), True), (plistlib.dumps({"tilesize": 48}).decode(), False), ("The domain/default pair of (com.apple.dock) does not exist", False), ("<?xml version='1.0'?><plist><dict>", False)):
+            new = self.dock(s, out)
+            self.assertEqual((s.pin(), new, [c[0] for c in self.ran]), (there, [], ["defaults"]), out[-90:])
+
+    def test_the_icon_leaves_the_dock_with_the_app(self):
+        s, app = self.svc_(I.Mac), self.me / f"Applications/{NAME}.app"
+        chess, ours = ({"tile-type": "file-tile", "tile-data": {"file-data": {"_CFURLString": x, "_CFURLStringType": 15}}} for x in ("file:///System/Applications/Chess.app/", app.as_uri() + "/"))
+        new = self.dock(s, plistlib.dumps({"persistent-apps": [ours, chess]}).decode())
+        s.remove()
+        self.assertEqual(new, [{"persistent-apps": [chess]}])
+        self.assertIn(["killall", "Dock"], self.ran)
+        self.assertFalse(app.exists())
 
     def ini(self, f: Path) -> configparser.ConfigParser:
         c = configparser.ConfigParser(interpolation=None, strict=True, delimiters=("=",))

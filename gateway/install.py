@@ -31,6 +31,8 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable, Iterator
+from urllib.parse import unquote
+from xml.parsers.expat import ExpatError
 
 from attn.brand import NAME, SLUG
 
@@ -175,6 +177,10 @@ class Service:
     def browse(self, url: str) -> None:
         self.run("xdg-open", url)
 
+    def pin(self) -> bool:
+        """Put the icon where a person looks for an app. True when it is there."""
+        return False
+
     def alert(self, text: str) -> None:
         print(text, file=sys.stderr)
         self.run("notify-send", NAME, text)
@@ -205,7 +211,28 @@ class Mac(Service):
         os.utime(self.bundle)
         self.run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", "-f", str(self.bundle))
 
+    def pin(self, there: bool = True) -> bool:
+        """Our icon in the Dock, or out of it. The Dock reads its list only when it starts, so it starts anew. One that was never shown, or whose list cannot be read, is left alone."""
+        said = self.run("defaults", "export", "com.apple.dock", "-")[1]
+        try:
+            have = plistlib.loads(said[said.index("<?xml"):].encode())
+            tiles = have["persistent-apps"]
+        except (ValueError, KeyError, ExpatError):
+            return False
+        ours = [t for t in tiles if unquote(t.get("tile-data", {}).get("file-data", {}).get("_CFURLString", "")).rstrip("/").endswith(f"/{self.bundle.name}")]
+        if bool(ours) == there:
+            return True
+        tile = {"tile-type": "file-tile", "tile-data": {"file-label": NAME, "file-data": {"_CFURLString": self.bundle.as_uri() + "/", "_CFURLStringType": 15}}}
+        new = self.p.root / ".dock.plist"
+        write(new, plistlib.dumps({**have, "persistent-apps": [*tiles, tile] if there else [t for t in tiles if t not in ours]}), 0o600)
+        code = self.run("defaults", "import", "com.apple.dock", str(new))[0]
+        new.unlink()
+        if not code:
+            self.run("killall", "Dock")
+        return not code
+
     def remove(self) -> None:
+        self.pin(False)
         super().remove()
         shutil.rmtree(self.bundle, ignore_errors=True)
 
@@ -307,7 +334,12 @@ class Install:
             app = self.program(links)
             self.switch(app)
             self.tidy()
+            about = load(self.p.about) or {}
+            if new := not about.get("pinned") and self.svc.pin():  # once: who takes the icon away has decided
+                save(self.p.about, {**about, "pinned": True})
         self.say(f"{NAME} runs: {self.p.url}")
+        if new:
+            self.say("Its icon is in the Dock: one click opens it.")
         if browse:
             self.svc.browse(self.p.url)
         return {"version": self.version, "url": self.p.url}
