@@ -112,3 +112,5 @@ Show the running app, playable video, passes, failures and next action. Leave a 
 12. 29 December 2026: "please also add cost analysis stack with 1. free cost operation, 2. paid cost operation, 3. 1 and 2 together operation. System should be operated based on user can pick and choose 1 or 2 or 3." A switch with three positions governs what the app may use, and one page says what each position costs.
 13. 30 December 2026: "Update main branch". The `main` branch holds this system from now on. A new version goes there when the owner has said yes to it.
 14. 30 December 2026: "app icon must look world class design". The icon is drawn anew from real coasts, real cities and real light.
+15. 31 December 2026: "use chrome". On a Mac the app and the pages of the networks open in Google Chrome when it is installed.
+16. 31 December 2026: "if we using any AI models, please add all models from GPT and Claude models for optional picks for operational (super easy effective efficient goal)". Every current Claude and GPT model that writes text can be picked in the app for the first line of a post. The app writes it itself, for nothing, until the owner picks one.

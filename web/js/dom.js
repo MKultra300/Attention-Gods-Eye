@@ -64,7 +64,7 @@ export function morph(a, b) {
   if (a.nodeType === 3) { if (a.data !== b.data) a.data = b.data; return a; }
   const late = b._late || {};
   for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !(name in late) && !(name === "open" && a.nodeName === "DETAILS")) a.removeAttribute(name);
-  for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value && !(name === "open" && a.nodeName === "DETAILS")) a.setAttribute(name, value);
+  for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value && !(name === "open" && a.nodeName === "DETAILS")) name === "style" ? (a.style.cssText = value) : a.setAttribute(name, value); // the rules of the page let no style in as text
   for (const [k, v] of Object.entries(late)) if (a._late) a._late[k] = v; else if (a.getAttribute(k) !== v) a.setAttribute(k, v);
   for (const t of Object.keys(b._on || {})) if (!a._on || !a._on[t]) a.addEventListener(t, relay);
   a._on = b._on;

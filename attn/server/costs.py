@@ -5,7 +5,7 @@ import math
 
 from ..deliver import accounts
 from ..kernel.errors import Invalid
-from ..viral import costs
+from ..viral import costs, pen
 from .actions import F, act
 from .door import Ask, Door
 
@@ -22,7 +22,7 @@ def _form(q: Ask) -> list[dict]:
     usual = math.ceil(pace * costs.MONTH * x / 1e6)
     b = costs.month(q.core, q.core.store.c, q.ws)
     return [F("to", "", "hidden", value=to), F("version", "", "hidden", value=b["version"]), F("limit", "The most that the app itself may spend in a month, in dollars", "money", value=f"{(b['limit'] or usual * 1_000_000) / 1e6:.2f}",
-              hint=f"Only posts through X’s own door are paid by the app: {usd(x)} each, so {usd(usual * 1_000_000)} pays for {pace} a day. Buffer and other services bill you themselves, and this limit does not hold them."),
+              hint=f"It holds for posts through X’s own door and for first lines by an AI. A post there costs {usd(x)}, so {usd(usual * 1_000_000)} pays for {pace} a day. Buffer and other services bill you themselves, and this limit does not hold them."),
             F("phrase", "Your password", "passphrase", hint="You sign for this limit. You can go back to Free at any time, with one press.")]
 
 
@@ -37,8 +37,8 @@ def _(q):
     costs.choose(q.core, q.token, q.want("phrase", default=""), q.ws, to, limit, q.want("version", int, default=None))
     own = accounts.lines(q.core.store.c, q.ws)
     if to == "free":
-        rest = [a["label"] for a in own if costs.asleep(a, to)]
-        return {"said": "Set to Free. Nothing can cost money now." + (f" {' and '.join([', '.join(rest[:-1]), rest[-1]] if len(rest) > 1 else rest)} rest{'' if len(rest) > 1 else 's'} until you choose Paid or Both." if rest else "")}
+        rest = [n for n in (*(a["label"] for a in own if costs.asleep(a, to)), pen.now(q.core, q.ws)["name"]) if n]
+        return {"said": "Set to Free. Nothing can cost money now." + (f" {costs.those(rest)} rest{'' if len(rest) > 1 else 's'} until you choose Paid or Both." if rest else "")}
     said = f"Set to {costs.MODES[to][0]}. The app itself may spend at most {usd(limit)} a month."
     return {"said": said + (" No network is connected yet, so nothing goes out." if to == "paid" and not own else "")}
 

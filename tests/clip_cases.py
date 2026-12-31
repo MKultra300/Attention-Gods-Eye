@@ -39,11 +39,16 @@ class Sentences(unittest.TestCase):
     def test_the_listener_counts_exactly_where_the_fast_way_runs_over(self):
         """On a processor of Intel or AMD without VNNI it lost a third of the words: 54 of 82 in a talk of 23 seconds. Counting exactly it hears all of them there as well."""
         import sherpa_onnx as so
-        for machine, exact in (("x86_64", True), ("AMD64", True), ("arm64", False), ("aarch64", False)):
-            with mock.patch.object(so.OfflineRecognizer, "from_whisper") as made, mock.patch("platform.machine", lambda machine=machine: machine):
-                listen.ear(Path("models"))
+        old, new, newest = "flags : fpu avx2 avx512f avx512bw\n", "flags : fpu avx512f avx512_vnni\n", "flags : fpu avx2 avx_vnni\n"
+        for machine, says, exact in (("x86_64", old, True), ("AMD64", None, True), ("x86_64", new, False), ("x86_64", newest, False), ("arm64", None, False), ("aarch64", "Features : fp asimd\n", False)):
+            with mock.patch.object(so.OfflineRecognizer, "from_whisper") as made, mock.patch("platform.machine", lambda machine=machine: machine), tempfile.TemporaryDirectory() as d:
+                about = Path(d) / "cpuinfo"
+                if says:
+                    about.write_text(says)
+                with mock.patch.object(listen, "PROCESSOR", about):
+                    listen.ear(Path("models"))
             name, _, file = made.call_args.kwargs.get("provider", "cpu").partition(":")
-            self.assertEqual((name, bool(file)), ("cpu", exact), machine)
+            self.assertEqual((name, bool(file)), ("cpu", exact), (machine, says))
             if exact:
                 self.assertEqual([x for x in Path(file).read_text().splitlines() if not x.startswith("#")], ["SessionConfig.session.x64quantprecision=1"])
 

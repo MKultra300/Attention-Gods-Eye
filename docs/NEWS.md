@@ -1,6 +1,13 @@
 <!-- class: REFERENCE · what is new in each version, in plain words. The app shows it before an update. -->
 # What is new
 
+## 1.0.22
+
+* **An AI for the first line of your posts, if you want one:** pick any of 35 models of Claude and GPT, on Home or under Costs. Each shows what 100 clips cost. You need a key of your own from Anthropic or OpenAI, and the app never spends more than your limit. The line stands above Share before anything goes out. Without a pick nothing changes: the app writes the post itself, for nothing.
+* When the model does not answer or your limit is reached, the title goes out as before.
+* The page Costs shows whole cents, and its bar moves while the page is open.
+* Captions take less time again on newer computers with a processor of Intel or AMD. Older ones keep the slower way that loses no words.
+
 ## 1.0.21
 
 * On a busy Mac the pages of your networks opened twice, in Chrome and in Safari, and Share kept you waiting. Now they open once, and the next clip is there at once.

@@ -12,7 +12,7 @@ browser ──► gateway :8728 ──► app server (loopback) ──► SQLite
 ```
 
 * **gateway/** is standard-library Python that imports nothing from `attn/`. It owns the public address, the release pointer and the independent stop file, so a broken app can still be stopped, inspected and rolled back at the same URL.
-* **attn/** is the control plane: standard library plus `cryptography`. One SQLite file is the single source of truth. Screens are projections of it.
+* **attn/** is the control plane: standard library plus `cryptography`, and the official packages of Anthropic and OpenAI, which are loaded only after the owner picked one of their models. One SQLite file is the single source of truth. Screens are projections of it.
 * **attn/produce/** runs inside a separate media environment (Skia, NumPy, sherpa-onnx, FFmpeg). It gets a job file and returns files. It never sees credentials.
 * **web/** is plain JavaScript modules, no build step, strict CSP. Three.js and Natural Earth are vendored.
 
@@ -107,13 +107,30 @@ The owner asked for a cost analysis of the whole stack and for a switch with thr
 | Question | Decision |
 | --- | --- |
 | Which doors are there? | Bluesky, Mastodon, Telegram and Discord take a post for nothing. X, Facebook pages, LinkedIn and Threads go through Buffer with one key: its free plan carries three channels and about 16 posts a day for each (it counts a program's questions, 1,000 in thirty days for each channel, and a post takes two), the paid plan costs $6 a month for each channel. X has a door of its own: $0.20 for a post with a link. Zapier, Make, IFTTT and n8n stay as the way to everything else |
-| What does the app itself spend? | Only posts through X's own door, and a cent for looking at one's account there. The price is reserved with the key `share:<post>:<job>` in the first transaction of a delivery, settled when the post is there, released when it is refused or undone, and kept while nobody knows. Two posts can never spend the same money |
+| What does the app itself spend? | Posts through X's own door, a cent for looking at one's account there, and first lines by an AI, see below. The price is reserved with the key `share:<post>:<job>` in the first transaction of a delivery, settled when the post is there, released when it is refused or undone, and kept while nobody knows. Two posts can never spend the same money |
 | And the limit? | One budget for each month in the time zone of the workspace. The owner signs its limit with the password; the next month takes it over, and a freeze as well. Buffer and the services bill the owner themselves: the app shows that and cannot cap it |
 | Where do the numbers come from? | `attn/data/prices.json`, with the day somebody looked and the sources. X's price list was read in its own documentation; Buffer's in search results, because its price page could not be opened from here |
 | What does the comparison say? | Plain arithmetic with the owner's networks and pace (`costs.sums`), always the cheapest way that the position allows. It never advises money that buys nothing: up to three networks beside the open ones cost nothing at all |
 | What does money not buy? | A list of the top clips of TikTok, Instagram or Facebook. They give none to an app at any price that we found |
 
 Modules `attn/viral/costs.py` (switch, months, prices, arithmetic), `attn/server/costs.py`, `attn/deliver/open.py` (`Paid` for X, `Buffer`). X and Buffer were built from their own documents and tested with stand-ins; no real post and no real bill yet. Documents: [X, prices](https://docs.x.com/x-api/getting-started/pricing), [X, create a post](https://docs.x.com/x-api/posts/manage-tweets/quickstart), [Buffer, create a post](https://developers.buffer.com/examples/create-text-post.html), [Buffer, limits](https://developers.buffer.com/guides/api-limits.html).
+
+### An AI for the first line (31 December 2026, as built)
+
+The owner asked for all models of GPT and Claude as optional picks. Until then no language model was in the app at all, only three small ones on the computer itself that cut and speak the owner's own videos. Sharing needs judgement in one place only: the first line, which decides whether somebody stops. So the pick stands there, and nothing else in the app depends on it.
+
+| Question | Decision |
+| --- | --- |
+| Which models? | `attn/data/models.json`: 35 that write text, 15 of Claude and 20 of GPT, each with its price and the day it closes. Four of each company stand in front, the older ones behind a fold. Left out and said so on the page: models that close within weeks, those for verified organizations only, and special editions for law, health, security, programming and sound |
+| How do they get in? | One form the first time: the company's page for keys, the key, a limit, the password. The key is tried with a question that costs nothing before it is kept. After that one press switches |
+| What does a model learn? | The title, the language and the subject. Never the owner's channel, name, numbers or other posts. Clips from YouTube's own list are not shown to it: YouTube forbids new data made from its data ([III.E](https://developers.google.com/youtube/terms/developer-policies)) |
+| What may it write? | One line of 4 to 140 letters in the script of the clip's language, without links, tags or names of accounts. The title comes from a stranger, so the answer is checked and never followed. The link, the maker's name and the way to the channel are the app's own |
+| What does it cost? | The most an answer can cost is reserved with the key `words:<clip>:<question>` before it leaves and settled with what the company counted (I4). An answer that got lost counts as paid in full, and that clip is not asked again. In Free it rests |
+| And when it fails? | The title goes out as before. A company that is busy rests for ten minutes; a refused key or an empty credit rests for six hours with one line in the inbox. No other paid model steps in by itself: the owner picked one price |
+| Does the owner see it? | Yes. The line is written while the clip is on the screen, and only the line that was seen goes out with the press. Posts that go out by themselves have it written first |
+| Whose code carries it? | The official packages build the question and read the answer; every byte leaves through the app's one guarded door (`attn/deliver/net.py`), as with the networks |
+
+Modules `attn/viral/pen.py` (who writes, the guards, money, rest), `attn/deliver/ai.py` (the two doors), `attn/server/pen.py`, `web/js/pen.js`. Tested with stand-ins that answer like both companies. The prices of Claude come from Anthropic's own documentation; those of GPT from OpenAI's pages as search results showed them, because these pages could not be opened from here. The price of 100 clips is reckoned with 500 tokens of reading and 250 of writing each, 1,500 for the slow ones, not measured.
 
 ## Films from other films (26 December 2026, as built)
 

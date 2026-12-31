@@ -55,6 +55,11 @@ def how(core, ws: str) -> str:
     return core.store.setting(ws, "costs", {})[0].get("mode", "free")
 
 
+def those(names: list[str]) -> str:
+    """Several names in one sentence."""
+    return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+
+
 def asleep(a: dict, to: str) -> bool:
     """A line that costs money rests while the app is set to Free. Its key and its permission stay."""
     return to == "free" and bool(a["per_post"] or a["per_month"])
@@ -197,6 +202,7 @@ def may(core, ws: str, kind: str, a_month: int = 0) -> None:
 
 def tend(core) -> None:
     """Every hour: the budget of this month exists, and what was put aside for a post that will never leave is free again."""
+    from . import pen
     s = core.store
     for w in s.all("SELECT id FROM workspace"):
         with s.tx() as c:
@@ -206,6 +212,7 @@ def tend(core) -> None:
                 x = c.execute("SELECT state FROM share WHERE id=?", (sid,)).fetchone()
                 if x is None or x["state"] == "refused":
                     release(core, c, sid, "The post never left.")
+            pen.tend(core, c, w["id"])
 
 
 def takes(paid: bool) -> int:
@@ -228,9 +235,9 @@ def sums(nets: list[str], a_day: int) -> dict:
 
 
 def view(core, ws: str, pace: int | None = None) -> dict:
-    """The page about costs: the position, this month, what every connected line costs, and the three positions reckoned with the person's own networks and pace."""
+    """The page about costs: the position, this month, what every connected line costs, who writes the first line, and the three positions reckoned with the person's own networks and pace."""
     from ..deliver import accounts
-    from . import lines, share
+    from . import lines, pen, share
     s, now, to = core.store, core.clock.now(), how(core, ws)
     if pace is not None and not 1 <= pace <= MOST:
         raise Invalid(f"Choose from 1 to {MOST} clips a day.", field="pace")
@@ -242,6 +249,10 @@ def view(core, ws: str, pace: int | None = None) -> dict:
         every = lines.WHEN[lines.when(a)][0]
         a_day = min(a["daily_cap"], (n if a["id"] in picked else 0) + (DAY / every if every else 0))
         rows.append({"id": a["id"], "kind": a["adapter"], "label": a["label"], "post": a["per_post"], "month": a["per_month"] + round(a["per_post"] * a_day * MONTH), "asleep": asleep(a, to)})
+    ai = pen.brief(core, ws)
     nets = list(dict.fromkeys([*(k for k in (*share.PLACES, "repost") if k in picked), *(a["platform"] for a in own if a["id"] in picked and a["platform"] != "service")]))
-    return {"how": to, "pace": n, "measured": pace is None and real > 0, "nets": nets, "names": {k: share.PLACES[k][0] if k in share.PLACES else {"repost": "Repost on TikTok and Instagram", "discord": "Discord", "mastodon": "Mastodon"}[k] for k in nets}, "lines": rows, "plans": sums(nets, n),
-            "modes": {k: {"name": a, "text": b} for k, (a, b) in MODES.items()}, "budget": month(core, s.c, ws), "buffer_day": takes(False), **{k: prices()[k] for k in ("checked", "x_post", "buffer_month", "buffer_free", "stack", "sources")}}
+    plans = sums(nets, n)
+    for k in MODES:
+        plans[k]["ai"] = 0 if k == "free" else ai["each"] * n * MONTH
+    return {"how": to, "pace": n, "measured": pace is None and real > 0, "nets": nets, "names": {k: share.PLACES[k][0] if k in share.PLACES else {"repost": "Repost on TikTok and Instagram", "discord": "Discord", "mastodon": "Mastodon"}[k] for k in nets}, "lines": rows, "plans": plans,
+            "modes": {k: {"name": a, "text": b} for k, (a, b) in MODES.items()}, "budget": month(core, s.c, ws), "ai": ai, "buffer_day": takes(False), **{k: prices()[k] for k in ("checked", "x_post", "buffer_month", "buffer_free", "stack", "sources")}}

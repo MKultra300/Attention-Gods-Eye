@@ -70,6 +70,8 @@ export const ago = (ms, now) => ms == null ? "never" : ms > now + 1000 ? `in ${s
 export const secs = (ms) => ms == null ? "" : `${(ms / 1000).toFixed(1)} s`;
 export const clip = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 export const money = (micro, cur = "USD") => micro == null ? "unknown" : new Intl.NumberFormat("en-US", { style: "currency", currency: cur, minimumFractionDigits: 2, maximumFractionDigits: Math.abs(micro) < 1e5 && micro !== 0 ? 4 : 2 }).format(micro / 1e6);
+/** For a person who reckons with it: whole cents, never less than what it is, and nothing only where it is nothing. */
+export const cents = (micro) => money(Math.ceil(micro / 1e4) * 1e4);
 export const count = (n) => new Intl.NumberFormat("en-US").format(n);
 export const bytes = (n) => n == null ? "" : n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
 export const plural = (n, one, many = one + "s") => `${count(n)} ${n === 1 ? one : many}`;

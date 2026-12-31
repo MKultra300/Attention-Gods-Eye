@@ -17,7 +17,7 @@ from .kernel.clock import DAY, HOUR, MINUTE
 from .kernel.errors import Permanent, Transient
 from .produce import studio
 from .story import stories
-from .viral import board, costs, lines, share
+from .viral import board, costs, lines, pen, share
 
 NET = Fetcher()
 
@@ -41,7 +41,7 @@ def discover_hour(core, job) -> dict:
 def viral_hour(core, job) -> dict:
     p = job["payload"]
     state = board.collect(core, NET, job["workspace_id"], p.get("slot_at") or core.clock.now(), p.get("schedule_id"), bool(p.get("force")))["state"]
-    return {"state": state, "sent": lines.tick(core, job["workspace_id"])}  # what goes out by itself follows a fresh list
+    return {"state": state, "sent": lines.tick(core, job["workspace_id"], ask=True)}  # what goes out by itself follows a fresh list
 
 
 def clip_find(core, job) -> dict:
@@ -162,5 +162,5 @@ def proof_run(core, job) -> dict:
     return proof.run(core, job)
 
 
-HANDLERS = {"alert.send": alerts.send, "share.send": lines.send, "proof.run": proof_run, "clip.find": clip_find, "viral.hour": viral_hour, "feature.run": feature_run, "change.check": change_check, "update.rehearse": update_rehearse, "backup.make": backup_make, "discover.hour": discover_hour, "goes.day": goes_day, "goes.backfill": goes_backfill, "data.purge": data_purge, "story.refresh": stories.refresh, "edition.render": studio.render,
+HANDLERS = {"alert.send": alerts.send, "share.send": lines.send, "share.words": pen.write, "proof.run": proof_run, "clip.find": clip_find, "viral.hour": viral_hour, "feature.run": feature_run, "change.check": change_check, "update.rehearse": update_rehearse, "backup.make": backup_make, "discover.hour": discover_hour, "goes.day": goes_day, "goes.backfill": goes_backfill, "data.purge": data_purge, "story.refresh": stories.refresh, "edition.render": studio.render,
             "op.dispatch": dispatch.handle, "op.reconcile": reconcile}

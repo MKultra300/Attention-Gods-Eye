@@ -23,7 +23,7 @@ function blocks(m, per) {
 class Stage {
   constructor(root, hooks) {
     this.root = root; this.hooks = hooks; this.pic = null; this.size = [1, 1]; this.pulses = []; this.frames = 0;
-    this.canvas = h("canvas", hooks.still ? {} : { tabindex: 0, role: "img" });
+    this.canvas = h("canvas", hooks.still ? {} : { tabindex: 0, role: "img", "aria-label": "The Earth" });
     this.leads = h("svg:svg", { class: "leads", "aria-hidden": "true" });
     this.pins = h("div.pins");
     this.lids = hooks.pin ? h("svg:svg", { class: "lids", "aria-hidden": "true" }) : null;

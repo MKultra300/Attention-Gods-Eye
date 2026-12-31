@@ -113,17 +113,22 @@ export async function run(name, body = {}, { spent = 0, id = newId(), quiet = fa
   }
 }
 
-/** Open the form of an action, or do it at once when it asks for nothing. Resolves with the answer, or null when the person changed their mind. */
+/** Open the form of an action, or do it at once when it asks for nothing. Where that turns out to miss something, the form that asks for it opens in the same breath. Resolves with the answer, or null when the person changed their mind. */
 export async function act(name, args = {}, { title, done, fields: preset = {}, intro, press } = {}) {
-  let f;
-  try { f = await read(`form/${name}?${new URLSearchParams(Object.fromEntries(Object.entries(args).filter(([, v]) => typeof v !== "object")))}`); } catch (e) { toast(e.message, { tone: "bad" }); return null; }
+  let f, says = "";
+  const get = () => read(`form/${name}?${new URLSearchParams(Object.fromEntries(Object.entries(args).filter(([, v]) => typeof v !== "object")))}`), known = () => f.fields.every((x) => x.type === "hidden" && x.name in args);
+  try { f = await get(); } catch (e) { toast(e.message, { tone: "bad" }); return null; }
   if (!f.allowed) { toast(f.why, { tone: "bad" }); return null; }
-  const signs = f.fields.some((x) => x.name === "phrase"), stale = () => f.passphrase && (store.session.stepup_until || 0) < store.now() + 5000, needs = () => stale() && !signs;
-  if (!f.fields.length && !f.danger && !needs()) {
-    try { const r = await run(name, args); done?.(r); follow(r); return r; } catch (e) { toast(e.message, { tone: "bad" }); return null; }
+  if (known() && !f.danger && !(f.passphrase && (store.session.stepup_until || 0) < store.now() + 5000)) {
+    try { const r = await run(name, args); done?.(r); follow(r); return r; } catch (e) {
+      says = e.message;
+      try { if (e.detail?.field) f = await get(); } catch { /* what it said first counts */ }
+      if (known()) { toast(says, { tone: "bad" }); return null; }
+    }
   }
+  const signs = f.fields.some((x) => x.name === "phrase"), stale = () => f.passphrase && (store.session.stepup_until || 0) < store.now() + 5000, needs = () => stale() && !signs;
   return new Promise((finish) => {
-    const t0 = performance.now(), err = h("p.error", { role: "alert", hidden: true }), ask = (l) => l.map((x) => field({ ...x, value: preset[x.name] ?? x.value }));
+    const t0 = performance.now(), err = h("p.error", { role: "alert", hidden: !says }, says), ask = (l) => l.map((x) => field({ ...x, value: preset[x.name] ?? x.value }));
     let out = null, id = newId();
     const go = h("button.primary", { type: "submit", class: f.danger ? "danger" : "" }, press || (title && !f.fields.length ? title : f.label));
     const form = h("form.form", {

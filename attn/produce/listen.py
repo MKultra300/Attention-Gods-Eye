@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import platform
+import re
 import subprocess
 import unicodedata
 from pathlib import Path
@@ -11,6 +12,7 @@ import numpy as np
 EAR = "sherpa-onnx-whisper-turbo"
 HZ = 16000
 EXACT = Path(__file__).parents[1] / "data" / "exact.cfg"
+PROCESSOR = Path("/proc/cpuinfo")
 
 
 def audio(path: Path) -> np.ndarray:
@@ -20,12 +22,22 @@ def audio(path: Path) -> np.ndarray:
     return np.frombuffer(r.stdout, np.float32)
 
 
+def runs_over() -> bool:
+    """Whether this processor loses words in the fast 8-bit arithmetic: those of Intel and AMD do without VNNI. One that cannot be asked counts as such."""
+    if platform.machine().lower() not in ("x86_64", "amd64"):
+        return False
+    try:
+        return not re.search(r"\bavx(512)?_vnni\b", PROCESSOR.read_text())
+    except OSError:
+        return True
+
+
 def ear(models: Path, threads: int = 4):
     """The model that listens. It takes about two gigabytes, so one serves every language: each recording says which one it is in."""
     import sherpa_onnx as so
     d = Path(models) / EAR
     return so.OfflineRecognizer.from_whisper(encoder=str(d / "turbo-encoder.int8.onnx"), decoder=str(d / "turbo-decoder.int8.onnx"), tokens=str(d / "turbo-tokens.txt"), num_threads=threads,
-                                             language="", task="transcribe", enable_segment_timestamps=True, provider=f"cpu:{EXACT}" if platform.machine().lower() in ("x86_64", "amd64") else "cpu")
+                                             language="", task="transcribe", enable_segment_timestamps=True, provider=f"cpu:{EXACT}" if runs_over() else "cpu")
 
 
 def heard(r, x: np.ndarray, lang: str):

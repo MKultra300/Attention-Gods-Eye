@@ -1,9 +1,10 @@
 // Costs: free, paid, or both. One switch, what each position costs with your own networks, what this month cost, and the books below.
 import { h, icon } from "../dom.js";
-import { count, day, money, plural, span, stamp } from "../fmt.js";
+import { cents, count, day, money, plural, span, stamp } from "../fmt.js";
 import { barred, button, run, toast } from "../forms.js";
 import { read } from "../net.js";
 import { because, choose, facts, head, meter, out, table, wait } from "../parts.js";
+import { section } from "../pen.js";
 import { connect, names } from "../share.js";
 import { store } from "../store.js";
 
@@ -24,8 +25,9 @@ function position(k, d, ctx) {
   const small = p.small && ` Buffer’s free plan carries about ${d.buffer_day} clips a day.`;
   const row = (t, text, more) => h("div", { key: t }, h("dt", t), h("dd", text, more && h("span.sub", ` ${more}`)));
   const free = () => (barred("budget.write") ? toast(barred("budget.write"), { tone: "bad" }) : run("costs.choose", { to: "free" }).then(() => ctx.reload()).catch((e) => toast(e.message, { tone: "bad" })));
-  return h("li", { key: k, "data-role": "mode", class: on ? "yes" : "" }, h("h2", m.name), h("p.price", h("strong", money(p.month)), " a month"),
-    h("dl", p.alone.length > 0 && row("Goes by itself", `${say(p.alone)}.`, by), p.hand.length > 0 && row("You press the last button", `${say(p.hand)}.`, `${presses(p.presses)} a day.${small || ""}`), p.out.length > 0 && row("Left out", `${say(p.out)}.`, "No money opens a door there.")),
+  return h("li", { key: k, "data-role": "mode", class: on ? "yes" : "" }, h("h2", m.name), h("p.price", h("strong", cents(p.month + p.ai)), " a month"),
+    h("dl", p.alone.length > 0 && row("Goes by itself", `${say(p.alone)}.`, by), p.hand.length > 0 && row("You press the last button", `${say(p.hand)}.`, `${presses(p.presses)} a day.${small || ""}`), p.out.length > 0 && row("Left out", `${say(p.out)}.`, "No money opens a door there."),
+      d.ai.id && (k === "free" ? row("First line", "The title of the clip.", `${d.ai.name} rests.`) : row("First line", `By ${d.ai.name}.`, `About ${cents(p.ai)} of that.`))),
     on ? h("p.now", icon("check", 18), "The app works like this now") : k === "free" ? h("button", { type: "button", "aria-disabled": barred("budget.write") ? "true" : null, title: barred("budget.write") || null, onclick: free }, "Choose Free")
       : button("costs.choose", { to: k }, { label: `Choose ${m.name}`, title: `Set the app to ${m.name}`, press: `Set to ${m.name}`, perm: "budget.write", done: () => ctx.reload() }));
 }
@@ -50,10 +52,10 @@ function pace(d, ctx) {
 function month(d) {
   const b = d.budget, costs = (l) => (l.asleep ? "Rests while the app is set to Free. Its key stays." : l.post ? `${money(l.post)} a post, about ${money(l.month)} a month like this.` : l.month ? `${money(l.month)} a month, billed by ${l.kind === "buffer" ? "Buffer" : "the service"}.` : "Costs nothing.");
   return h("section", { key: "month", "data-role": "month" }, h("h2", "This month"),
-    b.limit > 0 ? [meter([["spent", b.spent], ["reserved", b.reserved]], b.limit, `${money(b.spent)} spent and ${money(b.reserved)} put aside of ${money(b.limit)}`),
-      h("p", { key: "sum" }, `The app itself has spent ${money(b.spent)}${b.reserved ? ` and put ${money(b.reserved)} aside` : ""}. ${d.how === "free" ? "In Free it spends nothing more." : `${money(Math.max(0, b.available))} of ${money(b.limit)} are left until ${day(b.ends_at - 1)}.`}`)]
+    b.limit > 0 ? [meter([["spent", b.spent], ["reserved", b.reserved]], b.limit, `${cents(b.spent)} spent and ${cents(b.reserved)} put aside of ${money(b.limit)}`),
+      h("p", { key: "sum" }, `The app itself has spent ${cents(b.spent)}${b.reserved ? ` and put ${cents(b.reserved)} aside` : ""}. ${d.how === "free" ? "In Free it spends nothing more." : `${money(Math.max(0, b.available))} of ${money(b.limit)} are left until ${day(b.ends_at - 1)}.`}`)]
       : h("p", { key: "sum" }, d.how === "free" ? "Nothing spent. In Free the app cannot spend anything." : "Your limit is nothing, so the app itself spends nothing."),
-    d.how !== "free" && h("p.sub", { key: "who" }, "Only posts through X’s own door are paid by the app. Buffer and other services bill you themselves."),
+    d.how !== "free" && h("p.sub", { key: "who" }, "The limit holds for posts through X’s own door and for first lines by an AI. Buffer and other services bill you themselves."),
     b.frozen_reason && because(`${b.frozen_reason} Look at the bill, then set the limit again.`),
     d.lines.length ? h("ul.list", { key: "lines" }, d.lines.map((l) => h("li", { key: l.id, "data-role": "cost" }, h("div.grow", h("strong", l.label), h("div.sub", costs(l)))))) : h("p.sub", { key: "none" }, "No network is connected yet. Connect Buffer once, and up to three networks go by themselves for nothing."),
     h("div.actions", { key: "do" }, d.kinds.length > 0 && store.can("account.write") && h("button", { type: "button", onclick: () => connect(d.kinds) }, "Connect a network"),
@@ -77,7 +79,7 @@ export default {
   view(ctx) {
     const d = ctx.data, top = head("Costs", "Finding clips and sharing them costs nothing. Pay only where it saves you work.");
     if (!d) return [top, wait()];
-    return [top, h("ul.modes", { key: "modes", "aria-label": "How the app works" }, ["free", "paid", "both"].map((k) => position(k, d, ctx))), h("p.tip", { key: "tip" }, tip(d)), pace(d, ctx), month(d),
+    return [top, h("ul.modes", { key: "modes", "aria-label": "How the app works" }, ["free", "paid", "both"].map((k) => position(k, d, ctx))), h("p.tip", { key: "tip" }, tip(d)), pace(d, ctx), h("div.pair", { key: "now" }, month(d), section(d)),
       h("details.books", { key: "stack" }, h("summary", "What each part of the app costs"), h("ul.list.stack", d.stack.map((r) => h("li", { key: r.what }, h("strong", r.what), h("p", h("span.sub", "Free "), r.free), h("p", h("span.sub", "Paid "), r.paid)))),
         h("p.sub", `Prices as of ${d.checked}. They can change, and the bill of the network is what counts.`), h("ul.dots", d.sources.map((s) => h("li", { key: s.link }, out(s.link, s.name), h("span.sub", ` ${s.says}`))))),
       books(d)];

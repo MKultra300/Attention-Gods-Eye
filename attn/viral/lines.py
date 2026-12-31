@@ -14,7 +14,7 @@ from ..kernel.clock import DAY, HOUR, MINUTE, new_id
 from ..kernel.db import J, bump, ins, row
 from ..kernel.errors import Conflict, Invalid, Wait
 from ..kernel.incidents import close_item, open_item
-from . import board, costs, share
+from . import board, costs, pen, share
 
 # (every, out of which list, how it is called)
 WHEN = {"press": (0, "", "Only when I press Share"), "hour": (HOUR, "hour", "Every hour, the best of the hour"), "3h": (3 * HOUR, "day", "Every 3 hours, the best of the day"), "6h": (6 * HOUR, "day", "Every 6 hours, the best of the day"),
@@ -172,8 +172,8 @@ def end(core, token: str, ws: str, aid: str) -> None:
 
 
 # one post -----------------------------------------------------------------------------------------------------------------------
-def put(core, c, ws: str, hot, a: dict, actor: str) -> bool:
-    """A clip stands in line for a place. It says whether anything new is on its way."""
+def put(core, c, ws: str, hot, a: dict, actor: str, hook: str = "") -> bool:
+    """A clip stands in line for a place, with the first line that a model wrote for it, if there is one. It says whether anything new is on its way."""
     now, r = core.clock.now(), c.execute("SELECT id,state FROM share WHERE workspace_id=? AND url=? AND place=?", (ws, hot["url"], a["id"])).fetchone()
     if r and r["state"] not in ("refused", "unclear"):
         return False
@@ -182,7 +182,7 @@ def put(core, c, ws: str, hot, a: dict, actor: str) -> bool:
         costs.release(core, c, sid, "It is not there.")
         c.execute("UPDATE share SET state='waiting',said='',by=? WHERE id=?", (actor, sid))
     else:
-        sid = ins(c, "share", id=new_id("sh"), workspace_id=ws, hot_id=hot["id"], url=hot["url"], place=a["id"], at=now, by=actor, platform=hot["platform"], lang=hot["lang"], title=hot["title"], creator=hot["creator"], state="waiting")
+        sid = ins(c, "share", id=new_id("sh"), workspace_id=ws, hot_id=hot["id"], url=hot["url"], place=a["id"], at=now, by=actor, platform=hot["platform"], lang=hot["lang"], title=hot["title"], creator=hot["creator"], hook=hook, state="waiting")
     core.jobs.enqueue(c, ws, "share.send", f"share.send:{sid}:{new_id('t')}", {"share": sid}, priority=20, not_before=0 if actor == core.auth.service(ws) else now + HOLD)
     return True
 
@@ -293,8 +293,8 @@ def pick(core, ws: str, a: dict) -> dict | None:
     return next(iter(share.order(list(rows.values()), share.leaning(s.c, now, ws) if share.learned(core, ws)["on"] else {})), None)
 
 
-def tick(core, ws: str, only: str = "") -> list[str]:
-    """Called after every reading of the lists: every place that takes clips by itself, and whose time has come, gets the best one."""
+def tick(core, ws: str, only: str = "", ask: bool = False) -> list[str]:
+    """Called after every reading of the lists: every place that takes clips by itself, and whose time has come, gets the best one. `ask`: there is time to let a model write its first line."""
     out, s, me = [], core.store, core.auth.service(ws)
     for a in accounts.lines(s.c, ws):
         if only not in ("", a["id"]) or when(a) == "press" or _due(core, ws, a) > core.clock.now() or why_not(core, s.c, ws, a):
@@ -302,8 +302,9 @@ def tick(core, ws: str, only: str = "") -> list[str]:
         if s.val("SELECT 1 FROM share WHERE workspace_id=? AND place=? AND by=? AND state IN('waiting','sending')", ws, a["id"], me):
             continue  # the one before has not arrived: after a long night without a line, one goes out and not ten
         if x := pick(core, ws, a):
+            hook = pen.fresh(core, ws, x["id"]) if ask else pen.hook(row(s.c, "hot", ws, x["id"]), pen.now(core, ws)["id"])
             with s.tx() as c:
-                if put(core, c, ws, row(c, "hot", ws, x["id"]), a, me):
+                if put(core, c, ws, row(c, "hot", ws, x["id"]), a, me, hook):
                     out.append(x["title"])
     return out
 

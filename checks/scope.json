@@ -1,14 +1,15 @@
 {
  "schema": "attn.scope.v1",
- "revision": 6,
- "frozen_at": "2026-12-29",
+ "revision": 7,
+ "frozen_at": "2026-12-31",
  "changes": [
   {"revision": 1, "at": "2026-12-28", "why": "First list, taken from the owner's brief. No target was lowered."},
   {"revision": 2, "at": "2026-12-29", "why": "One part more: a film from your own words. Nothing was taken away and no target was lowered."},
   {"revision": 3, "at": "2026-12-29", "why": "The owner decided that the app finds and shares viral clips and does not make films by itself. Two parts more: sharing with one press, and learning from what was shared. The part about a film from your own words is withdrawn, it was never finished. No target was lowered."},
   {"revision": 4, "at": "2026-12-29", "why": "One part more: the newest version by one press. Unlike a publisher's package it is not rehearsed on a copy before it goes in; it goes back by itself, with the data from before. No target was lowered."},
   {"revision": 5, "at": "2026-12-29", "why": "One part more: networks that the app serves by itself. They fall under the same rules as every other post: signed, stopped, never twice. No target was lowered."},
-  {"revision": 6, "at": "2026-12-29", "why": "One part more: the owner chooses between free, paid and both, and the ledger holds to it. No target was lowered."}
+  {"revision": 6, "at": "2026-12-29", "why": "One part more: the owner chooses between free, paid and both, and the ledger holds to it. No target was lowered."},
+  {"revision": 7, "at": "2026-12-31", "why": "One part more: a model of Claude or GPT may write the first line of a post when the owner picks one. It falls under the same limit as every other price. No target was lowered."}
  ],
  "days": {"here": 30, "maker": 90, "people": 180},
  "gates": [
@@ -26,7 +27,8 @@
    {"id": "d", "what": "The lists on this computer are fresh", "as": "live", "need": ["read:lists"]},
    {"id": "e", "what": "Every network that lets an app read its list is read, and the others are named as gaps", "as": "live", "need": ["read:networks"]},
    {"id": "f", "what": "One press takes the most viral clip to every network, with its maker's name and the way back to your channel", "as": "controlled", "need": ["test_share.Words", "test_share.Loop", "test_share.Fresh", "test_share_server.Sharing", "test_share_server.Pages", "test_browser.Share", "test_browser.ShareEarly"]},
-   {"id": "g", "what": "Networks that you connected get the link from the app itself: with your press, or the best clip by itself, day and night", "as": "simulated", "need": ["test_lines.Wire", "test_lines.Connect", "test_lines.Press", "test_lines.FirstSeconds", "test_lines.Alone", "test_lines_server.Lines", "test_costs.Passing", "test_browser.Share"]}]},
+   {"id": "g", "what": "Networks that you connected get the link from the app itself: with your press, or the best clip by itself, day and night", "as": "simulated", "need": ["test_lines.Wire", "test_lines.Connect", "test_lines.Press", "test_lines.FirstSeconds", "test_lines.Alone", "test_lines_server.Lines", "test_costs.Passing", "test_browser.Share"]},
+   {"id": "h", "what": "If you pick a model of Claude or GPT, it writes the first line, you see it before it goes out, and without an answer the title goes out", "as": "simulated", "need": ["test_ai.Models", "test_ai.Asking", "test_pen.Pick", "test_pen.Writing", "test_pen.Healing", "test_pen.Out", "test_pen_server.Ai", "test_browser.Pen"]}]},
   {"id": "B13", "group": "Run the factory", "title": "Data and what may be done with it", "ask": "Reading, keeping, analysing, cutting, planning, posting and measuring are allowed or refused one by one. What is taken back disappears everywhere.", "parts": [
    {"id": "a", "what": "Each use of a source is allowed or refused by itself, and what is unknown is refused", "as": "controlled", "need": ["test_data.Records", "test_viral_board.Assets", "test_viral_board.TakingBack", "test_delivery.Gate"]},
    {"id": "b", "what": "Late, repeated and corrected records across time zones", "as": "simulated", "need": ["test_data.Records", "test_data.Parsers"]},
@@ -78,7 +80,7 @@
    {"id": "a", "what": "Of ten units three requests for four keep eight, and one waits", "as": "controlled", "need": ["test_kernel_safety.BudgetTests"]},
    {"id": "b", "what": "Late bills, credits, shared costs and income are kept apart from estimates", "as": "controlled", "need": ["test_money.Statement", "test_server.Buttons", "test_kernel_safety.BudgetTests"]},
    {"id": "c", "what": "Your real costs and income of the last 30 days are written down", "as": "live", "need": ["read:books"]},
-   {"id": "d", "what": "Set to Free nothing can cost money, and set to Paid or Both every price is kept aside before a post leaves and never passes your limit", "as": "controlled", "need": ["test_costs.Switch", "test_costs.Price", "test_costs.Sums", "test_costs.Book", "test_costs_server.Costs", "test_browser.Costs"]}]},
+   {"id": "d", "what": "Set to Free nothing can cost money, and set to Paid or Both every price is kept aside before a post leaves and never passes your limit", "as": "controlled", "need": ["test_costs.Switch", "test_costs.Price", "test_costs.Sums", "test_costs.Book", "test_pen.Money", "test_costs_server.Costs", "test_browser.Costs"]}]},
   {"id": "A06", "group": "Operate from one app", "title": "One app, two views", "ask": "Globe and pages show the same within two seconds, and newcomers manage without help.", "parts": [
    {"id": "a", "what": "A change reaches every open page within two seconds, and nothing is lost while a page was away", "as": "controlled", "need": ["test_server.Feed", "test_browser.Meanwhile", "test_browser.NewVersion"]},
    {"id": "b", "what": "What you picked stays through a reload and a lost connection", "as": "controlled", "need": ["test_browser.Kept"]},

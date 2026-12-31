@@ -23,7 +23,7 @@ from attn.change.newer import Newer
 from attn.change.updates import Updates
 from attn.data import assets, records, rights
 from attn.discover import hourly, rank
-from attn.viral import board, costs, lines, share
+from attn.viral import board, costs, lines, pen, share
 from attn.kernel.clock import DAY, HOUR
 from attn.deliver import accounts, dispatch, hand, recall
 from attn.produce import studio
@@ -35,6 +35,7 @@ from tests import receiver, test_delivery as delivery
 from tests.clip_support import Cutter, heard
 from tests.feature_kit import bundle, second
 from tests.open_support import BOT, PRICED, networks
+from tests.pen_support import KEYS, LINES, minds
 from tests.support import HERE, PASS
 from tests.test_proof import SMALL as SMALL_SCOPE
 from tests.test_change_server import ASK, ChangeServed
@@ -321,6 +322,8 @@ class Redraw(Seen):
         out = self.see("redraw")
         self.assertEqual((out["gone"], out["come"], out["moved"], out["order"], out["same"]), ([3, True, True], [5, True, True], "new d", "cba", True))
         self.assertEqual(out["plain"], [True, 2, True, "#text P FIELDSET UL", "wordsand thiselsewhere"])
+        self.assertEqual((out["grows"], out["noise"]), (["10%", "60%", ""], []), "a bar moves while the page is open")
+        self.assertEqual(out["named"], ["The Earth"] * 2, "a screen reader never meets a picture without a name")
 
 
 class Remedies(Seen, delivery.Platform):
@@ -958,6 +961,60 @@ class Costs(Lists):
         out = self.see("costs_paid")
         self.assertIn("Connect a network first", out["text"])
         self.assertEqual((out["go"], out["at"], out["found"], out["noise"]), (0, "Paid", [], []))
+
+
+class Pen(Lists):
+    """An AI writes the first line of a post, if the owner wants that."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.s = minds(self)
+        self.working("share.words")
+
+    def pick(self, to: str = "claude-opus-5-6", **k) -> None:
+        pen.choose(self.core, self.sess["token"], PASS, self.ws, to, KEYS["claude"], 5_000_000, **k)
+
+    def test_picked_once_and_seen_before_it_goes_out(self):
+        self.s.pause = 1.2
+        with self.core.store.tx() as c:
+            share.my_channel(self.core, c, self.ws, "youtube.com/@my-channel", self.owner)
+        out = self.see("ai_pick", key=KEYS["claude"])
+        good = {LINES[share.LANG[r["lang"]]] for r in self.core.store.all("SELECT DISTINCT lang FROM hot") if r["lang"] in share.LANG}
+        self.assertEqual((out["none"], out["offer"]), (0, "The first line is the title of the clip. Let an AI write it"), "without an AI nothing is different")
+        self.assertEqual(out["list"], ["The app itself", "Claude Fable 5.2", "Claude Opus 5.6", "Claude Sonnet 5.6", "Claude Haiku 5.5", "GPT-6.3 Astra", "GPT-6.2 Sol", "GPT-6.1 Terra", "GPT-6 Luna"], "the four of today from each, and the older ones one press away")
+        self.assertIn("$0.70 for 100 clips", out["says"])
+        self.assertEqual((out["all"], out["limit"]), (36, "5.00"), "all 35 models and the app itself")
+        self.assertIn("platform.claude.com", out["form"])
+        self.assertIn("Claude Opus 5.6 writes the first line", out["waits"])
+        self.assertIn("title", out["waits"], "nobody has to wait for it")
+        self.assertEqual((out["moved"], out["hook"] in good, out["text"]), (0, True, out["hook"]), "the button stays where it is when the line comes")
+        self.assertEqual(out["plain"][0], out["plain"][1], "the title stands there again")
+        self.assertEqual((len(out["sent"]), out["sent"][0].split("\n")[0]), (1, out["next"]), "what stood on the screen went out")
+        self.assertIn("Claude Opus 5.6", out["costs"])
+        self.assertIn("this month", out["costs"])
+        self.assertIn("title", out["modes"][0])
+        self.assertIn("Claude Opus 5.6", out["modes"][2])
+        self.assertEqual((out["now"], out["asked"]), (["Claude Opus 5.6"], 0), "with its key here another model is one press")
+        self.assertIn("title", out["end"])
+        self.assertEqual((out["found"], out["noise"]), ([], []))
+
+    def test_a_key_that_is_not_taken_any_more_is_asked_for_at_once(self):
+        self.pick()
+        self.core.vault.put_secret(self.ws, "ai:claude", "sk-ant-old")
+        out = self.see("ai_key", key=KEYS["claude"])
+        self.assertIn("Anthropic does not take this key", out["says"])
+        self.assertIn("Claude Haiku 5.5", out["now"])
+        self.assertIn("Claude Haiku 5.5", out["home"])
+        self.assertEqual([x for x in out["noise"] if "422" not in x], [])
+
+    def test_the_button_stays_on_the_first_screen_with_the_line_above_it(self):
+        self.pick()
+        with self.core.store.tx() as c:
+            share.my_channel(self.core, c, self.ws, "youtube.com/@my-channel", self.owner)
+        self.s.line = "아무도 예상하지 못한 바로 그 순간, 모두가 숨을 죽이고 화면 앞에 모여들었다"
+        out = self.see("home_fold", hook=True)
+        self.assertEqual(({k: v[0] for k, v in out["then"].items() if v[0]}, out["wide"], out["cut"], out["noise"]), ({}, [], [], []))
+        self.assertEqual(out["lines"], 2, "also with a line that takes two rows")
 
 
 class ShareEarly(Lists):

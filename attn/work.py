@@ -17,7 +17,7 @@ from .kernel.jobs import OFF
 LEASE = 90 * SECOND
 BEAT = 5  # seconds between two signs of life
 GONE = 90 * SECOND  # without a sign of life for so long, a part of the app is an incident
-LANES = {"data": ["discover.hour", "viral.hour", "goes.day", "goes.backfill", "data.purge", "story.refresh", "forecast.score", "metrics.pull", "backup.make", "alert.send", "feature.run", "change.check"],
+LANES = {"data": ["discover.hour", "viral.hour", "share.words", "goes.day", "goes.backfill", "data.purge", "story.refresh", "forecast.score", "metrics.pull", "backup.make", "alert.send", "feature.run", "change.check"],
          "media": ["clip.find", "edition.render", "update.rehearse", "proof.run"], "delivery": ["share.send", "op.dispatch", "op.reconcile", "alert.send"]}  # a message to the owner goes out with whoever is free first
 
 

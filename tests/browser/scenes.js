@@ -105,7 +105,7 @@ module.exports = {
     if (await p.locator('dialog input[name=__phrase]').count()) await p.locator('dialog input[name=__phrase]').fill(d.phrase);
     await p.locator('dialog button[type=submit]').click();
     await p.locator('#main .badge', { hasText: 'Undone' }).first().waitFor();
-    must((await p.locator('nav.side a', { hasText: 'Tally' }).count()) === 0, 'the feature is still in the menu');
+    await p.locator('nav.side a', { hasText: 'Tally' }).waitFor({ state: 'detached' }); // it leaves the menu with the next news from the app
     return {};
   },
 
@@ -581,7 +581,7 @@ module.exports = {
     return out;
   },
   // how far below the edge the one button, the four answers and the line about the app stand, on the screens that people have; the numbers are the room inside a browser window
-  async home_fold({ open, go, shot }) {
+  async home_fold({ d, open, go, shot }) {
     const p = await open({ width: 1366, height: 633 }), box = p.locator('#main [data-role=share]'), out = { first: {}, then: {}, wide: [], cut: [], earth: {} };
     const SIZES = [[1024, 700], [1280, 600], [1280, 720], [1366, 633], [1440, 790], [1470, 840], [1512, 860], [1920, 960], [2560, 1300], [390, 760]];
     const look = async (into, name) => {
@@ -596,6 +596,7 @@ module.exports = {
       }
     };
     await box.waitFor(); await p.waitForFunction(() => document.querySelectorAll('#stage .pins a').length > 1);
+    if (d.hook) { await box.locator('[data-role=hook]').getByText('First line by').waitFor(); await look(out.then, 'hook'); out.lines = await box.locator('[data-role=hook] .first').evaluate((x) => Math.round(x.getBoundingClientRect().height / parseFloat(getComputedStyle(x).lineHeight))); return out; }
     await look(out.first, 'first');
     await p.setViewportSize({ width: 1366, height: 633 });
     await box.getByLabel(/^Your channel/).fill('youtube.com/@my-channel'); await box.getByRole('button', { name: 'Save' }).click(); await box.getByLabel(/^Your channel/).waitFor({ state: 'detached' });
@@ -638,6 +639,48 @@ module.exports = {
     // back to Free with one press: the line rests, and the page of the network is there again
     await mode(0).getByRole('button', { name: 'Choose Free' }).click(); await main.locator('[data-role=mode].yes h2', { hasText: 'Free' }).waitFor(); out.rests = await row.innerText();
     await go(p, 'home'); const box = main.locator('[data-role=share]'); await box.waitFor(); out.nets = [await box.getByLabel(/^X @/).count(), await box.getByLabel('X', { exact: true }).isEnabled()];
+    return out;
+  },
+  // an AI writes the first line: picked once, and from then on the line stands above the button before anything goes out
+  async ai_pick({ d, open, go, shot }) {
+    const p = await open({ width: 1366, height: 768 }), main = p.locator('#main'), box = main.locator('[data-role=share]'), dlg = p.locator('dialog[open]'), hook = box.locator('[data-role=hook]'), out = { found: [] }, seen = [];
+    const title = () => box.locator('h2').innerText(), first = () => box.locator('details .pre').evaluate((x) => x.textContent.split('\n')[0]), foot = () => box.getByRole('button', { name: 'Share', exact: true }).evaluate((x) => Math.round(x.getBoundingClientRect().bottom));
+    const other = (x) => p.waitForFunction((y) => { const t = document.querySelector('#main .sharing h2'); return t && t.innerText !== y; }, x), check = async (n) => { out.found.push(...await judge(p)); await shot(p, n); };
+    await p.context().route(/^https:/, (r) => { if (r.request().isNavigationRequest()) seen.push(r.request().url()); return r.fulfill({ contentType: 'text/html', body: '<h1>there</h1>' }); });
+    await box.waitFor(); await p.evaluate(AXE);
+    out.none = await hook.count(); out.offer = await box.locator('.todo > p', { hasText: 'first line' }).innerText();
+    await box.getByRole('button', { name: 'Let an AI write it' }).click(); await dlg.waitFor();
+    out.list = await dlg.locator('li button strong:visible').allInnerTexts(); out.says = await dlg.innerText(); await check('ai-list');
+    for (const s of await dlg.locator('summary').all()) await s.click();
+    out.all = await dlg.locator('li button:visible').count(); await check('ai-all');
+    await dlg.getByRole('button', { name: /^Claude Opus 5\.6/ }).click();
+    await dlg.getByLabel(/^The key from Anthropic/).fill(d.key); out.limit = await dlg.getByLabel(/^The most/).inputValue(); await dlg.getByLabel(/^Your password/).fill(d.phrase);
+    out.form = await dlg.innerText(); await check('ai-form');
+    await dlg.getByRole('button', { name: 'Let it write' }).click(); await dlg.waitFor({ state: 'detached' });
+    await hook.getByText('writes the first line').waitFor(); out.waits = await hook.innerText(); const before = await foot(); await check('ai-waits');
+    await hook.getByText('First line by').waitFor(); out.moved = await foot() - before; out.hook = await hook.locator('.first').innerText(); out.text = await first(); await check('ai-home');
+    // whoever likes the title better takes it with one press
+    await hook.getByRole('button', { name: 'Use the title instead' }).click(); await hook.getByText('First line by').waitFor({ state: 'detached' }); out.plain = [await title(), await first()];
+    // the next clip has its line, and it goes out as it stood there
+    const a = await title(); await box.getByRole('button', { name: 'Skip', exact: true }).click(); await other(a); await hook.getByText('First line by').waitFor();
+    const b = await title(); out.next = await hook.locator('.first').innerText();
+    await box.getByRole('button', { name: 'Share', exact: true }).click(); await other(b); await p.bringToFront(); out.sent = seen.filter((u) => u.startsWith('https://x.com/')).map((u) => new URL(u).searchParams.get('text'));
+    // the page about costs says who writes and what it took; another model is one press
+    await go(p, 'money'); const pen = main.locator('[data-role=pen]'); await pen.waitFor(); out.costs = await pen.innerText(); out.modes = await main.locator('[data-role=mode]').allInnerTexts(); await check('ai-costs');
+    await pen.getByRole('button', { name: 'Another model' }).click(); await dlg.waitFor(); out.now = await dlg.locator('[aria-current=true] strong').allInnerTexts(); await dlg.getByRole('button', { name: /^Claude Haiku 5\.5/ }).click();
+    await pen.getByText('Claude Haiku 5.5').first().waitFor(); out.asked = await dlg.count();
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(80); await pen.getByRole('button', { name: 'Another model' }).click(); await dlg.waitFor(); await check('ai-phone'); await p.keyboard.press('Escape');
+    await pen.getByRole('button', { name: 'The app itself' }).click(); await pen.getByRole('button', { name: 'Let an AI write it' }).waitFor(); out.end = await pen.innerText();
+    return out;
+  },
+  // a key that the company does not take any more is asked for in the same breath
+  async ai_key({ d, open, go }) {
+    const p = await open({ at: 'money', width: 1366, height: 768 }), pen = p.locator('#main [data-role=pen]'), dlg = p.locator('dialog[open]'), out = {};
+    await pen.getByRole('button', { name: 'Another model' }).click(); await dlg.getByRole('button', { name: /^Claude Haiku 5\.5/ }).click();
+    await dlg.getByLabel(/^The key from Anthropic/).waitFor(); out.says = await dlg.locator('[role=alert]').innerText();
+    await dlg.getByLabel(/^The key from Anthropic/).fill(d.key); await dlg.getByLabel(/^Your password/).fill(d.phrase); await dlg.getByRole('button', { name: 'Let it write' }).click(); await dlg.waitFor({ state: 'detached' });
+    await pen.getByText('Claude Haiku 5.5').first().waitFor(); out.now = await pen.innerText();
+    await go(p, 'home'); out.home = await p.locator('#main [data-role=hook]').innerText();
     return out;
   },
   // set to Paid with nothing connected: nothing can go out, so Home says what to do
@@ -1677,6 +1720,7 @@ module.exports = {
       fill(box, row('new'), row('a'), row('b'), row('c'), row('d')); // others arrive
       await new Promise((k) => setTimeout(k, 0));
       const come = [box.children.length, document.activeElement === input, box.children[2] === b];
+      see.disconnect();
       fill(box, row('c'), row('b'), row('a')); // another order: whatever has to move moves, and nothing is lost or doubled
       const order = [...box.children].map((x) => x._key).join('');
       // the same without keys: a list and a note disappear above the field somebody is typing in
@@ -1692,7 +1736,15 @@ module.exports = {
       three.querySelector('input').focus();
       fill(three, 'words', h('p', 'and this'), field({}), h('ul', h('li', 'elsewhere')));
       plain.push(document.activeElement?.name === 'x', [...three.childNodes].map((x) => x.nodeName).join(' '), three.textContent);
-      return { gone, come, moved: moved.join(' '), order, same: box.children[1] === b, plain };
+      // a bar grows on the open page: the rules of the page let no style in as text, so it has to be set another way
+      const bar = document.createElement('div'), full = (n) => h('span', { css: n && { width: `${n}%` } });
+      document.body.append(bar);
+      const grows = [10, 60, null].map((n) => { fill(bar, full(n)); return bar.firstChild.style.width; });
+      // the globe has a name from its first moment, also before it knows what to show
+      const { openStage } = await import('/js/scene.js'), root = document.createElement('div'), named = [];
+      document.body.append(root);
+      for (const flat of [false, true]) { const s = await openStage(root, { pin: () => null, lost: () => {} }, flat, flat); named.push(root.querySelector('canvas').getAttribute('aria-label')); s.close(); }
+      return { gone, come, moved: moved.join(' '), order, same: box.children[1] === b, plain, grows, named };
     });
   },
 

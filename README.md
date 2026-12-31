@@ -13,7 +13,7 @@ Beside that it can post videos of your own: it finds the best moments, finishes 
 
 ## What works, and what does not yet
 
-State of 29 December 2026. "Tested" means automated tests; it does not mean used by real people.
+State of 31 December 2026. "Tested" means automated tests; it does not mean used by real people.
 
 | Part | State |
 | --- | --- |
@@ -23,6 +23,7 @@ State of 29 December 2026. "Tested" means automated tests; it does not mean used
 | Sharing on X, Facebook, Threads, YouTube, WhatsApp, Telegram, Reddit, Bluesky, LinkedIn | Built and tested in a browser with stand-ins for the networks' pages; not yet with real accounts. You press the last button on each network yourself |
 | Posting by itself: X, Facebook pages, LinkedIn and Threads through Buffer; Telegram, Discord, Bluesky and Mastodon directly; X through its own paid door; others through Zapier, Make, IFTTT or n8n | Built and tested with stand-ins that answer like these networks; no real post has been made yet. You connect each one once |
 | Free, paid, or both | One switch on the page Costs, with a limit for each month that the app never passes. In Free nothing can cost money. The prices are those of 29 December 2026 |
+| An AI for the first line of a post, if you want one | All current Claude and GPT models to pick from, each with its price. It takes a key of your own from Anthropic or OpenAI, and never more than your limit. Built with the official packages of both and tested with stand-ins that answer like these companies; no real answer has been paid for yet. Without it the app writes the post itself, for nothing |
 | Sharing on TikTok, Instagram and YouTube Shorts | They take no links from elsewhere. A clip that lives on TikTok or Instagram gets a button for the repost in its own app |
 | Podcasts | Not covered: no podcast network takes links |
 | Learning from what you share and skip | Works; can be switched off and forgotten |
@@ -92,4 +93,4 @@ The browser opens `http://127.0.0.1:8728`. Type your name and choose a password;
 
 ## Whose work is in it
 
-The code was written for this project. No licence has been chosen for it yet, so all rights stay with the owner of this repository. Parts of others, with their licence texts beside them: Three.js (MIT), the typefaces B612, Be Vietnam Pro, Gothic A1, Poppins and Zen Kaku Gothic New (SIL Open Font License), axe-core (MPL 2.0, used by the tests only), the face finder YuNet (MIT). Two stills in `tests/data` come from the film Spring, (CC) Blender Foundation, CC BY 4.0. The maps are Natural Earth, public domain. The voices of Supertonic 3 come under OpenRAIL-M, whose terms the owner has to accept before a public post; Whisper and Silero come under MIT.
+The code was written for this project. No licence has been chosen for it yet, so all rights stay with the owner of this repository. Parts of others, with their licence texts beside them: Three.js (MIT), the typefaces B612, Be Vietnam Pro, Gothic A1, Poppins and Zen Kaku Gothic New (SIL Open Font License), axe-core (MPL 2.0, used by the tests only), the face finder YuNet (MIT). The installer fetches the Python packages with a checksum for each: `packaging/core.in` names them, among them the official ones of Anthropic and OpenAI (both Apache 2.0), which the app loads only after you picked one of their models. Two stills in `tests/data` come from the film Spring, (CC) Blender Foundation, CC BY 4.0. The maps are Natural Earth, public domain. The voices of Supertonic 3 come under OpenRAIL-M, whose terms the owner has to accept before a public post; Whisper and Silero come under MIT.

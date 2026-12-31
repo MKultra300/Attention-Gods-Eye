@@ -8,6 +8,7 @@ from ..kernel.errors import Conflict, Invalid
 from ..viral import board, costs, lines, share
 from .actions import F, O, act, tx
 from .door import Ask, Door
+from .pen import seen
 
 
 def _names(q: Ask, i: str, to: list[str]) -> list[str]:
@@ -15,20 +16,19 @@ def _names(q: Ask, i: str, to: list[str]) -> list[str]:
     return [share.PLACES[k][0] if k in share.PLACES else own for k in to]
 
 
-def _and(n: list[str]) -> str:
-    return " and ".join([", ".join(n[:-1]), n[-1]] if len(n) > 1 else n)
+_and = costs.those
 
 
 @act("share.out", "Share", "edition.approve", view="home", ref=True, words="repost link send spread viral x facebook threads youtube whatsapp telegram reddit bluesky linkedin tiktok instagram",
      text="The app opens each network with the finished text and the link of the clip, and you press the last button there. Networks that you have connected get it at once. Nothing is downloaded or copied.")
 def _(q):
-    i, to = q.want("id"), list(dict.fromkeys(q.want("to", list)))
+    i, to, by = q.want("id"), list(dict.fromkeys(q.want("to", list))), q.want("by", default="", most=80)
     own = {a["id"]: a["label"] for a in accounts.lines(q.core.store.c, q.ws)}
     pages, sent = [k for k in to if k not in own], [own[k] for k in to if k in own]
     go = bool(pages) and q.want("open", bool, default=False) and _opens(q)
-    new = tx(q, lambda c: share.out(q.core, c, q.ws, i, to, q.actor))
+    new = tx(q, lambda c: share.out(q.core, c, q.ws, i, to, q.actor, by))
     if go:
-        at = {k["key"]: k["address"] for k in share.ready(q.core, q.ws, i)["links"]}
+        at = {k["key"]: k["address"] for k in share.ready(q.core, q.ws, i, by=by)["links"]}
         try:
             browse.pages([at[k] for k in pages])
         except (OSError, ValueError) as e:
@@ -172,7 +172,7 @@ def page(q: Ask) -> dict:
     la = q.query.get("lang") or ""
     if la and la not in share.LANG:
         raise Invalid("This language is not on the list.", field="lang")
-    return {**share.listing(q.core, q.ws, w, la, q.query.get("clip") or ""), "opens": _opens(q), "practice": _practice(q), "kinds": kinds(q)}
+    return {**share.listing(q.core, q.ws, w, la, q.query.get("clip") or ""), "pen": seen(q), "opens": _opens(q), "practice": _practice(q), "kinds": kinds(q)}
 
 
 def register(d: Door) -> None:

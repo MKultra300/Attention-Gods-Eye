@@ -4,6 +4,7 @@ import { LANGS, ago, count, day, lang, plural, stamp, time } from "./fmt.js";
 import { act, barred, button, dialog, run, toast } from "./forms.js";
 import { read } from "./net.js";
 import { because, choose, copy, out, thumb, wait } from "./parts.js";
+import { hook, offer, wish } from "./pen.js";
 import { store } from "./store.js";
 
 export const WINDOWS = { hour: "Hour", day: "Day", week: "Week", month: "Month" };
@@ -99,7 +100,7 @@ async function give(x, d, ctx) {
   }
   busy = true;
   try {
-    const all = to.length === pages.length, r = await run("share.out", { id: x.id, to: [...own, ...to].map((n) => n.key), open: !!d.opens }, { quiet: true });
+    const all = to.length === pages.length, r = await run("share.out", { id: x.id, to: [...own, ...to].map((n) => n.key), open: !!d.opens, by: x.by }, { quiet: true });
     if (!r) return;
     if (all) next(x);
     choose(ctx, { clip: all ? "" : x.id });
@@ -133,7 +134,7 @@ function foot(d) {
   const r = d.recent[0], fresh = r && store.now() - r.at < 3_600_000;
   return [d.alone.length > 0 && h("p.sub", { key: "alone" }, `By itself: ${d.alone.map((a) => `${a.label}, next at ${at(a.next)}`).join("; ")}.`),
     fresh && h("p.sub", { key: "last" }, "Last shared: ", h("span", { lang: r.lang || null }, `“${r.title}”`), ` on ${names(r.to)}, ${ago(r.at, store.now())}. `, h("a", { href: "#/post" }, d.today.clips > 1 ? `All ${d.today.clips} of today` : "See it")),
-    d.needs.includes("youtube_trends") && store.can("secret.write") && h("p.sub", { key: "key" }, "YouTube’s own list is missing. It needs a free key of yours. ", button("source.key", { key: "youtube_trends" }, { label: "Connect it", of: "YouTube’s list", cls: "link small", perm: "secret.write" }))];
+    d.needs.includes("youtube_trends") && store.can("secret.write") && h("p.sub", { key: "key" }, "YouTube’s own list is missing. It needs a free key of yours. ", button("source.key", { key: "youtube_trends" }, { label: "Connect it", of: "YouTube’s list", cls: "link small", perm: "secret.write" })), offer(d)];
 }
 
 const step = (role, ...kids) => h("section.sharing", { key: "sharing", "data-role": role, "aria-label": "The next clip" }, kids);
@@ -150,11 +151,12 @@ export function panel(d, ctx) {
   const all = nets(x, d), left = all.filter((n) => n.on && !n.done), part = x.begun && left.length > 0, role = barred("edition.approve"), stopped = ["install", `ws:${store.ws}`].some((k) => store.state.stop.scopes[k]?.stopped);
   const shut = d.costs === "paid" && !all.length; // set to Paid with nothing connected: no page opens, and nothing goes by itself
   const no = role || (stopped ? "Everything is stopped. Start again first." : left.length || x.done.length ? "" : "Choose at least one network."), paste = left.filter((n) => n.paste).map((n) => n.name), next = d.clips.filter((c) => c.id !== x.id && !gone.has(c.id)).slice(0, 8);
+  if (!shut && !stopped && left.length) wish(x, d, next[0]);
   const done = x.done.length > 0 && !left.length, own = left.filter((n) => n.line).map((n) => n.name), pages = left.filter((n) => !n.line).map((n) => n.name);
   return step("share", bar(d, ctx),
     h("div.screen.wide", { key: "screen", class: playing === x.id && TALL.includes(x.platform) ? "tall" : "" }, screen(x, ctx)),
     h("div.todo", { key: "todo" }, h("div", { key: "what" }, h("h2", { lang: x.lang || null }, out(x.url, x.title)), h("p", why(x, d.window)), h("p.sub", [x.creator && `By ${x.creator}`, x.lang && lang(x.lang), x.published_at && `published ${ago(x.published_at, store.now())}`].filter(Boolean).join(", "))),
-      x.because && h("p.sub", { key: "because" }, x.because), !d.channel && mine(d, ctx),
+      x.because && h("p.sub", { key: "because" }, x.because), !d.channel && mine(d, ctx), !shut && hook(x, d),
       shut ? [because("Connect a network first: the app is set to Paid, so no page opens and everything goes out by itself."), h("div.actions", { key: "do" }, more(d, "primary huge"), h("a.btn.huge.quiet", { href: "#/money" }, "Choose Free or Both"))]
       : h("div.actions", { key: "do" }, done ? h("button.primary.huge", { key: "go", type: "button", onclick: () => look(ctx, {}) }, icon("right", 22), "Next clip")
         : h("button.primary.huge", { key: "go", type: "button", "aria-disabled": no ? "true" : null, onclick: () => (no ? toast(no, { tone: "bad" }) : give(x, d, ctx)) }, icon("send", 22), part ? `Next: ${left[0].name}` : "Share"),

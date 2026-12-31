@@ -6,7 +6,7 @@
 **Goal:** one nontechnical owner finds the most viral clips and shares them on every network with one press, and runs, updates and changes the app from inside. Since 29 December 2026 this loop comes first (BRIEF, amendments 10 and 11); the film factory below serves the owner's own videos.
 **Place:** by the owner's decision of 30 December 2026 the `main` branch of the owner's repository holds this system, and every installation and the update button read it. The other team's last version stays in its history as commit `eed15150fd37ce795c478bb6c1292e4b675e696e`. New work is done on a branch `claude/…`, tested there by GitHub's computers, and goes to `main` with the owner's yes.
 **Architecture:** `docs/ARCHITECTURE.md`. **Spec:** `docs/BRIEF.md` (27 checks).
-**Stack:** Python ≥3.12 standard library + `cryptography`; SQLite; media venv (skia-python, numpy, sherpa-onnx, FFmpeg); plain JS + vendored Three.js.
+**Stack:** Python ≥3.12 standard library + `cryptography`, and `anthropic` and `openai` for the owner who picks one of their models; SQLite; media venv (skia-python, numpy, sherpa-onnx, FFmpeg); plain JS + vendored Three.js.
 
 ## Global constraints
 

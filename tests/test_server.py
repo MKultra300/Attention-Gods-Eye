@@ -117,8 +117,8 @@ class Table(CoreCase):
         app = App(self.core, 0, 8728)
         self.addCleanup(app.server_close)
         without = {r.name for r in app.door.rows if r.method == "POST" and r.perm in STEP_UP and not r.step_up}
-        signed = {"update.trust", "update.distrust", "update.standing", "update.approve", "update.back", "update.renew", "line.connect", "line.change", "costs.choose"}  # the passphrase in their own form makes the signature: see test_updates.OnThePage, test_lines.Connect and test_costs.Switch
-        self.assertEqual(without, signed | {"source.toggle", "recovery.look", "change.hidden", "change.reject", "change.trial", "line.end"})  # reversible, reading a channel, stricter, a permission that ends, and the owner's private look at a copy
+        signed = {"update.trust", "update.distrust", "update.standing", "update.approve", "update.back", "update.renew", "line.connect", "line.change", "costs.choose", "ai.choose"}  # the passphrase in their own form makes the signature: see test_updates.OnThePage, test_lines.Connect and test_costs.Switch
+        self.assertEqual(without, signed | {"source.toggle", "recovery.look", "change.hidden", "change.reject", "change.trial", "line.end", "ai.forget"})  # reversible, reading a channel, stricter, a permission or a key that ends, and the owner's private look at a copy
         opened = {r.path for r in app.door.rows if r.perm == OPEN}
         self.assertEqual(opened, {"/api/session", "/connect/youtube/callback", "/api/login", "/api/setup"})
 

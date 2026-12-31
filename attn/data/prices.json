@@ -12,6 +12,7 @@
   {"what": "Facebook page, LinkedIn, Threads", "free": "Through Buffer’s free plan by themselves: up to three channels, about 16 posts a day for each. For the others the page opens.", "paid": "Buffer’s paid plan: $6.00 a month for each channel, as many as you like."},
   {"what": "Telegram, Discord, Bluesky, Mastodon", "free": "The app posts there itself. These networks take nothing for it.", "paid": "Nothing to buy."},
   {"what": "YouTube posts, WhatsApp, Reddit, Repost on TikTok and Instagram", "free": "The page opens with the finished text, and you press the last button.", "paid": "The app has no paid door there. In Paid they are left out."},
+  {"what": "The first line of a post", "free": "The app itself writes it, with the title of the clip.", "paid": "A Claude or GPT model with a key of your own: $0.02 to $28.50 for 100 clips, by the model that you pick."},
   {"what": "Speech, captions and video", "free": "Runs on this computer.", "paid": "Nothing to buy."},
   {"what": "Day and night", "free": "A computer of yours that stays on. It costs electricity.", "paid": "A rented computer. The app knows no price for that."},
   {"what": "Updates and repairs", "free": "From GitHub, by a button in the app.", "paid": "Nothing to buy."}

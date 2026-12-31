@@ -64,6 +64,20 @@ Connected once, a network takes the link from the app itself: no page opens, and
 * **Disconnect** ends the permission and deletes the key here. A week before a permission ends, the inbox asks you to renew it.
 * **Pause a channel** and **Stop all publishing** work here too.
 
+## An AI for the first line
+
+The first line decides whether people stop. The app takes the title of the clip, for nothing. If you like, a model of Claude or GPT writes the line instead.
+
+1. Press **Let an AI write it** below the clip on [Home](#/home), or on [Costs](#/money), and pick a model. Each one shows what 100 clips cost, from two cents to a few dollars.
+2. The first time the form asks for a key from Anthropic or OpenAI. It links to the page where you make one. A ChatGPT or Claude subscription does not pay for this: the key has a small credit of its own.
+3. The line stands above **Share** before anything goes out. If you don't like it, press **Use the title instead**.
+
+* Another model later is one press, and so is going back to the app itself.
+* The model is told the title, the language and the subject of the clip, nothing else. The link, the maker's name and the way to your channel are always written by the app.
+* Clips from YouTube's own list keep their title, because YouTube does not allow its data to be used for this.
+* When a model does not answer, wants a new key or your limit is reached, the title goes out as before. The app tries again by itself and tells you in the inbox if it needs you.
+* In **Free** the AI rests, because it costs money.
+
 ## It learns
 
 After six choices the app brings clips like those you share to the front, by language, subject, length and maker. A clip moves by a few places at most, and the reason stands beside it. [Post](#/post) says what it learned, and there you switch it off or make it forget. The counts stay on this computer.
@@ -143,7 +157,7 @@ Start with **Only you** as the audience. A private post proves that the way work
 * **Paid:** everything goes out by itself and no page opens. What the app has no door to is left out.
 * **Both:** free where it is free, paid where that saves you a press.
 
-Paid and Both ask for your password and for the most that the app itself may spend in a month. Only posts through X's own door are paid by the app: their price is put aside before anything leaves, and at the limit nothing more goes there. Buffer and other services bill you themselves; the limit does not hold them. On the first day of a month the count starts again.
+Paid and Both ask for your password and for the most that the app itself may spend in a month. The app itself pays for two things only: posts through X's own door, and first lines by an AI. The price is put aside before anything leaves, and at the limit nothing more is bought. Buffer and other services bill you themselves; the limit does not hold them. On the first day of a month the count starts again.
 
 **Paying is seldom needed:** with three networks or fewer beside Telegram, Discord, Bluesky and Mastodon, Buffer's free plan is enough, up to about 16 clips a day.
 
