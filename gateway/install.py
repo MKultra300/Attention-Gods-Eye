@@ -222,7 +222,8 @@ class Mac(Service):
         self.run("launchctl", "bootout", f"{self.domain}/{SLUG}")
 
     def browse(self, url: str) -> None:
-        if self.run("/usr/bin/open", "-b", "com.google.Chrome", url)[0]:  # Chrome first, like the pages of the networks (attn/browse.py). This Mac has none
+        code, said = self.run("/usr/bin/open", "-b", "com.google.Chrome", url)  # Chrome first, like the pages of the networks
+        if code and "-1712" not in said:  # this Mac has none. One that is only slow to answer opens the page all the same (attn/browse.py)
             self.run("/usr/bin/open", url)
 
     def alert(self, text: str) -> None:

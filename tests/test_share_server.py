@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import os
 import stat
-import subprocess
 import sys
 import tempfile
 import threading
@@ -140,20 +139,36 @@ class Pages(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     browse.pages([self.ADDRESS, bad])
 
-    def test_a_mac_opens_them_in_chrome_and_without_chrome_in_its_own_browser(self):
-        two, ran = [self.ADDRESS, "https://www.threads.com/"], []
+    TWO, CHROME = [ADDRESS, "https://www.threads.com/"], ["-b", "com.google.Chrome"]
 
-        def run(cmd, check=False, **k):
-            ran.append(cmd)
-            r = subprocess.CompletedProcess(cmd, int("-b" in cmd and not chrome))
-            if check:
-                r.check_returncode()
-            return r
-        with mock.patch.object(browse.sys, "platform", "darwin"), mock.patch.object(browse.subprocess, "run", run):
-            for chrome, want in ((True, [["/usr/bin/open", "-b", "com.google.Chrome", *two]]), (False, [["/usr/bin/open", "-b", "com.google.Chrome", *two], ["/usr/bin/open", *two]])):
-                ran.clear()
-                browse.pages(two)
-                self.assertEqual(ran, want)
+    def mac(self, chrome: str, other: str = "exit 0") -> list[list[str]]:
+        """What a Mac was told when its command answers like this. The answers are those of a real one (macOS 26.7)."""
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        (d / "open").write_text(f'#!/bin/sh\necho "$*" >> {d}/got\nif [ "$1" = -b ]; then {chrome}; else {other}; fi\n')
+        (d / "open").chmod(0o755)
+        try:
+            with mock.patch.object(browse.sys, "platform", "darwin"), mock.patch.object(browse, "way", lambda: [str(d / "open")]), mock.patch.object(browse, "WAIT", 1.5):
+                browse.pages(self.TWO)
+        finally:
+            self.told = [x.split(" ") for x in (d / "got").read_text().splitlines()]
+        return self.told
+
+    def test_a_mac_opens_them_in_chrome_and_without_chrome_in_its_own_browser(self):
+        self.assertEqual(self.mac("exit 0"), [[*self.CHROME, *self.TWO]])
+        none = "echo 'LSCopyApplicationURLsForBundleIdentifier() failed while trying to determine the application with bundle identifier com.google.Chrome.' >&2; exit 1"
+        self.assertEqual(self.mac(none), [[*self.CHROME, *self.TWO], self.TWO])
+        with self.assertRaises(OSError):
+            self.mac(none, "exit 1")
+
+    def test_a_busy_browser_does_not_get_the_pages_twice(self):
+        """It answers too late for the command of the Mac, which then speaks of an error. The pages open all the same."""
+        self.assertEqual(self.mac("echo '_LSOpenURLsWithCompletionHandler() failed with error -1712 for the URLs https://x.com/ and https://www.threads.com/.' >&2; exit 1"), [[*self.CHROME, *self.TWO]])
+
+    def test_nobody_waits_for_a_browser_that_starts_or_for_a_question_of_the_mac(self):
+        t = time.time()
+        self.assertEqual(self.mac("exec sleep 6"), [[*self.CHROME, *self.TWO]])
+        self.assertLess(time.time() - t, 4)
 
     @unittest.skipIf(sys.platform == "darwin", "a Mac has its own command")
     def test_a_computer_with_a_screen_gets_each_page_once_and_word_for_word(self):

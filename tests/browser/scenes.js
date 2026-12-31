@@ -1473,7 +1473,7 @@ module.exports = {
     const url = `http://127.0.0.1:${d.port}/`, found = [], KEY = 'four quiet green rivers';
     const at = async (o) => { const c = await browser.newContext({ reducedMotion: 'reduce', timezoneId: 'Asia/Seoul', ...o }), p = await c.newPage(); p.setDefaultTimeout(8000); await p.goto(url); await p.waitForSelector('input[name=phrase]'); await p.evaluate(AXE); return p; };
     const plain = async (p) => (await p.evaluate(async () => { const a = await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] }); return [...a.violations.map((v) => `${v.id}: ${v.nodes[0].target.join(' ')}`), ...(document.documentElement.scrollWidth > innerWidth ? ['too wide'] : []), ...(document.querySelectorAll('h1').length === 1 ? [] : ['not one heading'])]; }));
-    const asked = (p) => p.locator('#main input:visible').evaluateAll((l) => l.map((x) => x.name)), looks = { light: { viewport: { width: 1280, height: 800 } }, dark: { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' }, phone: { viewport: { width: 390, height: 844 } }, narrow: { viewport: { width: 320, height: 640 } } };
+    const asked = (p) => p.locator('#main input:visible').evaluateAll((l) => l.map((x) => x.name)), looks = { light: { viewport: { width: 1280, height: 800 } }, dark: { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' }, phone: { viewport: { width: 390, height: 844 } }, narrow: { viewport: { width: 320, height: 640 } }, mac: { viewport: { width: 1440, height: 764 } }, small: { viewport: { width: 1024, height: 640 } } };
     let first;
     for (const [n, o] of Object.entries(looks)) {
       const p = await at(o);
@@ -1483,6 +1483,10 @@ module.exports = {
       if (b.y + b.height > o.viewport.height) found.push(`first, ${n}: the button is below the edge`);
       const eye = p.locator('#look');
       if (await eye.isVisible()) { await p.waitForSelector('#look[data-kind=globe]'); await p.waitForTimeout(300); if (await p.locator('#look .lids path').count() !== 3) found.push(`first, ${n}: the eye is not drawn`); } else if (n !== 'narrow') found.push(`first, ${n}: no eye`);
+      const [off, shape, below] = await p.evaluate(() => { const r = document.documentElement, a = document.querySelector('.door').getBoundingClientRect(), e = document.querySelector('#look .lids path')?.getBoundingClientRect(); return [Math.round(a.left - (r.clientWidth - a.right)), e?.width ? e.width / e.height : 2, r.scrollHeight - innerHeight]; });
+      if (Math.abs(off) > 1) found.push(`first, ${n}: the page stands ${off} points beside the middle`);
+      if (shape < 1.25) found.push(`first, ${n}: the eye stands upright`);
+      if (o.viewport.width > 900 && below > 0) found.push(`first, ${n}: ${below} points lie below the edge`);
       await shot(p, `begin-${n}`);
     }
     const p = await at(looks.light), say = p.locator('#main [role=alert]');

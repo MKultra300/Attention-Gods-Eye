@@ -1,6 +1,12 @@
 <!-- class: REFERENCE · what is new in each version, in plain words. The app shows it before an update. -->
 # What is new
 
+## 1.0.21
+
+* On a busy Mac the pages of your networks opened twice, in Chrome and in Safari, and Share kept you waiting. Now they open once, and the next clip is there at once.
+* The first page, where you choose your name and password, stands in the middle again, and its eye keeps its shape in small windows.
+* **Captions on older computers:** with an older processor of Intel or AMD the app lost up to a third of the words spoken in your own videos. Now it hears all of them. Macs with an Apple chip do not have this fault.
+
 ## 1.0.20
 
 * On a Mac the app opens in Google Chrome, and so do the pages of your networks when you press Share. Without Chrome they open in your usual browser, as before.

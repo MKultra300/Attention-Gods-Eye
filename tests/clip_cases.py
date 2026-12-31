@@ -36,6 +36,17 @@ def talk(*lines, lang="en", start=0.0, gap=0.3, pace=2.6) -> list[dict]:
 
 
 class Sentences(unittest.TestCase):
+    def test_the_listener_counts_exactly_where_the_fast_way_runs_over(self):
+        """On a processor of Intel or AMD without VNNI it lost a third of the words: 54 of 82 in a talk of 23 seconds. Counting exactly it hears all of them there as well."""
+        import sherpa_onnx as so
+        for machine, exact in (("x86_64", True), ("AMD64", True), ("arm64", False), ("aarch64", False)):
+            with mock.patch.object(so.OfflineRecognizer, "from_whisper") as made, mock.patch("platform.machine", lambda machine=machine: machine):
+                listen.ear(Path("models"))
+            name, _, file = made.call_args.kwargs.get("provider", "cpu").partition(":")
+            self.assertEqual((name, bool(file)), ("cpu", exact), machine)
+            if exact:
+                self.assertEqual([x for x in Path(file).read_text().splitlines() if not x.startswith("#")], ["SessionConfig.session.x64quantprecision=1"])
+
     def test_a_sentence_that_was_heard_in_two_parts_is_one_again(self):
         x = np.concatenate([tone(4), np.zeros(HZ // 4, np.float32), tone(6)])
         s = clip.sentences([{"t0": 0.0, "t1": 4.0, "text": " This is the Moon. But will it really look any"}, {"t0": 4.25, "t1": 10.0, "text": " different? In May it was far away."}], x, "en")

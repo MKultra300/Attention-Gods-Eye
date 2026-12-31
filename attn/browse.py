@@ -9,6 +9,8 @@ import subprocess
 import sys
 
 SAFE = re.compile(r"https://[a-z0-9.-]+/[!-~]{0,8000}")  # pages of the web, nothing else, and no blank or line end in them
+WAIT = 5  # seconds. A browser that runs answers in a fifth of one, and Chrome starts in three
+SLOW = b"-1712"  # what a Mac says when the browser was too busy to answer. The pages open all the same, and a second try would open them twice
 QUIET = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
 
 
@@ -32,11 +34,14 @@ def pages(urls: list[str]) -> None:
         raise OSError("This computer has no browser of its own here.")
     if sys.platform == "darwin":
         for by in (["-b", "com.google.Chrome"], []):  # Chrome first, where the app itself opens too (gateway/install.py), then whatever this Mac uses
+            p = subprocess.Popen([*cmd, *by, *urls], start_new_session=True, **{**QUIET, "stderr": subprocess.PIPE})
             try:
-                if not subprocess.run([*cmd, *by, *urls], timeout=20, **QUIET).returncode:
-                    return
-            except subprocess.SubprocessError as e:  # it may still open them: a second try would open them twice
-                raise OSError(str(e)) from e
+                said = p.communicate(timeout=WAIT)[1]
+            except subprocess.TimeoutExpired:  # the browser is starting, or macOS asks something first: the pages come after that
+                p.stderr.close()
+                return
+            if not p.returncode or SLOW in said:
+                return
         raise OSError("No browser could be opened.")
     for i, u in enumerate(urls):
         p = subprocess.Popen([*cmd, u], start_new_session=True, **QUIET)

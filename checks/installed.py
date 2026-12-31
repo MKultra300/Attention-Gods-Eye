@@ -62,6 +62,12 @@ class Failed(Exception):
     pass
 
 
+def chip() -> str:
+    """The name of this processor. The part that listens reckons in another way on older ones."""
+    r = run("sysctl", "-n", "machdep.cpu.brand_string") if sys.platform == "darwin" else run("grep", "-m1", "model name", "/proc/cpuinfo")
+    return r.stdout.split(":")[-1].strip() or platform.machine()
+
+
 def must(yes: object, why: str) -> None:
     if not yes:
         raise Failed(why)
@@ -276,8 +282,8 @@ class Life:
         s, secs = {x["codec_name"]: x for x in q["streams"]}, float(q["format"]["duration"])
         must({"h264", "aac"} <= set(s) and (s["h264"]["width"], s["h264"]["height"]) == (1080, 1920), json.dumps(q)[:400])
         must(8 <= secs <= 60, f"The clip is {secs} s long.")
-        must(re.search(r"nobody|rule|trade|afternoon", words), f"The captions do not hold what was said: {words[:300]}")
-        return f"“{c['title']}”, {secs:.1f} s, 1080 × 1920, {took:.0f} s after the file was handed in, with the part that listens fetched on the way ({len(set(said))} steps seen)."
+        must(re.search(r"nobody|rule|trade|afternoon", words), f"The captions do not hold what was said, on {chip()}: {words[:300]!r}")
+        return f"“{c['title']}”, {secs:.1f} s, 1080 × 1920, {took:.0f} s after the file was handed in, with the part that listens fetched on the way ({len(set(said))} steps seen). Heard on {chip()}."
 
     def crash(self) -> str:
         """The supervisor is killed"""

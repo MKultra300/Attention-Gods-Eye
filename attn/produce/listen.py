@@ -1,6 +1,7 @@
 """An independent ear: a different model writes down what it hears in the finished file."""
 from __future__ import annotations
 
+import platform
 import subprocess
 import unicodedata
 from pathlib import Path
@@ -9,6 +10,7 @@ import numpy as np
 
 EAR = "sherpa-onnx-whisper-turbo"
 HZ = 16000
+EXACT = Path(__file__).parents[1] / "data" / "exact.cfg"
 
 
 def audio(path: Path) -> np.ndarray:
@@ -23,7 +25,7 @@ def ear(models: Path, threads: int = 4):
     import sherpa_onnx as so
     d = Path(models) / EAR
     return so.OfflineRecognizer.from_whisper(encoder=str(d / "turbo-encoder.int8.onnx"), decoder=str(d / "turbo-decoder.int8.onnx"), tokens=str(d / "turbo-tokens.txt"), num_threads=threads,
-                                             language="", task="transcribe", enable_segment_timestamps=True)
+                                             language="", task="transcribe", enable_segment_timestamps=True, provider=f"cpu:{EXACT}" if platform.machine().lower() in ("x86_64", "amd64") else "cpu")
 
 
 def heard(r, x: np.ndarray, lang: str):

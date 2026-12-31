@@ -336,10 +336,11 @@ class Ways(Case):
         self.ran.clear()
         s.browse(url)
         self.assertEqual(self.ran, [["/usr/bin/open", "-b", "com.google.Chrome", url]])
-        s.run = lambda *a, **k: (self.ran.append(list(a)), (1 if "-b" in a else 0, ""))[1]
-        self.ran.clear()
-        s.browse(url)
-        self.assertEqual(self.ran, [["/usr/bin/open", "-b", "com.google.Chrome", url], ["/usr/bin/open", url]])
+        for said, want in (("LSCopyApplicationURLsForBundleIdentifier() failed", 2), ("_LSOpenURLsWithCompletionHandler() failed with error -1712 for the URL", 1)):  # there is no Chrome; Chrome is busy, and opens it all the same
+            s.run = lambda *a, **k: (self.ran.append(list(a)), (1, said) if "-b" in a else (0, ""))[1]
+            self.ran.clear()
+            s.browse(url)
+            self.assertEqual(self.ran, [["/usr/bin/open", "-b", "com.google.Chrome", url], ["/usr/bin/open", url]][:want])
 
     def test_a_mac_is_told_that_the_icon_changed(self):
         """It goes on showing the old drawing until the app has a new date and stands in its list anew."""
