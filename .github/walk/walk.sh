@@ -19,5 +19,5 @@ pkill -x "Google Chrome" || true; sleep 3
 "${CHROMEWEBDRIVER:?}/chromedriver" --port=4477 > "$t/driver.txt" 2>&1 & sleep 2
 python3 .github/walk/walk.py http://127.0.0.1:4477 http://127.0.0.1:8728 "$t/pics" chrome 2>&1 | tee "$t/said.txt" || bad=1
 echo "::notice title=The walk::$(paste -sd '~' - < "$t/said.txt" | sed 's/~/%0A/g' | cut -c1-3900)"
-for n in opened-3 opened-12 0-missing welcome home screen shared page-viral page-money; do if [ -f "$t/pics/$n.png" ]; then show "$n"; fi; done
+for n in opened-3 opened-12 0-missing welcome home screen-slow screen shared page-viral page-money; do if [ -f "$t/pics/$n.png" ]; then show "$n"; fi; done
 exit "$bad"

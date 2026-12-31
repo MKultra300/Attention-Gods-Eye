@@ -222,8 +222,11 @@ class Mac(Service):
         self.run("launchctl", "bootout", f"{self.domain}/{SLUG}")
 
     def browse(self, url: str) -> None:
-        code, said = self.run("/usr/bin/open", "-b", "com.google.Chrome", url)  # Chrome first, like the pages of the networks
-        if code and "-1712" not in said:  # this Mac has none. One that is only slow to answer opens the page all the same (attn/browse.py)
+        for _ in range(15):  # half a minute. With -1712 a busy browser did not take the page, and it has to be handed over again (attn/browse.py)
+            code, said = self.run("/usr/bin/open", "-b", "com.google.Chrome", url)  # Chrome first, like the pages of the networks
+            if not code or "-1712" not in said:
+                break
+        if code:  # this Mac has none, or it hangs
             self.run("/usr/bin/open", url)
 
     def alert(self, text: str) -> None:

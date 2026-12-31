@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import os
+import re
+import signal
 import stat
+import subprocess
 import sys
 import tempfile
 import threading
@@ -141,7 +144,7 @@ class Pages(unittest.TestCase):
 
     TWO, CHROME = [ADDRESS, "https://www.threads.com/"], ["-b", "com.google.Chrome"]
 
-    def mac(self, chrome: str, other: str = "exit 0") -> list[list[str]]:
+    def mac(self, chrome: str, other: str = "exit 0", later: float = 0) -> list[list[str]]:
         """What a Mac was told when its command answers like this. The answers are those of a real one (macOS 26.7)."""
         d = Path(tempfile.mkdtemp())
         self.addCleanup(__import__("shutil").rmtree, d, True)
@@ -152,23 +155,34 @@ class Pages(unittest.TestCase):
                 browse.pages(self.TWO)
         finally:
             self.told = [x.split(" ") for x in (d / "got").read_text().splitlines()]
-        return self.told
+        time.sleep(later)
+        return [x.split(" ") for x in (d / "got").read_text().splitlines()]
 
     def test_a_mac_opens_them_in_chrome_and_without_chrome_in_its_own_browser(self):
-        self.assertEqual(self.mac("exit 0"), [[*self.CHROME, *self.TWO]])
+        self.assertEqual(self.mac("exit 0"), [[*self.CHROME, x] for x in self.TWO])
         none = "echo 'LSCopyApplicationURLsForBundleIdentifier() failed while trying to determine the application with bundle identifier com.google.Chrome.' >&2; exit 1"
-        self.assertEqual(self.mac(none), [[*self.CHROME, *self.TWO], self.TWO])
+        self.assertEqual(self.mac(none), [[*self.CHROME, self.TWO[0]], *([x] for x in self.TWO)])
         with self.assertRaises(OSError):
             self.mac(none, "exit 1")
 
-    def test_a_busy_browser_does_not_get_the_pages_twice(self):
-        """It answers too late for the command of the Mac, which then speaks of an error. The pages open all the same."""
-        self.assertEqual(self.mac("echo '_LSOpenURLsWithCompletionHandler() failed with error -1712 for the URLs https://x.com/ and https://www.threads.com/.' >&2; exit 1"), [[*self.CHROME, *self.TWO]])
+    BUSY = "echo '_LSOpenURLsWithCompletionHandler() failed for the application /Applications/Google Chrome.app with error -1712 for the URL https://x.com/.' >&2; exit 1"
+
+    def test_a_page_that_a_busy_browser_did_not_take_is_handed_over_again(self):
+        """A browser that hangs takes two pages. For each further one macOS waits two seconds, says -1712 and throws it away: on a real Mac none of twelve came later (31 December 2026)."""
+        got = self.mac(f'case $(wc -l < "$(dirname "$0")/got" | tr -d " ") in 2|3) {self.BUSY};; esac', later=0.5)
+        self.assertEqual(got, [[*self.CHROME, x] for x in (self.TWO[0], self.TWO[1], self.TWO[1], self.TWO[1])])
+
+    def test_a_browser_that_hangs_for_good_is_left_alone_after_a_while(self):
+        with mock.patch.object(browse, "LONG", 1):
+            got = self.mac(self.BUSY, later=1)
+        self.assertEqual({tuple(x) for x in got}, {(*self.CHROME, self.TWO[0])}, "no other browser gets the page, and nobody finds a heap of pages later")
+        self.assertLess(len(got), 9)
 
     def test_nobody_waits_for_a_browser_that_starts_or_for_a_question_of_the_mac(self):
         t = time.time()
-        self.assertEqual(self.mac("exec sleep 6"), [[*self.CHROME, *self.TWO]])
-        self.assertLess(time.time() - t, 4)
+        got = self.mac("exec sleep 2.5", later=2.5)
+        self.assertLess(time.time() - t - 2.5, 2.4, "the person is let go")
+        self.assertEqual((self.told, got), ([[*self.CHROME, self.TWO[0]]], [[*self.CHROME, x] for x in self.TWO]), "the second page follows the first one, by itself")
 
     @unittest.skipIf(sys.platform == "darwin", "a Mac has its own command")
     def test_a_computer_with_a_screen_gets_each_page_once_and_word_for_word(self):
@@ -193,7 +207,7 @@ class Pages(unittest.TestCase):
                 browse.pages([self.ADDRESS])
 
     @unittest.skipUnless(sys.platform == "darwin" and os.environ.get("CI"), "opens real windows: only on a Mac at which nobody sits")
-    def test_a_mac_opens_both_pages_with_one_command(self):
+    def test_a_mac_opens_every_page_once_also_while_chrome_hangs(self):
         got = []
 
         class Web(BaseHTTPRequestHandler):
@@ -207,12 +221,20 @@ class Pages(unittest.TestCase):
         srv = HTTPServer(("127.0.0.1", 0), Web)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         self.addCleanup(srv.shutdown)
-        with mock.patch.object(browse, "SAFE", __import__("re").compile(r"http://127\.0\.0\.1:\d+/[ab]")):
-            browse.pages([f"http://127.0.0.1:{srv.server_port}/{k}" for k in "ab"])
-        end = time.time() + 90
-        while time.time() < end and not {"/a", "/b"} <= set(got):
-            time.sleep(0.2)
-        self.assertLessEqual({"/a", "/b"}, set(got))
+
+        def press(names: str) -> None:
+            with mock.patch.object(browse, "SAFE", re.compile(r"http://127\.0\.0\.1:\d+/[a-h]")):
+                browse.pages([f"http://127.0.0.1:{srv.server_port}/{k}" for k in names])
+            end = time.time() + 90
+            while time.time() < end and not {f"/{k}" for k in names} <= set(got):
+                time.sleep(0.2)
+        press("abcd")
+        chrome = int(subprocess.run(["pgrep", "-x", "Google Chrome"], capture_output=True, text=True).stdout.split()[0])
+        os.kill(chrome, signal.SIGSTOP)
+        threading.Timer(7, os.kill, (chrome, signal.SIGCONT)).start()
+        press("efgh")
+        time.sleep(3)
+        self.assertEqual({x: got.count(x) for x in sorted(set(got)) if len(x) == 2}, {f"/{k}": 1 for k in "abcdefgh"})
 
 
 del Served

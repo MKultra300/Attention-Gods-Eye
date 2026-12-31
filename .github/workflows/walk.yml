@@ -10,14 +10,10 @@ permissions:
 jobs:
   walk:
     runs-on: macos-latest
-    timeout-minutes: 16
-    strategy:
-      fail-fast: false
-      matrix:
-        n: [1, 2]
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: python3 .github/walk/why.py
-        timeout-minutes: 13
+      - run: .github/walk/walk.sh
+        timeout-minutes: 9

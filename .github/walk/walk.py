@@ -1,17 +1,20 @@
 """walk.py <driver> <app> <folder> <chrome|safari|webkit>: the first minutes of a new owner, in the browser that the driver speaks for.
-It presses and types as a person does, takes a picture of every step, and fails when something does not come, a page shows a fault, or Share does not open every network."""
+It presses and types as a person does, takes a picture of every step, and fails when something does not come, a page shows a fault, or Share does not open every network exactly once."""
 from __future__ import annotations
 
 import base64
 import json
 import os
 import shutil
+import signal
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
+from collections import Counter
 from pathlib import Path
 
 DRIVER, APP, OUT, T0 = sys.argv[1].rstrip("/"), sys.argv[2].rstrip("/"), Path(sys.argv[3]), time.monotonic()
@@ -57,21 +60,6 @@ class Web:
     def cdp(self, cmd: str, **k) -> None:
         ask("POST", self.at + "/goog/cdp/execute", {"cmd": cmd, "params": k})
 
-    def tabs(self) -> list[str]:
-        """What Chrome opened besides the app: in this window, or in the Chrome that a person uses, by its own history."""
-        mine, out = ask("GET", self.at + "/window"), []
-        for x in ask("GET", self.at + "/window/handles"):
-            if x != mine:
-                ask("POST", self.at + "/window", {"handle": x})
-                out.append(ask("GET", self.at + "/url"))
-        ask("POST", self.at + "/window", {"handle": mine})
-        f = Path.home() / "Library/Application Support/Google/Chrome/Default/History"
-        if f.exists():
-            c = sqlite3.connect(shutil.copy(f, OUT / "history.db"))
-            out += [u for (u,) in c.execute("SELECT url FROM urls")]
-            c.close()
-        return out
-
     def until(self, what: str, code: str, *args, s: float = 20):
         end, last = time.monotonic() + s, ""
         while time.monotonic() < end:
@@ -92,6 +80,52 @@ class Web:
     def type(self, name: str, text: str) -> None:
         e = self.until(f"the field {name}", "return document.querySelector(`[name=\"${arguments[0]}\"]`)", name)
         ask("POST", f"{self.at}/element/{e[KEY]}/value", {"text": text})
+
+
+def opened(since: float) -> Counter:
+    """How often each site was opened in the Chrome that a person uses, by its own history. A site that passes on to its sign-in page counts once."""
+    f = Path.home() / "Library/Application Support/Google/Chrome/Default/History"
+    if not f.exists():
+        return Counter()
+    c = sqlite3.connect(shutil.copy(f, OUT / "history.db"))
+    try:
+        return Counter(u.split("/")[2].removeprefix("www.") for (u,) in c.execute("SELECT u.url FROM visits v JOIN urls u ON u.id = v.url WHERE v.from_visit = 0 AND v.visit_time > ?", (int((since + 11644473600) * 1e6),)) if u.startswith("https://"))
+    finally:
+        c.close()
+
+
+def chrome() -> int:
+    """The process of the Chrome that a person uses."""
+    return int((subprocess.run(["pgrep", "-x", "Google Chrome"], capture_output=True, text=True).stdout.split() or [0])[0])
+
+
+def share(w: Web, how: str) -> None:
+    """One press on Share, and every network has to open once. With a slow start, Chrome is not there yet and answers nobody for its first four seconds, as on a busy computer."""
+    if slow := how == "Chrome starts slowly":
+        subprocess.run(["pkill", "-x", "Google Chrome"])
+        time.sleep(4)
+
+        def hold() -> None:
+            while not (p := chrome()):
+                time.sleep(0.01)
+            os.kill(p, signal.SIGSTOP)
+            time.sleep(4)
+            os.kill(p, signal.SIGCONT)
+        threading.Thread(target=hold, daemon=True).start()
+    want, got, since, t = dict.fromkeys(("x.com", "facebook.com", "threads.com", "youtube.com"), 1), Counter(), time.time(), time.monotonic()
+    w.press("Share", ".sharing")
+    time.sleep(0.5)
+    said = w.until("an answer to Share", "return [...document.querySelectorAll('.toast')].map((t) => t.innerText).filter((t) => t.startsWith('Open now')).pop()")
+    say(f"{how}. Share says after {time.monotonic() - t:.1f} s:", said.replace("\n", " ")[:200])
+    while any(not got[k] for k in want) and time.monotonic() - t < 60:  # Chrome writes down where it was only every ten seconds or so
+        time.sleep(1)
+        got = opened(since)
+    time.sleep(12)  # a page that came twice would stand in the next lines it writes
+    got = {k: opened(since)[k] for k in want}
+    say(f"{how}. Share opened in Chrome:", ", ".join(f"{k} {n} ×" for k, n in got.items()))
+    subprocess.run(["screencapture", "-x", OUT / ("screen-slow.png" if slow else "screen.png")], check=False)
+    if got != want:
+        faults.append(f"{how}: Share did not open every network once: {got}")
 
 
 HOOK = """if (window.faults) return true; window.faults = [];
@@ -123,49 +157,17 @@ try:
     w.type("url", "youtube.com/@yourname")
     w.press("Save", ".sharing")
     w.until("the channel under every share", "return document.querySelector('.sharing').innerText.includes('youtube.com/@yourname')")
-    was = w.js("return document.querySelector('.sharing h2').textContent")
-    w.press("Share", ".sharing")
-    if sys.platform == "darwin" and sys.argv[4] == "chrome":  # the computer opens them, all with one press
-        want, seen, t = {"x.com", "facebook.com", "threads.com", "youtube.com"}, {}, time.monotonic()
-        said = w.until("an answer to Share", "return [...document.querySelectorAll('.toast')].map((t) => t.innerText).find((t) => t.startsWith('Open now'))")
-        say(f"Share says after {time.monotonic() - t:.1f} s:", said.replace("\n", " ")[:200])
-        while want - set(seen) and time.monotonic() - t < 75:  # Chrome writes down where it was only every ten seconds or so
-            time.sleep(1)
-            for x in {u.split("/")[2].removeprefix("www.") for u in w.tabs() if u.startswith("https://")} & want - set(seen):
-                seen[x] = time.monotonic() - t
-        subprocess.run(["screencapture", "-x", OUT / "screen.png"], check=False)
-        say("Share opened in Chrome:", ", ".join(f"{k} (written down after {v:.0f} s)" for k, v in seen.items()) or "nothing")
-        if want - set(seen):
-            faults.append(f"Share did not open {', '.join(sorted(want - set(seen)))}")
-    if os.environ.get("AGAIN"):  # an experiment: the same press again and again, Chrome closed before each
-        def osa(s):
-            try:
-                r = subprocess.run(["osascript", "-e", f'with timeout of 6 seconds\ntell application "Google Chrome" to {s}\nend timeout'], capture_output=True, text=True, timeout=12)
-                return (r.stdout or r.stderr).strip()[:900]
-            except subprocess.TimeoutExpired:
-                return "no answer"
-        hist = Path.home() / "Library/Application Support/Google/Chrome/Default/History"
-        for k in range(int(os.environ["AGAIN"])):
-            warm = k % 3 == 2
-            if not warm:
-                subprocess.run(["pkill", "-x", "Google Chrome"]); time.sleep(4)
-            Path("/tmp/open.log").write_text(""); w.cdp("Page.bringToFront"); w.press("Share", ".sharing"); t0, t = time.time(), time.monotonic()
-            time.sleep(0.5)
-            w.until("an answer to Share", "return [...document.querySelectorAll('.toast')].map((t) => t.innerText).find((t) => t.startsWith('Open now'))", s=30); took = time.monotonic() - t
-            time.sleep(24)
-            shutil.copy(hist, OUT / "h.db"); c = sqlite3.connect(OUT / "h.db")
-            new = [(round(v / 1e6 - 11644473600 - t0, 1), u.split("/")[2]) for u, v in c.execute("SELECT urls.url, visits.visit_time FROM visits JOIN urls ON urls.id = visits.url ORDER BY visits.visit_time") if v / 1e6 - 11644473600 > t0]; c.close()
-            say(f"again {k} {'warm' if warm else 'cold'}: an answer after {took:.1f} s; open: {Path('/tmp/open.log').read_text().strip()[:500]}")
-            say("   history:", new)
-            say("   tabs:", osa("get URL of every tab of every window"))
-            subprocess.run(["/usr/bin/open", "-b", "com.google.Chrome"]); time.sleep(1.5); subprocess.run(["screencapture", "-x", OUT / f"again-{k}.png"], check=False)
-            w.js("document.querySelectorAll('.toast button').forEach((b) => { if (b.getAttribute('aria-label') || b.innerText.trim() === '×') b.click(); }); return 1"); time.sleep(6)
-    if sys.argv[4] == "chrome":
-        w.cdp("Page.bringToFront")  # a page behind another one does not draw itself
-    if sys.platform != "darwin" or sys.argv[4] != "chrome":
-        said = w.until("an answer to Share", "return [...document.querySelectorAll('.toast')].map((t) => t.innerText).find((t) => t.startsWith('Open now'))")
-        say("Share says:", said.replace("\n", " ")[:200])
-    w.until("the next clip", "return document.querySelector('.sharing h2')?.textContent !== arguments[0]", was)
+    for how in ("Chrome starts slowly", "Chrome runs already") if sys.platform == "darwin" and sys.argv[4] == "chrome" else ("",):
+        was = w.js("return document.querySelector('.sharing h2').textContent")
+        if how:  # the computer opens them, all with one press
+            share(w, how)
+        else:
+            w.press("Share", ".sharing")
+            said = w.until("an answer to Share", "return [...document.querySelectorAll('.toast')].map((t) => t.innerText).find((t) => t.startsWith('Open now'))")
+            say("Share says:", said.replace("\n", " ")[:200])
+        if sys.argv[4] == "chrome":
+            w.cdp("Page.bringToFront")  # a page behind another one does not draw itself
+        w.until("the next clip", "return document.querySelector('.sharing h2')?.textContent !== arguments[0]", was)
     time.sleep(2)
     w.shot("shared")
     w.press("More", "#pages")

@@ -29,6 +29,9 @@ jobs:
       - name: The libraries for drawing, which most Linux desktops have
         if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -q -y libegl1 libgl1 libgles2
+      - name: Chrome starts without a question, as on the Mac of somebody who uses it
+        if: runner.os == 'macOS'
+        run: xattr -dr com.apple.quarantine "/Applications/Google Chrome.app"
       - name: The whole life of an installation
         run: python3 checks/installed.py --keep --out "$RUNNER_TEMP/installed.json"
       - name: Every test, with the installed parts

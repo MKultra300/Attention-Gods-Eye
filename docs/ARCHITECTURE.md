@@ -66,7 +66,7 @@ The owner's correction (BRIEF, amendment 10): the app does not make clips. It fi
 | Question | Decision |
 | --- | --- |
 | What goes out? | The clip's own link, its title, its maker's name and the address of the owner's channel, cut to the length each network takes. No copy of the clip exists anywhere, so there is nothing to strike |
-| How many presses? | One. The server opens every chosen network with the finished text, by the computer's own command (`attn/browse.py`), in its default browser. The person presses the last button there |
+| How many presses? | One. The server opens every chosen network with the finished text, by the computer's own command (`attn/browse.py`): on a Mac in Chrome when it is installed, otherwise in the usual browser. Each page is handed over until the browser has taken it, because a Mac throws a page away that a busy browser does not take within two seconds (measured on 31 December 2026). The person presses the last button there |
 | Why not from the page? | A browser lets one new window through for each press and blocks the rest. Measured on 29 December 2026 with a full Chromium and its normal blocker: one of three. A test browser has that blocker off and shows three of three, so such a test proves nothing |
 | And where the computer cannot open pages? | The page opens as many as it may, and the button becomes "Next: Facebook". A clip that is half out stays until all chosen networks are done, also through a reload |
 | Which networks? | X, Facebook, Threads and YouTube at first; WhatsApp, Telegram, Reddit, Bluesky and LinkedIn by one tick. TikTok and Instagram take no links; a clip that lives there gets "Repost", which happens in its own app. No podcast network takes links |

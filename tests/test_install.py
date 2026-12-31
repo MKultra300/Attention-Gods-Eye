@@ -336,11 +336,15 @@ class Ways(Case):
         self.ran.clear()
         s.browse(url)
         self.assertEqual(self.ran, [["/usr/bin/open", "-b", "com.google.Chrome", url]])
-        for said, want in (("LSCopyApplicationURLsForBundleIdentifier() failed", 2), ("_LSOpenURLsWithCompletionHandler() failed with error -1712 for the URL", 1)):  # there is no Chrome; Chrome is busy, and opens it all the same
-            s.run = lambda *a, **k: (self.ran.append(list(a)), (1, said) if "-b" in a else (0, ""))[1]
+        chrome, other, busy = ["/usr/bin/open", "-b", "com.google.Chrome", url], ["/usr/bin/open", url], "_LSOpenURLsWithCompletionHandler() failed with error -1712 for the URL"
+        for says, want in (([(1, "LSCopyApplicationURLsForBundleIdentifier() failed")], [chrome, other]),  # there is no Chrome
+                           ([(1, busy), (1, busy), (0, "")], [chrome] * 3),  # it is busy, and does not have the page until the third time
+                           ([(1, busy)] * 99, [chrome] * 15 + [other])):  # it hangs for half a minute: the page never came there, so it may open elsewhere
+            says = iter(says)
+            s.run = lambda *a, **k: (self.ran.append(list(a)), next(says) if "-b" in a else (0, ""))[1]
             self.ran.clear()
             s.browse(url)
-            self.assertEqual(self.ran, [["/usr/bin/open", "-b", "com.google.Chrome", url], ["/usr/bin/open", url]][:want])
+            self.assertEqual(self.ran, want)
 
     def test_a_mac_is_told_that_the_icon_changed(self):
         """It goes on showing the old drawing until the app has a new date and stands in its list anew."""
