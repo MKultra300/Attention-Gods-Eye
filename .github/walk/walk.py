@@ -137,6 +137,29 @@ try:
         say("Share opened in Chrome:", ", ".join(f"{k} (written down after {v:.0f} s)" for k, v in seen.items()) or "nothing")
         if want - set(seen):
             faults.append(f"Share did not open {', '.join(sorted(want - set(seen)))}")
+    if os.environ.get("AGAIN"):  # an experiment: the same press again and again, Chrome closed before each
+        def osa(s):
+            try:
+                r = subprocess.run(["osascript", "-e", f'with timeout of 6 seconds\ntell application "Google Chrome" to {s}\nend timeout'], capture_output=True, text=True, timeout=12)
+                return (r.stdout or r.stderr).strip()[:900]
+            except subprocess.TimeoutExpired:
+                return "no answer"
+        hist = Path.home() / "Library/Application Support/Google/Chrome/Default/History"
+        for k in range(int(os.environ["AGAIN"])):
+            warm = k % 3 == 2
+            if not warm:
+                subprocess.run(["pkill", "-x", "Google Chrome"]); time.sleep(4)
+            Path("/tmp/open.log").write_text(""); w.cdp("Page.bringToFront"); w.press("Share", ".sharing"); t0, t = time.time(), time.monotonic()
+            time.sleep(0.5)
+            w.until("an answer to Share", "return [...document.querySelectorAll('.toast')].map((t) => t.innerText).find((t) => t.startsWith('Open now'))", s=30); took = time.monotonic() - t
+            time.sleep(24)
+            shutil.copy(hist, OUT / "h.db"); c = sqlite3.connect(OUT / "h.db")
+            new = [(round(v / 1e6 - 11644473600 - t0, 1), u.split("/")[2]) for u, v in c.execute("SELECT urls.url, visits.visit_time FROM visits JOIN urls ON urls.id = visits.url ORDER BY visits.visit_time") if v / 1e6 - 11644473600 > t0]; c.close()
+            say(f"again {k} {'warm' if warm else 'cold'}: an answer after {took:.1f} s; open: {Path('/tmp/open.log').read_text().strip()[:500]}")
+            say("   history:", new)
+            say("   tabs:", osa("get URL of every tab of every window"))
+            subprocess.run(["/usr/bin/open", "-b", "com.google.Chrome"]); time.sleep(1.5); subprocess.run(["screencapture", "-x", OUT / f"again-{k}.png"], check=False)
+            w.js("document.querySelectorAll('.toast button').forEach((b) => { if (b.getAttribute('aria-label') || b.innerText.trim() === '×') b.click(); }); return 1"); time.sleep(6)
     if sys.argv[4] == "chrome":
         w.cdp("Page.bringToFront")  # a page behind another one does not draw itself
     if sys.platform != "darwin" or sys.argv[4] != "chrome":
