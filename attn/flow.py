@@ -48,6 +48,12 @@ def settings(c, ws: str) -> dict:
                                          "langs": {"en": {"voice": assets.HOUSE_VOICE, "every": True}}, "dests": {}}
 
 
+def makes(c, ws: str, kind: str | None = None) -> bool:
+    """Whether films are made here by themselves, of this kind of story or of any. On a new desk they are not: it finds clips and shares them."""
+    s = settings(c, ws)
+    return s["stories_per_day"] > 0 and any(k["langs"] for x, k in s["kinds"].items() if kind in (None, x))
+
+
 def places(c, ws: str) -> list[dict]:
     """The destinations these rules speak of. Where a person posts by hand, nothing runs by itself, so there is no rule to draw."""
     return [a for a in accounts.listing(c, ws) if a["adapter"] != "hand"]
@@ -621,7 +627,7 @@ class Flow:
             return self._force(c, ws, new, by, f"Back to version {r['version']}")
 
     def _force(self, c, ws: str, new: dict, by: str, note: str) -> dict:
-        bad, now = self.problems(c, ws, new), self.core.clock.now()
+        bad, now, had = self.problems(c, ws, new), self.core.clock.now(), makes(c, ws)
         if bad:
             raise Invalid(bad[0]["text"], bad[0]["code"])
         diff = self.differences(c, ws, read(c, ws), new)
@@ -644,6 +650,8 @@ class Flow:
         for o in t["posts_back"]:
             ops.enqueue(self.core, c, ops.move(self.core, c, o["id"], "planned", {"why": "The workflow sends this here again.", "by": by}))
         self.core.jobs.enqueue(c, ws, "story.refresh", f"flow:{ws}:{n}", {}, priority=30)
+        if makes(c, ws) and not had:
+            self.core.jobs.enqueue(c, ws, "goes.backfill", f"backfill:{ws}:{n}", {}, priority=30)
         audit.append(c, now, ws, by, "workflow.activated", f"{MAIN}/{n}", {"version": n, "note": note[:200], "changes": [x["text"] for x in diff][:60], "aside": len(t["wait"]) + len(t["posts_wait"]), "back": len(t["back"]) + len(t["posts_back"])})
         events.emit(c, now, ws, "workflow", MAIN, {"version": n})
         return {"version": n, "changes": len(diff)}

@@ -114,12 +114,14 @@ def cut_off(core, ws: str, now: int) -> bool:
     return len(tried) > 1 and set(tried) == {"failed"}
 
 
-def watch(core) -> int:
-    """Open one incident for each source that went stale, close it when it answers again. A missing connection is one incident, whatever it hits."""
-    now, n, off = core.clock.now(), 0, {}
+def watch(core, tell: bool = True) -> int:
+    """Open one incident for each source that went stale, close it when it answers again. A missing connection is one incident, whatever it hits.
+    Where no films are made, only the places that list clips count. Without `tell` nobody hears yet that a source is silent."""
+    from .. import flow
+    now, n, off, films = core.clock.now(), 0, {}, {}
     is_open = lambda ws, key: core.store.one("SELECT 1 FROM incident WHERE workspace_id=? AND cause_key=? AND state<>'resolved'", ws, key) is not None
     for (ws,) in core.store.all("SELECT id FROM workspace"):
-        off[ws] = cut_off(core, ws, now)
+        off[ws], films[ws] = cut_off(core, ws, now), flow.makes(core.store.c, ws)
         if off[ws] and not is_open(ws, "internet"):
             with core.store.tx() as c:
                 core.incidents.report(c, ws, "internet", "None of the places this app reads has answered in the last hour. Everything that needs the internet waits and goes on by itself. Check the network of this computer.")
@@ -128,18 +130,18 @@ def watch(core) -> int:
             with core.store.tx() as c:
                 core.incidents.resolve(c, ws, "internet", "The connection is back.")
     for s in core.store.all("SELECT * FROM source WHERE enabled=1 AND revoked_at IS NULL"):
-        state, why = health(s, now)
+        (state, why), needed = health(s, now), s["kind"] == "clips" or films[s["workspace_id"]]
         key = f"source:{s['key']}"
-        if state in ("stale", "offline"):
-            if off[s["workspace_id"]] and s["url"] != "local":
+        if needed and state in ("stale", "offline"):
+            if not tell or off[s["workspace_id"]] and s["url"] != "local":
                 continue
             if core.store.one("SELECT 1 FROM incident WHERE workspace_id=? AND cause_key=? AND state<>'resolved'", s["workspace_id"], key) is None:
                 with core.store.tx() as c:
                     core.incidents.report(c, s["workspace_id"], key, f"{s['name']} is {state}. {why}", detail={"source": s["key"]})
                 n += 1
-        elif state == "live" and core.store.one("SELECT 1 FROM incident WHERE workspace_id=? AND cause_key=? AND state<>'resolved'", s["workspace_id"], key):
+        elif (state == "live" or not needed) and core.store.one("SELECT 1 FROM incident WHERE workspace_id=? AND cause_key=? AND state<>'resolved'", s["workspace_id"], key):
             with core.store.tx() as c:
-                core.incidents.resolve(c, s["workspace_id"], key, "The source is answering again.")
+                core.incidents.resolve(c, s["workspace_id"], key, "The source is answering again." if needed else "Only films need it, and none are made here.")
     return n
 
 

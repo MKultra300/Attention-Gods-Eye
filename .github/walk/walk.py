@@ -73,7 +73,7 @@ class Web:
 
     def press(self, words: str, root: str = "body") -> None:
         e = self.until(f"something to press that says “{words}”", """const [w, r] = arguments; return [...document.querySelectorAll(`${r} button, ${r} a, ${r} summary`)]
-          .find((e) => e.offsetParent && e.innerText.trim() === w) || null""", words, root)
+          .find((e) => e.offsetParent && e.innerText.trim().replace(/\\s*\\d+ (waiting|open)$/, "") === w) || null""", words, root)
         ask("POST", f"{self.at}/element/{e[KEY]}/click")
 
     def type(self, name: str, text: str) -> None:
@@ -173,6 +173,10 @@ try:
     w.shot("shared")
     w.press("More", "#pages")
     pages = w.until("the whole menu", "const l = [...document.querySelectorAll('#pages a')].map((a) => a.getAttribute('href').slice(2)); return l.length > 9 && l")
+    if asked := w.js("return [...document.querySelectorAll('#pages .n')].map((e) => e.parentElement.innerText.replace(/\\s+/g, ' '))"):
+        w.js("location.hash = '#/inbox'")
+        time.sleep(1.5)
+        faults.append(f"a new owner is asked for something already: {asked}, {w.js('return document.querySelector(`#main`).innerText')[:300]!r}")
     for p in pages:
         w.js("location.hash = '#/' + arguments[0]", p)
         w.until(f"the page {p}", "const m = document.querySelector('#main'); return m && !m.getAttribute('aria-busy') && m.querySelector('h1') && location.hash.startsWith('#/' + arguments[0])", p)

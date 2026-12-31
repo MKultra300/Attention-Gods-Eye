@@ -60,6 +60,7 @@ def _missing(core, c, ws, kind, x, before) -> dict:
 
 
 def _settle(core, c, ws: str, sid: str, changed: list[str]) -> dict:
+    from .. import flow
     now, s = core.clock.now(), c.execute("SELECT * FROM story WHERE id=?", (sid,)).fetchone()
     if s["expires_at"] is not None and s["expires_at"] <= now:
         return expire(core, c, ws, sid)
@@ -69,10 +70,10 @@ def _settle(core, c, ws: str, sid: str, changed: list[str]) -> dict:
         c.execute("UPDATE story SET state=?,hold_reason=?,version=version+1,updated_at=? WHERE id=?", (state, why, now, sid))
         audit.append(c, now, ws, "system", f"story.{state}", sid, {"why": why or ""})
         events.emit(c, now, ws, "stories", sid, {"state": state})
-    if state == "held":
+    if state == "held" and (flow.makes(c, ws, s["kind"]) or c.execute("SELECT 1 FROM edition WHERE story_id=?", (sid,)).fetchone()):
         open_item(c, now, ws, f"story:{sid}", "story", "story", sid, f"On hold: {cut(s['title'], 90)}", why, "No edition of this story is made or sent until the sources agree. Other stories continue.", {"label": "See both sides", "view": "story", "ref": sid}, "high", s["expires_at"])
     else:
-        close_item(c, now, ws, f"story:{sid}", "The sources agree again.", "system")
+        close_item(c, now, ws, f"story:{sid}", "The sources agree again." if state != "held" else "No film of it is made here.", "system")
     out = {"kind": s["kind"], "story": sid, "state": state, "changed": len(changed), "remade": [], "recall": None}
     if changed:
         out.update(_follow(core, c, ws, sid, changed, state))

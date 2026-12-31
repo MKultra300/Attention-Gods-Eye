@@ -225,6 +225,14 @@ class InForce(FlowCase):
         x = accounts.get(self.core.store.c, self.ws, a)
         self.assertEqual((x["mode"], x["langs"], x["visibility_max"], x["daily_cap"], x["spacing_ms"], x["quiet"]), ("autopilot", ["en", "ko"], "unlisted", 2, 6.5 * HOUR, [["23:00", "06:00"]]))
 
+    def test_the_first_film_finds_the_pictures_it_needs(self):
+        """A desk that made no films fetched no pictures of the Sun. Now it needs those of the last days."""
+        asked = lambda: self.core.store.val("SELECT count(*) FROM job WHERE kind='goes.backfill' AND key LIKE 'backfill:%:%'")  # noqa: E731
+        for n, want in ((0, 0), (2, 1), (4, 1), (0, 1), (1, 2)):
+            self.edit(lambda r: r.update(stories_per_day=n))
+            self.activate()
+            self.assertEqual(asked(), want, n)
+
     def test_a_language_goes_only_where_the_drawing_says(self):
         """The channel once said it takes Korean, but the drawing connects Korean only to the package. Nothing may widen without being shown."""
         a = self.account(langs=["en", "ko"])

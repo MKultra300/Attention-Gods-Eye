@@ -1,6 +1,12 @@
 <!-- class: REFERENCE · what is new in each version, in plain words. The app shows it before an update. -->
 # What is new
 
+## 1.0.24
+
+* **A quiet Home:** you are only asked about what you use. A new app sometimes asked for a decision about a story for a film that nobody wanted.
+* **Good mornings:** when you open your computer after a night, the app reads the newest clips first, and it no longer reports every list as old while it is still reading.
+* As long as you make no films, the app fetches no pictures of the Sun for them. That saves about 20 MB on the first day.
+
 ## 1.0.23
 
 * **No page of a network gets lost:** when Chrome was busy or still starting, a Mac sometimes opened only two of the four pages of a share. Now the app hands each page over again until Chrome has it.

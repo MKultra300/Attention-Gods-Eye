@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import unittest
 
+from attn import flow
 from attn.kernel.clock import DAY, HOUR
 from attn.kernel.errors import Conflict, Invalid, Permanent
 from attn.produce import studio
@@ -33,6 +34,23 @@ class Hold(StoryCase):
         h = self.core.store.all("SELECT h.status,h.resolution FROM claim_history h JOIN claim c ON c.id=h.claim_id WHERE c.key LIKE 'noaa.window.%' ORDER BY h.revision")
         self.assertEqual([x["status"] for x in h], ["disputed", "supported"])
         self.assertIn("agree again", h[1]["resolution"])
+
+    def test_nobody_is_asked_about_a_story_that_this_desk_does_not_make(self):
+        def per_day(n: int) -> None:
+            with self.core.store.tx() as c:
+                flow.write(self.core, c, self.ws, {**flow.read(c, self.ws), "stories_per_day": n}, self.owner)
+            self.refresh()
+        asked = lambda: [r[0] for r in self.core.store.all("SELECT dedupe FROM inbox WHERE resolved_at IS NULL")]  # noqa: E731
+        per_day(0)
+        self.assertEqual((self.story()["state"], asked()), ("held", []), "the story itself still says that its sources disagree")
+        per_day(3)
+        self.assertEqual(asked(), [f"story:{self.story()['id']}"], "from now on films are made here")
+        per_day(0)
+        self.assertEqual(asked(), [])
+        with self.core.store.tx() as c:
+            studio.create(self.core, c, self.ws, self.story()["id"], "en", self.owner)
+        self.refresh()
+        self.assertEqual(asked(), [f"story:{self.story()['id']}"], "somebody asked for a film of it all the same")
 
     def test_disputed_story_cannot_be_rendered_even_if_asked(self):
         self.refresh()

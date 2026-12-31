@@ -17,6 +17,7 @@ from .kernel.jobs import OFF
 LEASE = 90 * SECOND
 BEAT = 5  # seconds between two signs of life
 GONE = 90 * SECOND  # without a sign of life for so long, a part of the app is an incident
+READ = 10 * MINUTE  # after a start or a sleep every source is old. For so long they are read again, before anybody hears that one is silent
 LANES = {"data": ["discover.hour", "viral.hour", "share.words", "goes.day", "goes.backfill", "data.purge", "story.refresh", "forecast.score", "metrics.pull", "backup.make", "alert.send", "feature.run", "change.check"],
          "media": ["clip.find", "edition.render", "update.rehearse", "proof.run"], "delivery": ["share.send", "op.dispatch", "op.reconcile", "alert.send"]}  # a message to the owner goes out with whoever is free first
 
@@ -99,7 +100,7 @@ def housekeeping(core) -> None:
     core.jobs.reap()
     if core.stop.sync():
         stopped(core)
-    sources.watch(core)
+    sources.watch(core, tell=False)
     dispatch.sweep(core)
     state.remember(core)
     copies.tend(core)
@@ -138,6 +139,14 @@ def missing(core) -> None:
                     core.incidents.report(c, ws["id"], key, f"The part “{lane}” of the app " + (f"has shown no sign of life for {round((now - seen) / 1000)} seconds." if seen else "never started."), detail={"part": lane})
 
 
+def silent(core) -> None:
+    """Sources that gave no answer although they were asked."""
+    from .data import sources
+    from .kernel.backup import mode
+    if mode(core.store.c) == "normal":
+        sources.watch(core)
+
+
 class Watch(threading.Thread):
     """Due slots, lost workers, stale sources, backups, messages to the owner. It has a thread of its own, so that a long job never hides a fault."""
     EVERY, STUCK = 5.0, 120.0
@@ -146,20 +155,23 @@ class Watch(threading.Thread):
         super().__init__(daemon=True)
         self.core, self.stop, self.began, self._mono, self._wall, self._since = core, stop, None, None, 0, 0.0
 
-    def steady(self, mono: float, wall: int) -> bool:
+    def steady(self, mono: float, wall: int, long: int = GONE) -> bool:
         """After a sleep or a change of the clock everybody's last sign of life looks old. They get time to wake up first."""
         if self._mono is None or abs((wall - self._wall) - (mono - self._mono) * 1000) > 20 * SECOND:
             self._since = mono
         self._mono, self._wall = mono, wall
-        return (mono - self._since) * 1000 >= GONE
+        return (mono - self._since) * 1000 >= long
+
+    def round(self, mono: float, wall: int) -> list:
+        """What is looked after now."""
+        return [housekeeping, *([missing] if self.steady(mono, wall) else []), *([silent] if self.steady(mono, wall, READ) else [])]
 
     def run(self) -> None:
         while not self.stop.is_set():
             self.began = time.monotonic()
-            for f in (housekeeping, missing if self.steady(self.began, self.core.clock.now()) else None):
+            for f in self.round(self.began, self.core.clock.now()):
                 try:
-                    if f:
-                        f(self.core)
+                    f(self.core)
                 except Exception:
                     traceback.print_exc()
             self.began = None

@@ -6,7 +6,7 @@ import re
 import shutil
 from datetime import datetime, timezone
 
-from . import alerts, clips
+from . import alerts, clips, flow
 from .change.newer import Newer
 from .data import records, sources
 from .data.fetch import Fetcher
@@ -20,6 +20,7 @@ from .story import stories
 from .viral import board, costs, lines, pen, share
 
 NET = Fetcher()
+NO_FILMS = "No films are made here, so nobody needs a picture of the Sun."
 
 
 def slot_done(core, job, state: str, detail: dict) -> None:
@@ -81,6 +82,9 @@ def sun_image(core, ws: str, s, day: int) -> dict:
 
 def goes_day(core, job) -> dict:
     ws = job["workspace_id"]
+    if not flow.makes(core.store.c, ws):
+        slot_done(core, job, "ok", {"why": NO_FILMS})
+        return {"images": 0}
     s = sources.get(core.store.c, ws, "noaa_goes")
     if not s or not s["enabled"]:
         raise Permanent("The Sun image source is off.", "source:noaa_goes")
@@ -92,8 +96,10 @@ def goes_day(core, job) -> dict:
 
 
 def goes_backfill(core, job) -> dict:
-    """First day of a workspace: the last three images, so a story about the turning Sun can be told at once."""
+    """The first films of a workspace: the last images, so a story about the turning Sun can be told at once."""
     ws, n = job["workspace_id"], 0
+    if not flow.makes(core.store.c, ws):
+        return {"images": 0}
     s = sources.get(core.store.c, ws, "noaa_goes")
     noon = (core.clock.now() - 13 * HOUR) // DAY * DAY + 12 * HOUR
     for k in range(4):

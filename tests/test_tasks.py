@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
-from attn import install, tasks, work
+from attn import flow, install, tasks, work
 from attn.core import Core
 from attn.data import fetch, records, sources
 from attn.kernel.clock import DAY, HOUR, MINUTE
@@ -102,6 +102,23 @@ class Daily(CoreCase):
         self.assertEqual(self.run_all("goes.backfill"), ["done"])
         self.assertEqual(self.core.store.val("SELECT count(*) FROM record WHERE external_id LIKE 'suvi195/%' AND external_id NOT LIKE '%#measure'"), 2)
         self.assertEqual(self.core.store.val("SELECT count(*) FROM job WHERE kind='story.refresh'"), 1)
+
+    def test_a_desk_that_makes_no_films_leaves_the_sun_alone(self):
+        with self.core.store.tx() as c:
+            flow.write(self.core, c, self.ws, {**flow.read(c, self.ws), "stories_per_day": 0}, self.owner)
+            self.core.jobs.enqueue(c, self.ws, "goes.day", "d1", {"slot_at": self.clock.now() // DAY * DAY + 12 * HOUR})
+        net = self.net({})
+        self.assertEqual(self.run_all("goes.backfill", "goes.day"), ["done", "done"])
+        self.assertEqual((net.asked, self.core.store.val("SELECT count(*) FROM incident")), ([], 0))
+
+    def test_after_a_night_the_clips_are_read_before_the_news(self):
+        """Eight hours of news wait as well. Whoever opens the lid in the morning looks at the clips."""
+        self.clock.advance(9 * HOUR)
+        self.core.slots.tick()
+        self.assertGreater(self.core.store.val("SELECT count(*) FROM job WHERE kind='discover.hour'"), 7)
+        with self.core.store.tx() as c:
+            c.execute("UPDATE job SET state='cancelled' WHERE kind='viral.hour' AND key LIKE 'viral:%'")  # the one of the first start
+        self.assertEqual(self.core.jobs.lease("w", work.LANES["data"], MINUTE)["kind"], "viral.hour")
 
     def test_an_hour_fetches_ranks_and_hands_over_to_the_story_desk(self):
         self.clock.set(1_798_034_400_000 + 5_000)  # 14:00:05
@@ -240,6 +257,31 @@ class Watch(CoreCase):
         self.assertFalse(w.steady(t + 100, self.clock.advance(3 * HOUR) or self.clock.now()))
         self.assertFalse(w.steady(t + 180, self.clock.advance(80_000) or self.clock.now()))
         self.assertTrue(w.steady(t + 200, self.clock.advance(20_000) or self.clock.now()))
+
+    def test_after_a_night_the_sources_are_read_again_before_anybody_hears_of_them(self):
+        """In the morning every list is old. That is no fault, and it is over a minute later."""
+        install.workspace(self.core, self.ws)
+        with self.core.store.tx() as c:
+            sources.mark(c, self.clock.now(), self.ws, "dailymotion", True)
+        told = lambda: [r[0] for r in self.core.store.all("SELECT cause_key FROM incident WHERE state<>'resolved'")]  # noqa: E731
+        w, t, wall = work.Watch(self.core, threading.Event()), 1000.0, self.clock.now
+        for f in w.round(t, wall()):
+            f(self.core)
+        self.clock.advance(9 * HOUR)
+        for f in w.round(t + 5, wall()):
+            f(self.core)
+        self.assertEqual(told(), [])
+        for s in range(10, 610, 5):
+            self.clock.advance(5000)
+            due = w.round(t + s, wall())
+        for f in due:
+            f(self.core)
+        self.assertIn("source:dailymotion", told(), "ten minutes awake, and still nothing was read")
+        with self.core.store.tx() as c:
+            sources.mark(c, self.clock.now(), self.ws, "dailymotion", True)
+        self.clock.advance(1000)
+        work.housekeeping(self.core)
+        self.assertNotIn("source:dailymotion", told(), "that it is over is said at once")
 
 
 class Workspaces(CoreCase):

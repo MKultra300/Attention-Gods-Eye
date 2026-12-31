@@ -7,7 +7,7 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-from attn import install
+from attn import flow, install
 from attn.data import fetch, quarantine, records, rights, sources
 from attn.discover import hourly, noaa, rank, sky, topics
 from attn.kernel.errors import KeyDestroyed, Permanent, Transient
@@ -165,7 +165,17 @@ class Discovery(CoreCase):
             self.assertEqual(r["sources"][k]["state"], "blocked")
             self.assertTrue(r["sources"][k]["why"])
 
+    def test_a_desk_that_makes_no_films_hears_nothing_of_what_only_films_need(self):
+        self.run_hour({**pages(), **self.seven(SLOT - HOUR)})
+        with self.core.store.tx() as c:
+            sources.mark(c, self.clock.now(), self.ws, "dailymotion", True)
+        self.clock.advance(3 * HOUR)
+        sources.watch(self.core)
+        self.assertEqual([r[0] for r in self.core.store.all("SELECT cause_key FROM incident")], ["source:dailymotion"])
+
     def test_stale_source_opens_one_incident_and_recovers(self):
+        with self.core.store.tx() as c:
+            flow.write(self.core, c, self.ws, {**flow.read(c, self.ws), "stories_per_day": 3}, self.owner)
         self.run_hour({**pages(), **self.seven(SLOT - HOUR)})
         self.clock.advance(3 * HOUR)
         sources.watch(self.core)

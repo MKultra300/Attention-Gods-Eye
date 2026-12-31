@@ -9,6 +9,9 @@ from .db import J
 from .jobs import ON_TIME_MS
 
 
+FIRST = {"viral.hour": 4}  # after a night many hours wait at once, and this is what somebody looks at first
+
+
 class Slots:
     def __init__(self, store, clock, jobs) -> None:
         self.store, self.clock, self.jobs = store, clock, jobs
@@ -39,7 +42,7 @@ class Slots:
                     if not missed:
                         job, _ = self.jobs.enqueue(c, s["workspace_id"], s["kind"], f"slot:{s['id']}:{at}",
                                                    {**json.loads(s["payload"]), "slot_at": at, "schedule_id": s["id"], "start_kind": kind},
-                                                   priority=20 if kind == "on_time" else 40)
+                                                   priority=FIRST.get(s["kind"], 20 if kind == "on_time" else 40))
                     c.execute("INSERT INTO slot VALUES(?,?,?,?,?,?,?,?,?)",
                               (s["id"], at, "missed" if missed else "due", None if missed else kind, None if missed else now, None,
                                self.clock.label, job, J({"why": f"More than {s['catchup_max']} hours behind."} if missed else {})))
