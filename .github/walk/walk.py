@@ -14,7 +14,6 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from collections import Counter
 from pathlib import Path
 
 DRIVER, APP, OUT, T0 = sys.argv[1].rstrip("/"), sys.argv[2].rstrip("/"), Path(sys.argv[3]), time.monotonic()
@@ -82,16 +81,19 @@ class Web:
         ask("POST", f"{self.at}/element/{e[KEY]}/value", {"text": text})
 
 
-def opened(since: float) -> Counter:
-    """How often each site was opened in the Chrome that a person uses, by its own history. A site that passes on to its sign-in page counts once."""
-    f = Path.home() / "Library/Application Support/Google/Chrome/Default/History"
-    if not f.exists():
-        return Counter()
-    c = sqlite3.connect(shutil.copy(f, OUT / "history.db"))
-    try:
-        return Counter(u.split("/")[2].removeprefix("www.") for (u,) in c.execute("SELECT u.url FROM visits v JOIN urls u ON u.id = v.url WHERE v.from_visit = 0 AND v.visit_time > ?", (int((since + 11644473600) * 1e6),)) if u.startswith("https://"))
-    finally:
+PAGES = {"X": "https://x.com/intent/", "Facebook": "https://www.facebook.com/sharer/", "Threads": "https://www.threads.com/intent/", "YouTube": "https://www.youtube.com/@yourname"}
+
+
+def opened(since: float) -> dict[str, int]:
+    """How often each address that the app hands over was opened in the Chrome that a person uses, by its own history. Where a network passes on to afterwards, such as its sign-in page, does not count."""
+    f, got = Path.home() / "Library/Application Support/Google/Chrome/Default/History", dict.fromkeys(PAGES, 0)
+    if f.exists():
+        c = sqlite3.connect(shutil.copy(f, OUT / "history.db"))
+        for (u,) in c.execute("SELECT u.url FROM visits v JOIN urls u ON u.id = v.url WHERE v.from_visit = 0 AND v.visit_time > ?", (int((since + 11644473600) * 1e6),)):
+            for k, start in PAGES.items():
+                got[k] += u.replace("https://youtube.com/", "https://www.youtube.com/").startswith(start)
         c.close()
+    return got
 
 
 def chrome() -> int:
@@ -112,19 +114,18 @@ def share(w: Web, how: str) -> None:
             time.sleep(4)
             os.kill(p, signal.SIGCONT)
         threading.Thread(target=hold, daemon=True).start()
-    want, got, since, t = dict.fromkeys(("x.com", "facebook.com", "threads.com", "youtube.com"), 1), Counter(), time.time(), time.monotonic()
+    since, t = time.time(), time.monotonic()
     w.press("Share", ".sharing")
     time.sleep(0.5)
     said = w.until("an answer to Share", "return [...document.querySelectorAll('.toast')].map((t) => t.innerText).filter((t) => t.startsWith('Open now')).pop()")
     say(f"{how}. Share says after {time.monotonic() - t:.1f} s:", said.replace("\n", " ")[:200])
-    while any(not got[k] for k in want) and time.monotonic() - t < 60:  # Chrome writes down where it was only every ten seconds or so
+    while not all(opened(since).values()) and time.monotonic() - t < 60:  # Chrome writes down where it was only every ten seconds or so
         time.sleep(1)
-        got = opened(since)
     time.sleep(12)  # a page that came twice would stand in the next lines it writes
-    got = {k: opened(since)[k] for k in want}
+    got = opened(since)
     say(f"{how}. Share opened in Chrome:", ", ".join(f"{k} {n} ×" for k, n in got.items()))
     subprocess.run(["screencapture", "-x", OUT / ("screen-slow.png" if slow else "screen.png")], check=False)
-    if got != want:
+    if set(got.values()) != {1}:
         faults.append(f"{how}: Share did not open every network once: {got}")
 
 
