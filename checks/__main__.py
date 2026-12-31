@@ -68,6 +68,8 @@ def report(f: Path) -> dict:
             bad = [x["name"] for x in facts if x["result"] == "fail"]
             facts.append({"name": "run:clean", "result": "fail" if bad else "pass", "at": now(), "s": d["s"], "tests": sum(x["tests"] for x in facts), "where": where(), "by": "maker", "say": f"Failed: {', '.join(bad)}." if bad else f"{len(facts)} groups of tests."})
     else:
+        if d["version"] != (here := (ROOT / "VERSION").read_text().strip()):
+            raise SystemExit(f"This is proof about another program: {f.name} is about version {d['version']}, and here is {here}.")
         good = sum(s["ok"] for s in d["steps"])
         facts = [{"name": "run:installed", "result": "pass" if d["ok"] else "fail", "at": now(), "s": round(sum(s["seconds"] for s in d["steps"]), 1), "tests": len(d["steps"]), "where": where(), "by": "maker", "say": f"{good} of {len(d['steps'])} steps went well."}]
     return {"schema": SCHEMA, "program": proof.program(), "facts": facts}

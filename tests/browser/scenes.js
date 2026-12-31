@@ -308,8 +308,11 @@ module.exports = {
     await m.locator('.sidepanel').waitFor();
     const wide = await m.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     await shot(m, 'flow-phone');
-    const cross = await m.locator('.sidepanel .close').boundingBox(), box = await m.locator('.sidepanel').boundingBox();
-    must(cross && cross.y >= box.y && cross.y < box.y + 60 && cross.x + cross.width <= box.x + box.width + 1, 'the panel cannot be closed on a phone');
+    const shuts = await m.evaluate(() => { // both at the same moment: the page brings the panel into view by itself
+      const [a, b] = ['.sidepanel .close', '.sidepanel'].map((s) => document.querySelector(s).getBoundingClientRect());
+      return a.top >= b.top && a.top < b.top + 60 && a.right <= b.right + 1;
+    });
+    must(shuts, 'the panel cannot be closed on a phone');
     const n = await open({ at: 'workflows', width: 1280, height: 900, theme: 'dark' });
     await n.locator('[data-step="lang.en"]').click();
     await shot(n, 'flow-dark');

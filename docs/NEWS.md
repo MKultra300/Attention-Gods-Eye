@@ -1,6 +1,10 @@
 <!-- class: REFERENCE · what is new in each version, in plain words. The app shows it before an update. -->
 # What is new
 
+## 1.0.25
+
+* Nothing changes for you. The app's own checks got two repairs: a report about an older version is refused as proof about a newer one, and one test of a page measures at a single moment now.
+
 ## 1.0.24
 
 * **A quiet Home:** you are only asked about what you use. A new app sometimes asked for a decision about a story for a film that nobody wanted.

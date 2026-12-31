@@ -78,6 +78,15 @@ class Command(TestCase):
         self.run_("keep", a)
         self.assertEqual(len(json.loads(self.evidence.read_text())["facts"]), 2, "what was proven about an earlier program is gone")
 
+    def test_the_life_of_an_installation_counts_for_its_own_version_only(self):
+        f, here = self.dir / "installed.json", (proof.ROOT / "VERSION").read_text().strip()
+        tell = lambda v: f.write_text(json.dumps({"schema": "attn.installed-check.v1", "version": v, "ok": True, "steps": [{"step": "Install", "ok": True, "seconds": 12.0, "told": ""}]}))  # noqa: E731
+        tell(here)
+        self.assertEqual(self.run_("keep", f)[0], 0)
+        tell("0.9.0")
+        with self.assertRaisesRegex(SystemExit, "another program"):
+            self.run_("keep", f)
+
     def test_the_notes_at_github_come_back_whole(self):
         many = [self.fact(f"test_{i:03}.{'Long' * 6}", at=C.now()) for i in range(260)]
         lines = C.notes({"schema": "attn.evidence.v1", "program": proof.program(), "facts": many})
@@ -90,7 +99,7 @@ class Command(TestCase):
     def test_what_ran_at_github_becomes_proof(self):
         a, b = self.dir / "tests.json", self.dir / "installed.json"
         a.write_text(json.dumps({"schema": "attn.tests.v1", "all": True, "s": 400.0, "classes": [{"name": "tests.test_data.Doors", "ok": True, "tests": 3, "skipped": 0, "s": 1.5}, {"name": "tests.test_box.Outside", "ok": True, "tests": 4, "skipped": 4, "s": 0.2}]}))
-        b.write_text(json.dumps({"schema": "attn.installed-check.v1", "ok": True, "steps": [{"step": "Install", "ok": True, "seconds": 12.0, "told": ""}, {"step": "Remove", "ok": True, "seconds": 1.0, "told": ""}]}))
+        b.write_text(json.dumps({"schema": "attn.installed-check.v1", "version": (proof.ROOT / "VERSION").read_text().strip(), "ok": True, "steps": [{"step": "Install", "ok": True, "seconds": 12.0, "told": ""}, {"step": "Remove", "ok": True, "seconds": 1.0, "told": ""}]}))
         code, out = self.run_("say", a, b, self.dir / "not there.json")
         got = {f["name"]: f for r in C.back([{"title": x.split("title=")[1].split("::")[0], "message": x.split("::", 2)[2]} for x in out.splitlines() if x.startswith("::notice")]) for f in r["facts"]}
         self.assertEqual({n: (f["result"], f["tests"]) for n, f in got.items()}, {"test_data.Doors": ("pass", 3), "test_box.Outside": ("untested", 0), "run:clean": ("pass", 3), "run:installed": ("pass", 2)})
