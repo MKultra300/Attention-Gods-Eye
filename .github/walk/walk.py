@@ -1,9 +1,10 @@
-"""walk.py <driver> <app> <folder>: the first minutes of a new owner, in the browser that the driver speaks for: Safari on a Mac, another WebKit elsewhere.
-It presses and types as a person does, takes a picture of every step, and fails when something does not come or a page shows a fault."""
+"""walk.py <driver> <app> <folder> <chrome|safari|webkit>: the first minutes of a new owner, in the browser that the driver speaks for.
+It presses and types as a person does, takes a picture of every step, and fails when something does not come, a page shows a fault, or Share does not open every network."""
 from __future__ import annotations
 
 import base64
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -13,8 +14,9 @@ from pathlib import Path
 DRIVER, APP, OUT, T0 = sys.argv[1].rstrip("/"), sys.argv[2].rstrip("/"), Path(sys.argv[3]), time.monotonic()
 OPEN = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 KEY, NAME, PHRASE = "element-6066-11e4-a52e-4f735466cecf", "Mai", "practice only: four random words"
-BOX = "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser"
-WANT = {"browserName": "safari"} if sys.platform == "darwin" else {"browserName": "MiniBrowser", "webkitgtk:browserOptions": {"binary": BOX, "args": ["--automation"]}}
+CHROME = {"args": ["--no-first-run", "--no-default-browser-check"], **({"binary": os.environ["CHROME"]} if "CHROME" in os.environ else {})}
+WANT = {"chrome": {"browserName": "chrome", "goog:chromeOptions": CHROME}, "safari": {"browserName": "safari"},
+        "webkit": {"browserName": "MiniBrowser", "webkitgtk:browserOptions": {"binary": "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser", "args": ["--automation"]}}}[sys.argv[4]]
 faults: list[str] = []
 
 
@@ -46,6 +48,20 @@ class Web:
 
     def shot(self, name: str) -> None:
         (OUT / f"{name}.png").write_bytes(base64.b64decode(ask("GET", self.at + "/screenshot")))
+
+    def front(self) -> None:
+        """The app's own page again, where Chrome opened others in front of it. A page in the background does not draw itself."""
+        if sys.argv[4] == "chrome":
+            ask("POST", self.at + "/goog/cdp/execute", {"cmd": "Page.bringToFront", "params": {}})
+
+    def tabs(self) -> list[str]:
+        mine, out = ask("GET", self.at + "/window"), []
+        for x in ask("GET", self.at + "/window/handles"):
+            if x != mine:
+                ask("POST", self.at + "/window", {"handle": x})
+                out.append(ask("GET", self.at + "/url"))
+        ask("POST", self.at + "/window", {"handle": mine})
+        return out
 
     def until(self, what: str, code: str, *args, s: float = 20):
         end, last = time.monotonic() + s, ""
@@ -99,7 +115,14 @@ try:
     w.until("the channel under every share", "return document.querySelector('.sharing').innerText.includes('youtube.com/@yourname')")
     was = w.js("return document.querySelector('.sharing h2').textContent")
     w.press("Share", ".sharing")
-    said = w.until("an answer to Share", "return document.querySelector('.toast')?.innerText")
+    if sys.platform == "darwin" and sys.argv[4] == "chrome":  # the computer opens them, all with one press
+        time.sleep(12)
+        got = sorted({x.split("/")[2].removeprefix("www.") for x in w.tabs() if x.startswith("https://")})
+        say("Share opened in Chrome:", ", ".join(got) or "nothing")
+        if len(got) < 4:
+            faults.append(f"Share opened {len(got)} pages, not 4: {w.tabs()}")
+    w.front()
+    said = w.until("an answer to Share", "return [...document.querySelectorAll('.toast')].map((t) => t.innerText).find((t) => t.startsWith('Open now'))")
     say("Share says:", said.replace("\n", " ")[:200])
     w.until("the next clip", "return document.querySelector('.sharing h2')?.textContent !== arguments[0]", was)
     time.sleep(2)

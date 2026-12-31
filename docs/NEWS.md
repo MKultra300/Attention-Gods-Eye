@@ -1,6 +1,10 @@
 <!-- class: REFERENCE · what is new in each version, in plain words. The app shows it before an update. -->
 # What is new
 
+## 1.0.20
+
+* On a Mac the app opens in Google Chrome, and so do the pages of your networks when you press Share. Without Chrome they open in your usual browser, as before.
+
 ## 1.0.19
 
 * **A new icon:** an eye whose iris is the living Earth. Coasts and city lights are the real ones, and so is the light: the longest day of the year, evening in India, Vietnam, Korea and Japan. Small sizes are drawings of their own, so it stays clear in the Dock, in a list and in the tab of your browser, Safari included.

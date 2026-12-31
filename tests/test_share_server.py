@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import stat
+import subprocess
 import sys
 import tempfile
 import threading
@@ -138,6 +139,21 @@ class Pages(unittest.TestCase):
             for bad in ("file:///etc/passwd", "http://127.0.0.1:1/", "javascript:alert(1)", "-a", "https://x.com/ a", "https://x.com/\n"):
                 with self.assertRaises(ValueError):
                     browse.pages([self.ADDRESS, bad])
+
+    def test_a_mac_opens_them_in_chrome_and_without_chrome_in_its_own_browser(self):
+        two, ran = [self.ADDRESS, "https://www.threads.com/"], []
+
+        def run(cmd, check=False, **k):
+            ran.append(cmd)
+            r = subprocess.CompletedProcess(cmd, int("-b" in cmd and not chrome))
+            if check:
+                r.check_returncode()
+            return r
+        with mock.patch.object(browse.sys, "platform", "darwin"), mock.patch.object(browse.subprocess, "run", run):
+            for chrome, want in ((True, [["/usr/bin/open", "-b", "com.google.Chrome", *two]]), (False, [["/usr/bin/open", "-b", "com.google.Chrome", *two], ["/usr/bin/open", *two]])):
+                ran.clear()
+                browse.pages(two)
+                self.assertEqual(ran, want)
 
     @unittest.skipIf(sys.platform == "darwin", "a Mac has its own command")
     def test_a_computer_with_a_screen_gets_each_page_once_and_word_for_word(self):

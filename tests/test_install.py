@@ -330,6 +330,17 @@ class Ways(Case):
         s.remove()
         self.assertFalse(app.parent.exists() or (self.me / f"Library/LaunchAgents/{SLUG}.plist").exists())
 
+    def test_a_mac_opens_the_app_in_chrome_and_without_chrome_in_its_own_browser(self):
+        """The networks are signed in there, and one browser for the app and for them is simpler than two."""
+        s, url = self.svc_(I.Mac), "http://127.0.0.1:8728/"
+        self.ran.clear()
+        s.browse(url)
+        self.assertEqual(self.ran, [["/usr/bin/open", "-b", "com.google.Chrome", url]])
+        s.run = lambda *a, **k: (self.ran.append(list(a)), (1 if "-b" in a else 0, ""))[1]
+        self.ran.clear()
+        s.browse(url)
+        self.assertEqual(self.ran, [["/usr/bin/open", "-b", "com.google.Chrome", url], ["/usr/bin/open", url]])
+
     def test_a_mac_is_told_that_the_icon_changed(self):
         """It goes on showing the old drawing until the app has a new date and stands in its list anew."""
         s, app = self.svc_(I.Mac), self.me / f"Applications/{NAME}.app"

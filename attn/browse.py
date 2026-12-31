@@ -31,11 +31,13 @@ def pages(urls: list[str]) -> None:
     if not (cmd := way()):
         raise OSError("This computer has no browser of its own here.")
     if sys.platform == "darwin":
-        try:
-            subprocess.run([*cmd, *urls], check=True, timeout=20, **QUIET)
-        except subprocess.SubprocessError as e:
-            raise OSError(str(e)) from e
-        return
+        for by in (["-b", "com.google.Chrome"], []):  # Chrome first, where the app itself opens too (gateway/install.py), then whatever this Mac uses
+            try:
+                if not subprocess.run([*cmd, *by, *urls], timeout=20, **QUIET).returncode:
+                    return
+            except subprocess.SubprocessError as e:  # it may still open them: a second try would open them twice
+                raise OSError(str(e)) from e
+        raise OSError("No browser could be opened.")
     for i, u in enumerate(urls):
         p = subprocess.Popen([*cmd, u], start_new_session=True, **QUIET)
         try:

@@ -1,0 +1,19 @@
+# The first minutes of a new owner on a real Mac with Chrome: the installation, the page that opens by itself, name and password, the first shared clip, every page.
+# It reads the repository and nothing else: no secrets, no writing, no outside account. Nobody is signed in at any network, so nothing is posted.
+name: First minutes
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: [".github/walk/**", ".github/workflows/walk.yml", "gateway/install.py", "attn/browse.py", "install.sh"]
+permissions:
+  contents: read
+jobs:
+  walk:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: .github/walk/walk.sh
+        timeout-minutes: 9

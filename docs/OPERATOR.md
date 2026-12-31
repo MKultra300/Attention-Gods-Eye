@@ -14,7 +14,7 @@ curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/main/
 
    A Mac may answer **Possible malware, Paste blocked**. Apple shows this to people who seldom use Terminal, whatever they paste. Press **Paste Anyway**. If it says **Malware Detected** or **Malicious Script Blocked** instead, stop: then something is wrong with the line or with its address.
 
-3. After a few minutes the app opens in your browser. It has an icon from now on, and it starts by itself when you sign in to the computer.
+3. After a few minutes the app opens by itself: on a Mac in Google Chrome, and without Chrome in your usual browser. It has an icon from now on, and it starts by itself when you sign in to the computer.
 
 * **Speech parts** (about 700 MB) are fetched only when a video of your own needs them. Sharing never does.
 * **Switch it off:** [Health](#/health), then **Switch the app off**. Its icon starts it again. While it is off, nothing is read or posted.
@@ -40,7 +40,7 @@ curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/main/
 * **The picture** plays the clip in the player of its own network. Before you press, that network hears nothing of you.
 * **From TikTok, Instagram, Facebook or anywhere:** copy the link of a clip and paste it anywhere in the app. It is ready to share at once.
 * TikTok, Instagram and YouTube Shorts take no links from other networks. For a clip that lives on TikTok or Instagram the app offers **Repost** there.
-* The pages open in the browser that your computer uses for links. Sign in to your networks there once. If only one page opens for each press, the button says which one is next. To open all at once, allow pop-ups for the app: the sign stands at the end of the address bar.
+* The pages open where the app opens: on a Mac in Google Chrome, and without Chrome in your usual browser. Sign in to your networks there once. If only one page opens for each press, the button says which one is next. To open all at once, allow pop-ups for the app: the sign stands at the end of the address bar.
 * The app cannot look into your accounts. It writes down which pages it opened. [Post](#/post) holds that book; **It did not go out** takes a line back.
 
 **Everything goes out as the clip's own link with its maker's name.** Nothing is copied, so there is nothing to strike.

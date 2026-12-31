@@ -222,7 +222,8 @@ class Mac(Service):
         self.run("launchctl", "bootout", f"{self.domain}/{SLUG}")
 
     def browse(self, url: str) -> None:
-        self.run("/usr/bin/open", url)
+        if self.run("/usr/bin/open", "-b", "com.google.Chrome", url)[0]:  # Chrome first, like the pages of the networks (attn/browse.py). This Mac has none
+            self.run("/usr/bin/open", url)
 
     def alert(self, text: str) -> None:
         print(text, file=sys.stderr)
