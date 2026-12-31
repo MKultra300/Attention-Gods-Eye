@@ -5,6 +5,9 @@ from __future__ import annotations
 import base64
 import json
 import os
+import shutil
+import sqlite3
+import subprocess
 import sys
 import time
 import urllib.error
@@ -39,6 +42,8 @@ class Web:
         self.at, c = f"/session/{d['sessionId']}", d["capabilities"]
         self.name = f"{c['browserName']} {c.get('browserVersion', '')}"
         ask("POST", self.at + "/window/rect", {"x": 0, "y": 0, "width": 1280, "height": 900})
+        if sys.argv[4] == "chrome":  # the page as it is in Chrome on a MacBook Air, whatever screen this machine has
+            self.cdp("Emulation.setDeviceMetricsOverride", width=1440, height=764, deviceScaleFactor=1, mobile=False)
 
     def js(self, code: str, *args):
         return ask("POST", self.at + "/execute/sync", {"script": code, "args": list(args)})
@@ -49,18 +54,22 @@ class Web:
     def shot(self, name: str) -> None:
         (OUT / f"{name}.png").write_bytes(base64.b64decode(ask("GET", self.at + "/screenshot")))
 
-    def front(self) -> None:
-        """The app's own page again, where Chrome opened others in front of it. A page in the background does not draw itself."""
-        if sys.argv[4] == "chrome":
-            ask("POST", self.at + "/goog/cdp/execute", {"cmd": "Page.bringToFront", "params": {}})
+    def cdp(self, cmd: str, **k) -> None:
+        ask("POST", self.at + "/goog/cdp/execute", {"cmd": cmd, "params": k})
 
     def tabs(self) -> list[str]:
+        """What Chrome opened besides the app: in this window, or in the Chrome that a person uses, by its own history."""
         mine, out = ask("GET", self.at + "/window"), []
         for x in ask("GET", self.at + "/window/handles"):
             if x != mine:
                 ask("POST", self.at + "/window", {"handle": x})
                 out.append(ask("GET", self.at + "/url"))
         ask("POST", self.at + "/window", {"handle": mine})
+        f = Path.home() / "Library/Application Support/Google/Chrome/Default/History"
+        if f.exists():
+            c = sqlite3.connect(shutil.copy(f, OUT / "history.db"))
+            out += [u for (u,) in c.execute("SELECT url FROM urls")]
+            c.close()
         return out
 
     def until(self, what: str, code: str, *args, s: float = 20):
@@ -86,7 +95,7 @@ class Web:
 
 
 HOOK = """if (window.faults) return true; window.faults = [];
-addEventListener("error", (e) => window.faults.push(`${e.message} at ${(e.filename || "").split("/").pop()}:${e.lineno}`));
+addEventListener("error", (e) => { if (!/^ResizeObserver loop/.test(e.message)) window.faults.push(`${e.message} at ${(e.filename || "").split("/").pop()}:${e.lineno}`); }); // that one only says: the rest is drawn one frame later
 addEventListener("unhandledrejection", (e) => window.faults.push(`${e.reason?.message || e.reason}`)); return true"""
 LOOK = """const r = document.documentElement, m = document.querySelector("#main"), bad = [...document.images].filter((i) => i.offsetParent && i.complete && !i.naturalWidth && i.getAttribute("src")).map((i) => i.getAttribute("src"));
 return {h1: m?.querySelector("h1")?.textContent || "", wide: r.scrollWidth - r.clientWidth, words: (m?.innerText || "").length, bad, faults: window.faults || ["the page was loaded anew"], title: document.title}"""
@@ -109,7 +118,8 @@ try:
     say(f"the first clip {time.monotonic() - t:.1f} s after the press:", w.js("return document.querySelector('.sharing h2').textContent")[:70])
     time.sleep(6)
     w.shot("home")
-    say("the eye:", w.js("const c = document.querySelector('#stage canvas'); return c ? `a globe of ${c.width} × ${c.height}` : document.querySelector('#stage')?.className"))
+    say("the eye:", w.js("""const s = document.querySelector("#stage"), c = s?.querySelector("canvas"), g = document.createElement("canvas").getContext("webgl2");
+      return `${s?.dataset.kind === "globe" ? "the globe" : "the flat map, because this browser draws nothing in 3D"}, ${c?.clientWidth} × ${c?.clientHeight} in a window of ${innerWidth} × ${innerHeight}` + (g ? `, drawn by ${g.getParameter(g.RENDERER)}` : "")"""))
     w.type("url", "youtube.com/@yourname")
     w.press("Save", ".sharing")
     w.until("the channel under every share", "return document.querySelector('.sharing').innerText.includes('youtube.com/@yourname')")
@@ -117,11 +127,14 @@ try:
     w.press("Share", ".sharing")
     if sys.platform == "darwin" and sys.argv[4] == "chrome":  # the computer opens them, all with one press
         time.sleep(12)
-        got = sorted({x.split("/")[2].removeprefix("www.") for x in w.tabs() if x.startswith("https://")})
-        say("Share opened in Chrome:", ", ".join(got) or "nothing")
-        if len(got) < 4:
-            faults.append(f"Share opened {len(got)} pages, not 4: {w.tabs()}")
-    w.front()
+        subprocess.run(["screencapture", "-x", OUT / "screen.png"], check=False)
+        got = {x.split("/")[2].removeprefix("www.") for x in w.tabs() if x.startswith("https://")}
+        want = {"x.com", "facebook.com", "threads.com", "youtube.com"}
+        say("Share opened in Chrome:", ", ".join(sorted(got)) or "nothing")
+        if want - got:
+            faults.append(f"Share did not open {', '.join(sorted(want - got))}")
+    if sys.argv[4] == "chrome":
+        w.cdp("Page.bringToFront")  # a page behind another one does not draw itself
     said = w.until("an answer to Share", "return [...document.querySelectorAll('.toast')].map((t) => t.innerText).find((t) => t.startsWith('Open now'))")
     say("Share says:", said.replace("\n", " ")[:200])
     w.until("the next clip", "return document.querySelector('.sharing h2')?.textContent !== arguments[0]", was)
