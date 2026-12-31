@@ -8,6 +8,10 @@ permissions:
   contents: read
 jobs:
   look:
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [1, 2, 3]
     runs-on: macos-latest
     timeout-minutes: 20
     steps:

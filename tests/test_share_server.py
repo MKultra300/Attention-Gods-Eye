@@ -11,7 +11,7 @@ import tempfile
 import threading
 import time
 import unittest
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
@@ -218,7 +218,7 @@ class Pages(unittest.TestCase):
 
             def log_message(self, *a):
                 pass
-        srv = HTTPServer(("127.0.0.1", 0), Web)
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), Web)  # a browser opens connections before it needs them. A server that takes one after the other waits for the first silent one, for ever
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         self.addCleanup(srv.shutdown)
 

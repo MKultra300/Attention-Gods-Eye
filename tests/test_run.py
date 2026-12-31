@@ -74,6 +74,13 @@ class Runner(unittest.TestCase):
             self.assertNotEqual(code, 0, names)
             self.assertIn("test_other", out)
 
+    def test_a_group_that_stands_still_says_where(self):
+        """A check on a real Mac stood still for fifteen minutes and left two letters behind (31 December 2026)."""
+        self.put("test_stuck", "import threading\n\nclass S(unittest.TestCase):\n    def test_it_waits_for_nobody(self): threading.Event().wait()\n")
+        code, out = self.go("--limit", "2", "test_stuck", "test_one.A")
+        self.assertEqual((code, out.strip().split("\n")[-1].split(". ")[-1]), (1, "FAILED: tests.test_stuck.S"), out)
+        self.assertRegex(out, r"Not finished after 2 seconds[^\x00]*test_stuck\.py\", line 6 in test_it_waits_for_nobody")
+
     def test_nothing_found_is_a_failure(self):
         for names in (["test_none"], ["test_one.Nobody"]):
             self.assertNotEqual(self.go(*names)[0], 0, names)

@@ -1,6 +1,10 @@
 <!-- class: REFERENCE · what is new in each version, in plain words. The app shows it before an update. -->
 # What is new
 
+## 1.0.29
+
+* Nothing changes for you: one of the app's own checks could wait for ever for a browser on a Mac. Now it cannot, and a check that stands still says where.
+
 ## 1.0.28
 
 * A newer version shows up on Home by itself within the hour. Until now the app looked for one only once a day.
