@@ -1,0 +1,17 @@
+# A search for one rare standstill: the test of opening pages hung once on a Mac. It goes away again when the cause is known.
+name: Look
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/look.yml", ".github/look/**"]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: .github/look/look.sh
