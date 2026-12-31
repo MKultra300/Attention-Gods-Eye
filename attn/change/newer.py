@@ -1,4 +1,4 @@
-"""A newer version of the app from the place it came from: noticed once a day, brought in by one yes of the owner.
+"""A newer version of the app from the place it came from: noticed within the hour, brought in by one yes of the owner.
 
 The other way, for a package that a publisher has signed, is `updates.py`. Here the trust is the one of the installation line: the app
 believes the address it was installed from, and nothing else. It cannot replace itself, so it signs a request, and the supervisor does it."""
@@ -14,7 +14,7 @@ from gateway.releases import load, save
 from ..data import quarantine
 from ..kernel import audit, events
 from ..kernel.backup import set_meta
-from ..kernel.clock import DAY, HOUR, MINUTE, new_id
+from ..kernel.clock import HOUR, MINUTE, new_id
 from ..kernel.db import J
 from ..kernel.errors import Conflict
 from ..kernel.incidents import close_item, open_item
@@ -59,7 +59,7 @@ class Newer:
         events.emit(c, now, r["id"], "changes", "app", {"what": "newer"})
 
     def look(self) -> dict:
-        """Ask the address. No answer is no trouble: the app works, and tomorrow is another day."""
+        """Ask the address. No answer is no trouble: the app works, and in an hour it asks again."""
         k, now = self._known(), self.core.clock.now()
         if not self.can():
             return self.view()
@@ -73,8 +73,8 @@ class Newer:
         return self.view()
 
     def tend(self) -> str:
-        """By itself once a day, however often it is called."""
-        if self.core.clock.now() - (self._known().get("at") or 0) >= DAY - HOUR:
+        """By itself every hour, however often it is called."""
+        if self.core.clock.now() - (self._known().get("at") or 0) >= HOUR - 5 * MINUTE:
             self.look()
         return self._newer(self._known())
 

@@ -23,7 +23,7 @@ function newest(a) {
   if (n.way) return [h("h3", { key: "v" }, `Version ${n.way.version} is on its way`), h("p", { key: "say", role: "status" }, n.way.phase === "installing" ? "It is being put in place. The app is away for some seconds, and this page comes back by itself." : "It is being fetched. You can go on working.")];
   if (n.newer) return [h("h3", { key: "v" }, `Version ${n.newer} is ready`), n.failed && because(`It did not go in. ${n.failed}`), n.news.length > 0 && h("ul", { key: "news" }, n.news.map((x, i) => h("li", { key: i }, x))),
     h("div.actions", { key: "do" }, button("update.renew", {}, { label: "Update now", ic: "download", perm: "change.approve", cls: "primary" })), h("p.sub", { key: "have" }, `You use version ${v}. If the new one does not work, it comes back by itself.`)];
-  const say = !n.can ? (a.supervised ? "This copy of the app cannot renew itself. Run the installation line again: it brings the newest version, and your work stays." : "") : n.why ? `The app could not look for a newer one. ${n.why}` : n.at ? `The newest one. The app looked ${ago(n.at, store.now())}.` : "Once a day the app looks for a newer one.";
+  const say = !n.can ? (a.supervised ? "This copy of the app cannot renew itself. Run the installation line again: it brings the newest version, and your work stays." : "") : n.why ? `The app could not look for a newer one. ${n.why}` : n.at ? `The newest one. The app looked ${ago(n.at, store.now())}.` : "Every hour the app looks for a newer one.";
   return [h("h3", { key: "v" }, `Version ${v}`), say && h("p.sub", { key: "say" }, say), n.can && h("div.actions", { key: "do" }, button("update.look", {}, { label: "Look now", cls: "small", perm: "change.propose" }))];
 }
 

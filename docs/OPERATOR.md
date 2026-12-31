@@ -18,7 +18,7 @@ curl -fsSL https://raw.githubusercontent.com/MKultra300/attention-gods-eye/main/
 
 * **Speech parts** (about 700 MB) are fetched only when a video of your own needs them. Sharing never does.
 * **Switch it off:** [Health](#/health), then **Switch the app off**. Its icon starts it again. While it is off, nothing is read or posted.
-* **Newer version:** the app looks once a day whether there is one. Home then says **Version … is ready**. Press **Update now**, type your password, done: the app is away for some seconds and comes back by itself. If the new version does not work, the old one comes back, and the app says why. [Changes](#/changes) shows the version in use and what is new, with **Look now**.
+* **Newer version:** the app looks every hour whether there is one. Home then says **Version … is ready**. Press **Update now**, type your password, done: the app is away for some seconds and comes back by itself. If the new version does not work, the old one comes back, and the app says why. [Changes](#/changes) shows the version in use and what is new, with **Look now**.
 * **Something is broken:** paste the line above once more. It repairs the program and brings the newest version. Your work stays.
 * **Remove:** the same line with ` -s -- --remove` behind it. Your work stays in the folder `.attention`, and a later installation goes on with it.
 * **A Linux computer where nobody stays signed in** ends the app when you sign out. `loginctl enable-linger`, typed once, keeps it running.

@@ -273,7 +273,7 @@ module.exports = {
     // the second window sees the draft, a reviewer sees why nothing can be changed
     const q = await open({ login: 'reviewer', at: 'workflows' });
     await q.locator('#main path[data-way="storm>ko"]').waitFor({ state: 'attached' });
-    await q.locator('[data-step="lang.ko"]').click();
+    await q.locator('[data-step="lang.ko"]').click(); await q.locator('.sidepanel .close').waitFor();
     const why = await q.locator('.sidepanel').textContent(), off = await q.locator('.sidepanel input:not(:disabled), .sidepanel select:not(:disabled)').count();
 
     // look at the changes, leave one out, put the others in force
@@ -305,7 +305,7 @@ module.exports = {
 
     const m = await open({ at: 'workflows', width: 390, height: 800, isMobile: true, hasTouch: true });
     await m.locator('[data-step="story.storm"]').click();
-    await m.locator('.sidepanel').waitFor();
+    await m.locator('.sidepanel .close').waitFor(); // the panel is always there. This button comes with the choice, one frame after the click
     const wide = await m.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     await shot(m, 'flow-phone');
     const shuts = await m.evaluate(() => { // both at the same moment: the page brings the panel into view by itself

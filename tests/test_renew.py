@@ -271,7 +271,7 @@ class Supervised(_Keeper):
 
 
 class Says(CoreCase):
-    """Inside the app: once a day it looks, the owner says yes, and what came of it is written down."""
+    """Inside the app: every hour it looks, the owner says yes, and what came of it is written down."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -324,13 +324,13 @@ class Says(CoreCase):
         self.n.look()
         self.assertEqual((self.looks.call_count, self.line()), (0, None))
 
-    def test_by_itself_it_asks_once_a_day(self):
-        """The chores that call it run every hour."""
-        for hours, times in ((0, 1), (1, 1), (21, 1), (1, 2)):
-            self.clock.advance(hours * HOUR)
+    def test_by_itself_it_asks_every_hour(self):
+        """The chores that call it run every hour, sometimes some seconds early, and once more after every start."""
+        for minutes, times in ((0, 1), (30, 1), (29, 2), (60, 3)):
+            self.clock.advance(minutes * MINUTE)
             self.supervisor()
             tasks.data_purge(self.core, {"payload": {}})
-            self.assertEqual(self.looks.call_count, times, f"{hours} more hours")
+            self.assertEqual(self.looks.call_count, times, f"{minutes} more minutes")
 
     def test_the_owner_signs_and_the_supervisor_accepts_exactly_that(self):
         with self.assertRaises(Conflict):

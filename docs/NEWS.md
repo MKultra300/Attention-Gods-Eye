@@ -1,6 +1,10 @@
 <!-- class: REFERENCE · what is new in each version, in plain words. The app shows it before an update. -->
 # What is new
 
+## 1.0.28
+
+* A newer version shows up on Home by itself within the hour. Until now the app looked for one only once a day.
+
 ## 1.0.27
 
 * Nothing changes for you: the check of a whole installation runs on Linux again, where there is no Dock to look at.
